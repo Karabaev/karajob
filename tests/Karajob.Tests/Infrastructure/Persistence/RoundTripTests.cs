@@ -119,6 +119,8 @@ public class RoundTripTests
     var track = PersistenceFixtures.NewTrack(SeedData.OwnerId);
     track.SetLocations([SeedData.EuLocationId, SeedData.SerbiaLocationId]);
     track.Industries.AddRange(["Games", "Fintech"]);
+    track.TitleKeywords.AddRange(["Unity + Lead", "QA"]);
+    track.TitleStopWords.AddRange(["Manager"]);
     track.WorkFormat = WorkFormat.Remote | WorkFormat.Relocation;
     track.Positioning = "Senior";
     track.StartedAt = Moment.AddDays(1);
@@ -141,6 +143,8 @@ public class RoundTripTests
       new[] { SeedData.EuLocationId, SeedData.SerbiaLocationId }.Order(),
       loaded.Locations.Select(l => l.LocationId).Order());
     Assert.Equal(["Games", "Fintech"], loaded.Industries);
+    Assert.Equal(["Unity + Lead", "QA"], loaded.TitleKeywords);
+    Assert.Equal(["Manager"], loaded.TitleStopWords);
     Assert.Equal(WorkFormat.Remote | WorkFormat.Relocation, loaded.WorkFormat);
     Assert.Equal(TrackStatus.Active, loaded.Status);
     Assert.Equal(cv.Id, loaded.PrimaryCvDocumentId);
@@ -161,6 +165,8 @@ public class RoundTripTests
     Assert.Null(loaded.PrimaryCvDocumentId);
     Assert.Empty(loaded.Locations);
     Assert.Empty(loaded.Industries);
+    Assert.Empty(loaded.TitleKeywords);
+    Assert.Empty(loaded.TitleStopWords);
   }
 
   [Fact]

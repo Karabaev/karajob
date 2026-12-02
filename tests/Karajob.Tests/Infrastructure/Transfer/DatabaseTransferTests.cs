@@ -217,6 +217,20 @@ public class DatabaseTransferTests : IAsyncLifetime
   }
 
   [Fact]
+  public async Task Import_Valid_RestoresTrackTitleLists()
+  {
+    await SeedBothProfilesAsync();
+    var exported = await ExportAsync(source, sourceStorage);
+
+    await CreateService(target, targetStorage).ImportAsync(new MemoryStream(exported));
+
+    await using var context = target.CreateContext(SeedData.OwnerId);
+    var track = await context.Tracks.SingleAsync();
+    Assert.Equal(["Unity + Lead", "QA owner"], track.TitleKeywords);
+    Assert.Equal(["Manager"], track.TitleStopWords);
+  }
+
+  [Fact]
   public async Task Import_Valid_ReturnsJobBoardRowCount()
   {
     await SeedBothProfilesAsync();
@@ -507,6 +521,8 @@ public class DatabaseTransferTests : IAsyncLifetime
     track.SetPlatforms([SeedData.PcPlatformId, SeedData.MobilePlatformId]);
     track.SetEngines([SeedData.UnityEngineId, SeedData.GodotEngineId]);
     track.Industries.AddRange(["Games", "Fintech"]);
+    track.TitleKeywords.AddRange(["Unity + Lead", $"QA {key}"]);
+    track.TitleStopWords.AddRange(["Manager"]);
     track.WorkFormat = WorkFormat.Remote | WorkFormat.Relocation;
     track.Positioning = "Senior";
     track.PrimaryCvDocumentId = document.Id;

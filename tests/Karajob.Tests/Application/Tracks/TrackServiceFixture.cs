@@ -25,7 +25,9 @@ public abstract class TrackServiceFixture : IAsyncLifetime
     Guid? primaryCvDocumentId = null,
     TrackStatus status = TrackStatus.Draft,
     IReadOnlyList<Guid>? platformIds = null,
-    IReadOnlyList<Guid>? engineIds = null)
+    IReadOnlyList<Guid>? engineIds = null,
+    IReadOnlyList<string>? titleKeywords = null,
+    IReadOnlyList<string>? titleStopWords = null)
   {
     return new TrackInput(
       name,
@@ -34,6 +36,8 @@ public abstract class TrackServiceFixture : IAsyncLifetime
       platformIds ?? [],
       engineIds ?? [],
       industries ?? [],
+      titleKeywords ?? [],
+      titleStopWords ?? [],
       workFormat,
       languageId ?? SeedData.RussianLanguageId,
       positioning,

@@ -13,6 +13,7 @@
   <data name="Error.LocationNotFound" xml:space="preserve"><value>Локация не найдена</value></data>
   <data name="Error.PlatformNotFound" xml:space="preserve"><value>Платформа не найдена</value></data>
   <data name="Error.EngineNotFound" xml:space="preserve"><value>Движок не найден</value></data>
+  <data name="Error.TitleTermInvalid" xml:space="preserve"><value>С каждой стороны «+» должно быть слово</value></data>
   <data name="Error.WorkFormatRequired" xml:space="preserve"><value>Выберите хотя бы один формат</value></data>
   <data name="Error.CvNotFound" xml:space="preserve"><value>CV не найдено</value></data>
   <data name="Error.StatusViaDecision" xml:space="preserve"><value>Статусы Расширен и Отключён устанавливаются только записью решения</value></data>

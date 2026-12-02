@@ -27,6 +27,10 @@
   <data name="Track.Platforms" xml:space="preserve"><value>Платформы</value></data>
   <data name="Track.Engines" xml:space="preserve"><value>Движки</value></data>
   <data name="Track.Industries" xml:space="preserve"><value>Индустрии</value></data>
+  <data name="Track.TitleKeywords" xml:space="preserve"><value>Ключевые слова в заголовке</value></data>
+  <data name="Track.TitleKeywordsHint" xml:space="preserve"><value>Enter добавляет слово; «A + B» — нужны оба слова; пусто — подходит любой заголовок</value></data>
+  <data name="Track.TitleStopWords" xml:space="preserve"><value>Стоп-слова в заголовке</value></data>
+  <data name="Track.TitleStopWordsHint" xml:space="preserve"><value>Заголовок с любым из них пропускается</value></data>
   <data name="Track.OnePerLine" xml:space="preserve"><value>по одной на строку</value></data>
   <data name="Track.Positioning" xml:space="preserve"><value>Позиционирование</value></data>
   <data name="Track.PrimaryCv" xml:space="preserve"><value>Основной CV</value></data>

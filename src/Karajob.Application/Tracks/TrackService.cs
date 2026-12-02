@@ -115,6 +115,10 @@ public class TrackService(
     track.SetEngines(input.EngineIds);
     track.Industries.Clear();
     track.Industries.AddRange(normalized.Industries);
+    track.TitleKeywords.Clear();
+    track.TitleKeywords.AddRange(normalized.TitleKeywords);
+    track.TitleStopWords.Clear();
+    track.TitleStopWords.AddRange(normalized.TitleStopWords);
     track.WorkFormat = input.WorkFormat;
     track.Positioning = normalized.Positioning;
     track.PrimaryCvDocumentId = input.PrimaryCvDocumentId;
@@ -169,6 +173,18 @@ public class TrackService(
       errors[nameof(TrackInput.EngineIds)] = localizer["Error.EngineNotFound"];
     }
 
+    var titleKeywords = CleanList(input.TitleKeywords);
+    if (!titleKeywords.All(TitleFilter.IsValidTerm))
+    {
+      errors[nameof(TrackInput.TitleKeywords)] = localizer["Error.TitleTermInvalid"];
+    }
+
+    var titleStopWords = CleanList(input.TitleStopWords);
+    if (!titleStopWords.All(TitleFilter.IsValidTerm))
+    {
+      errors[nameof(TrackInput.TitleStopWords)] = localizer["Error.TitleTermInvalid"];
+    }
+
     if (input.WorkFormat == WorkFormat.None)
     {
       errors[nameof(TrackInput.WorkFormat)] = localizer["Error.WorkFormatRequired"];
@@ -189,7 +205,14 @@ public class TrackService(
       throw new ValidationFailedException(errors);
     }
 
-    return new NormalizedTrack(name!, roleId, languageId, CleanList(input.Industries), BlankToNull(input.Positioning));
+    return new NormalizedTrack(
+      name!,
+      roleId,
+      languageId,
+      CleanList(input.Industries),
+      CleanTitleTerms(titleKeywords),
+      CleanTitleTerms(titleStopWords),
+      BlankToNull(input.Positioning));
   }
 
   private static List<string> CleanList(IEnumerable<string> values)
@@ -199,6 +222,11 @@ public class TrackService(
       .Select(v => v.Trim())
       .Distinct(StringComparer.OrdinalIgnoreCase)
       .ToList();
+  }
+
+  private static List<string> CleanTitleTerms(IEnumerable<string> terms)
+  {
+    return CleanList(terms.Select(TitleFilter.Normalize));
   }
 
   private static int StatusRank(TrackStatus status)
@@ -224,6 +252,8 @@ public class TrackService(
       h.Platforms.Select(p => p.PlatformId).ToList(),
       h.Engines.Select(e => e.EngineId).ToList(),
       h.Industries.ToList(),
+      h.TitleKeywords.ToList(),
+      h.TitleStopWords.ToList(),
       h.WorkFormat,
       h.LanguageId,
       h.Positioning,
@@ -243,5 +273,7 @@ public class TrackService(
     Guid RoleId,
     Guid LanguageId,
     List<string> Industries,
+    List<string> TitleKeywords,
+    List<string> TitleStopWords,
     string? Positioning);
 }

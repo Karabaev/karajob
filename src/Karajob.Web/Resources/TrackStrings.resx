@@ -27,6 +27,10 @@
   <data name="Track.Platforms" xml:space="preserve"><value>Platforms</value></data>
   <data name="Track.Engines" xml:space="preserve"><value>Engines</value></data>
   <data name="Track.Industries" xml:space="preserve"><value>Industries</value></data>
+  <data name="Track.TitleKeywords" xml:space="preserve"><value>Title keywords</value></data>
+  <data name="Track.TitleKeywordsHint" xml:space="preserve"><value>Enter adds a keyword; “A + B” needs both words; empty matches every title</value></data>
+  <data name="Track.TitleStopWords" xml:space="preserve"><value>Title stop words</value></data>
+  <data name="Track.TitleStopWordsHint" xml:space="preserve"><value>A title with any of these is skipped</value></data>
   <data name="Track.OnePerLine" xml:space="preserve"><value>one per line</value></data>
   <data name="Track.Positioning" xml:space="preserve"><value>Positioning</value></data>
   <data name="Track.PrimaryCv" xml:space="preserve"><value>Primary CV</value></data>

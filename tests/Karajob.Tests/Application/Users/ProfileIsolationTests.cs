@@ -138,7 +138,7 @@ public class ProfileIsolationTests : IAsyncLifetime
 
   private static TrackInput NewTrack(string name)
   {
-    return new TrackInput(name, SeedData.UnityDeveloperRoleId, [], [], [], [], WorkFormat.Remote, SeedData.RussianLanguageId, null, null, TrackStatus.Draft);
+    return new TrackInput(name, SeedData.UnityDeveloperRoleId, [], [], [], [], [], [], WorkFormat.Remote, SeedData.RussianLanguageId, null, null, TrackStatus.Draft);
   }
 
   private static CompanyInput NewCompany(string slug, string name)

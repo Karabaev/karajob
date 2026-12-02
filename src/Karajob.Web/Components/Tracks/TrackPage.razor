@@ -113,6 +113,12 @@ else if (_loaded)
             <MudTextField T="string" Class="track-industries" Label="@L["Track.Industries"]" HelperText="@L["Track.OnePerLine"]"
                           Lines="3" Sizing="InputSizing.Auto" @bind-Value="_industries"
                           Error="HasError(nameof(TrackInput.Industries))" ErrorText="@ErrorOf(nameof(TrackInput.Industries))" />
+            <TitleTermsInput Values="_titleKeywords" Class="track-title-keywords" ChipClass="track-title-keyword"
+                             Label="@L["Track.TitleKeywords"]" HelperText="@L["Track.TitleKeywordsHint"]"
+                             Error="HasError(nameof(TrackInput.TitleKeywords))" ErrorText="@ErrorOf(nameof(TrackInput.TitleKeywords))" />
+            <TitleTermsInput Values="_titleStopWords" Class="track-title-stopwords" ChipClass="track-title-stopword"
+                             Label="@L["Track.TitleStopWords"]" HelperText="@L["Track.TitleStopWordsHint"]"
+                             Error="HasError(nameof(TrackInput.TitleStopWords))" ErrorText="@ErrorOf(nameof(TrackInput.TitleStopWords))" />
             <MudTextField T="string" Class="track-positioning" Label="@L["Track.Positioning"]"
                           Lines="3" Sizing="InputSizing.Auto" @bind-Value="_positioning"
                           Error="HasError(nameof(TrackInput.Positioning))" ErrorText="@ErrorOf(nameof(TrackInput.Positioning))" />
@@ -179,6 +185,8 @@ else if (_loaded)
   private IReadOnlyCollection<Guid> _platformIds = [];
   private IReadOnlyCollection<Guid> _engineIds = [];
   private string? _industries;
+  private List<string> _titleKeywords = [];
+  private List<string> _titleStopWords = [];
   private string? _positioning;
   private Guid? _primaryCvId;
   private TrackStatus _status = TrackStatus.Draft;
@@ -298,6 +306,8 @@ else if (_loaded)
     _platformIds = _details?.PlatformIds.ToList() ?? [];
     _engineIds = _details?.EngineIds.ToList() ?? [];
     _industries = _details is null ? null : string.Join('\n', _details.Industries);
+    _titleKeywords = _details?.TitleKeywords.ToList() ?? [];
+    _titleStopWords = _details?.TitleStopWords.ToList() ?? [];
     _positioning = _details?.Positioning;
     _primaryCvId = _details?.PrimaryCvDocumentId;
     _status = _details?.Status ?? TrackStatus.Draft;
@@ -419,6 +429,8 @@ else if (_loaded)
       _platformIds.ToList(),
       _engineIds.ToList(),
       SplitLines(_industries),
+      _titleKeywords.ToList(),
+      _titleStopWords.ToList(),
       _format,
       _languageId,
       _positioning,

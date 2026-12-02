@@ -1,0 +1,50 @@
+<div class="@Class">
+  <MudTextField T="string" @ref="_input" Label="@Label" HelperText="@HelperText" Immediate="true"
+                @bind-Value="_text" OnKeyDown="OnKeyDown" OnBlur="Commit"
+                Error="Error" ErrorText="@ErrorText" />
+  <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" Class="mt-2">
+    @foreach (var term in Values)
+    {
+      var value = term;
+      <MudChip T="string" Class="@ChipClass" Size="Size.Small" OnClose="() => Values.Remove(value)">@value</MudChip>
+    }
+  </MudStack>
+</div>
+
+@code {
+  private MudTextField<string>? _input;
+  private string? _text;
+
+  [Parameter, EditorRequired] public List<string> Values { get; set; } = null!;
+  [Parameter, EditorRequired] public string Class { get; set; } = null!;
+  [Parameter, EditorRequired] public string ChipClass { get; set; } = null!;
+  [Parameter, EditorRequired] public string Label { get; set; } = null!;
+  [Parameter] public string? HelperText { get; set; }
+  [Parameter] public bool Error { get; set; }
+  [Parameter] public string? ErrorText { get; set; }
+
+  private async Task OnKeyDown(KeyboardEventArgs args)
+  {
+    if (args.Key != "Enter") return;
+
+    await Commit();
+  }
+
+  // Validation and "+" normalization stay in TrackService; the chip only keeps what was typed, trimmed.
+  private async Task Commit()
+  {
+    var term = _text?.Trim();
+    if (!string.IsNullOrEmpty(term) && !Values.Contains(term, StringComparer.OrdinalIgnoreCase))
+    {
+      Values.Add(term);
+    }
+
+    // A focused MudTextField ignores a new Value, so the visible text is cleared explicitly.
+    if (_input is not null)
+    {
+      await _input.ClearAsync();
+    }
+
+    _text = null;
+  }
+}

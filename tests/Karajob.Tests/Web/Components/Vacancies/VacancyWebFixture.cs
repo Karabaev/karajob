@@ -66,6 +66,8 @@ public abstract class VacancyWebFixture : IAsyncLifetime
       platformIds ?? [],
       [],
       [],
+      [],
+      [],
       workFormat,
       languageId ?? SeedData.RussianLanguageId,
       null,
