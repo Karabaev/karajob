@@ -29,9 +29,12 @@ public record AtsBoard
   public string Slug { get; }
   public AtsRegion Region { get; }
 
+  // Hosts whose boards are served only by the provider's EU API. Greenhouse EU boards are served by the global API.
+  private static readonly HashSet<string> EuHosts = new(StringComparer.OrdinalIgnoreCase) { "jobs.eu.lever.co" };
+
   public static bool SupportsEu(AtsProvider provider)
   {
-    throw new NotImplementedException();
+    return provider == AtsProvider.Lever;
   }
 
   public static AtsBoard? Detect(string? url)
@@ -58,7 +61,7 @@ public record AtsBoard
 
     try
     {
-      return new AtsBoard(provider, Uri.UnescapeDataString(slug));
+      return new AtsBoard(provider, Uri.UnescapeDataString(slug), EuHosts.Contains(host) ? AtsRegion.Eu : AtsRegion.Global);
     }
     catch (ArgumentException)
     {
@@ -79,6 +82,8 @@ public record AtsBoard
   public AtsBoard(AtsProvider provider, string slug, AtsRegion region = AtsRegion.Global)
   {
     if (!Enum.IsDefined(provider)) throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unknown ATS provider.");
+    if (!Enum.IsDefined(region)) throw new ArgumentOutOfRangeException(nameof(region), region, "Unknown ATS region.");
+    if (region == AtsRegion.Eu && !SupportsEu(provider)) throw new ArgumentException($"{provider} has no EU region.", nameof(region));
 
     Provider = provider;
     Slug = Normalize.AtsBoardSlug(slug);
