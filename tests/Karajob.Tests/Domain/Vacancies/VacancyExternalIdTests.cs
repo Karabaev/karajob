@@ -61,6 +61,14 @@ public class VacancyExternalIdTests
     Assert.Equal("two", vacancy.ExternalPostingId);
   }
 
+  [Fact]
+  public void SetExternalId_UndefinedProvider_Throws()
+  {
+    var vacancy = Create();
+
+    Assert.Throws<ArgumentOutOfRangeException>(() => vacancy.SetExternalId((AtsProvider)99, "123"));
+  }
+
   [Theory]
   [InlineData("")]
   [InlineData("   ")]

@@ -18,6 +18,13 @@ public record AtsBoard
     ["jobs.smartrecruiters.com"] = AtsProvider.SmartRecruiters,
   };
 
+  // Job links on these hosts start with a fixed segment instead of the board slug.
+  private static readonly Dictionary<AtsProvider, HashSet<string>> ReservedSegments = new()
+  {
+    [AtsProvider.Workable] = new(StringComparer.OrdinalIgnoreCase) { "j" },
+    [AtsProvider.SmartRecruiters] = new(StringComparer.OrdinalIgnoreCase) { "oneclick-ui" },
+  };
+
   public AtsProvider Provider { get; }
   public string Slug { get; }
 
@@ -37,10 +44,11 @@ public record AtsBoard
     if (!Hosts.TryGetValue(host, out var provider)) return null;
 
     var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-    var slug = provider == AtsProvider.Greenhouse && segments is ["embed", "job_board", ..]
+    var slug = provider == AtsProvider.Greenhouse && segments is ["embed", ..]
       ? QueryValue(uri, "for")
       : segments.FirstOrDefault();
     if (slug is null) return null;
+    if (ReservedSegments.TryGetValue(provider, out var reserved) && reserved.Contains(slug)) return null;
 
     try
     {
@@ -64,6 +72,8 @@ public record AtsBoard
 
   public AtsBoard(AtsProvider provider, string slug)
   {
+    if (!Enum.IsDefined(provider)) throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unknown ATS provider.");
+
     Provider = provider;
     Slug = Normalize.AtsBoardSlug(slug);
   }

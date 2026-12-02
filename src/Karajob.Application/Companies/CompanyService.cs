@@ -344,7 +344,6 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     return new NormalizedCompany(slug!, name!, website, careersUrl, atsBoard, BlankToNull(input.Description), domains, aliases, locationIds);
   }
 
-  // An explicit board wins; detection from the careers URL only fills an empty one.
   private AtsBoard? ValidateAtsBoard(CompanyInput input, string? careersUrl, Dictionary<string, string> errors)
   {
     var slug = BlankToNull(input.AtsBoardSlug);

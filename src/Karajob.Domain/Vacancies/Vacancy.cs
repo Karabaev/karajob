@@ -60,6 +60,7 @@ public class Vacancy : IUserOwned
 
   public void SetExternalId(AtsProvider provider, string postingId)
   {
+    if (!Enum.IsDefined(provider)) throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unknown ATS provider.");
     ArgumentException.ThrowIfNullOrWhiteSpace(postingId);
     ExternalProvider = provider;
     ExternalPostingId = postingId.Trim();

@@ -134,4 +134,5 @@
   <data name="Pages.TransferFailure.SchemaMismatch" xml:space="preserve"><value>The export was made on a different database schema version.</value></data>
   <data name="Pages.TransferFailure.InvalidData" xml:space="preserve"><value>The archive contains invalid data.</value></data>
   <data name="Pages.TransferFailure.CvFileMissing" xml:space="preserve"><value>A CV file referenced by the data is missing.</value></data>
+  <data name="Pages.Ats" xml:space="preserve"><value>ATS</value></data>
 </root>

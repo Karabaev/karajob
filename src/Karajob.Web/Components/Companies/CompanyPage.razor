@@ -44,7 +44,7 @@ else if (_loaded)
                           Value="_careersUrl" ValueChanged="OnCareersUrlChanged" spellcheck="false"
                           Error="HasError(nameof(CompanyInput.CareersUrl))" ErrorText="@ErrorOf(nameof(CompanyInput.CareersUrl))" />
             <MudStack Row="true" Spacing="2">
-              <MudSelect T="AtsProvider?" Class="company-ats" Label="ATS" Clearable="true" @bind-Value="_atsProvider" Style="min-width: 10rem">
+              <MudSelect T="AtsProvider?" Class="company-ats" Label="@L["Page.Ats"]" Clearable="true" @bind-Value="_atsProvider" Style="min-width: 10rem">
                 @foreach (var provider in Enum.GetValues<AtsProvider>())
                 {
                   <MudSelectItem T="AtsProvider?" Value="provider">@provider</MudSelectItem>

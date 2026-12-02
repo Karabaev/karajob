@@ -78,6 +78,9 @@ public class AtsBoardTests
   [InlineData("   ")]
   [InlineData("not a url")]
   [InlineData("https://remedygames.com/careers")]
+  [InlineData("https://boards.greenhouse.io/embed/job_app?token=123")]
+  [InlineData("https://apply.workable.com/j/ABC123")]
+  [InlineData("https://jobs.smartrecruiters.com/oneclick-ui/company/remedy/publication/123")]
   [InlineData("https://greenhouse.io/remedy")]
   [InlineData("https://www.linkedin.com/company/remedy/jobs")]
   [InlineData("https://jobs.lever.co/")]
@@ -109,6 +112,12 @@ public class AtsBoardTests
   public void Ctor_InvalidSlug_Throws(string slug)
   {
     Assert.ThrowsAny<ArgumentException>(() => new AtsBoard(AtsProvider.Lever, slug));
+  }
+
+  [Fact]
+  public void Ctor_UndefinedProvider_Throws()
+  {
+    Assert.Throws<ArgumentOutOfRangeException>(() => new AtsBoard((AtsProvider)99, "remedy"));
   }
 
   [Fact]

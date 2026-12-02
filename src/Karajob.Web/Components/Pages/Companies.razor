@@ -35,7 +35,7 @@ else
       <MudTh>Slug</MudTh>
       <MudTh>@L["Pages.Domains"]</MudTh>
       <MudTh>@L["Pages.Locations"]</MudTh>
-      <MudTh>ATS</MudTh>
+      <MudTh>@L["Pages.Ats"]</MudTh>
       <MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
@@ -53,7 +53,7 @@ else
           <MudChip T="string" Size="Size.Small">@name</MudChip>
         }
       </MudTd>
-      <MudTd DataLabel="ATS">
+      <MudTd DataLabel="@L["Pages.Ats"]">
         @if (context.AtsProvider is { } provider)
         {
           <MudChip T="string" Class="company-ats-chip" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Radar">@provider</MudChip>
