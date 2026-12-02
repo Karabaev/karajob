@@ -28,6 +28,15 @@ public class NavMenuTests : IAsyncLifetime
   }
 
   [Fact]
+  public void Render_HasLinkToJobBoards()
+  {
+    var cut = _context.Render<NavMenu>();
+
+    var hrefs = cut.FindAll("a").Select(a => a.GetAttribute("href")!.Trim('/')).ToList();
+    Assert.Contains("job-boards", hrefs);
+  }
+
+  [Fact]
   public void Render_HasNoLinkToSettings()
   {
     var cut = _context.Render<NavMenu>();

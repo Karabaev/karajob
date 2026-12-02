@@ -4,6 +4,7 @@ using Karajob.Application.Companies;
 using Karajob.Application.Cvs;
 using Karajob.Application.Files;
 using Karajob.Application.Goals;
+using Karajob.Application.JobBoards;
 using Karajob.Application.Tracks;
 using Karajob.Application.MasterProfiles;
 using Karajob.Application.Metrics;
@@ -24,6 +25,11 @@ internal class TestDbContextFactory(SqliteTestDatabase database, Guid userId) : 
   public static CompanyService CreateCompanyService(SqliteTestDatabase database, Guid userId)
   {
     return new CompanyService(new TestDbContextFactory(database, userId), new FixedCurrentUser(userId), TestLocalizer.For<CompanyMessages>());
+  }
+
+  public static JobBoardService CreateJobBoardService(SqliteTestDatabase database, Guid userId)
+  {
+    return new JobBoardService(new TestDbContextFactory(database, userId), TestLocalizer.For<JobBoardMessages>());
   }
 
   public static CatalogService CreateCatalogService(SqliteTestDatabase database, Guid userId)

@@ -1,5 +1,6 @@
 using Karajob.Application.Companies;
 using Karajob.Application.Cvs;
+using Karajob.Application.JobBoards;
 using Karajob.Application.Tracks;
 using Karajob.Application.Vacancies;
 using Karajob.Domain.Applications;
@@ -24,6 +25,7 @@ public abstract class VacancyServiceFixture : IAsyncLifetime
   protected SqliteTestDatabase Database { get; private set; } = null!;
   protected VacancyService Service { get; private set; } = null!;
   protected CompanyService Companies { get; private set; } = null!;
+  protected JobBoardService JobBoards { get; private set; } = null!;
   protected TrackService Tracks { get; private set; } = null!;
   protected CvService Cvs { get; private set; } = null!;
 
@@ -32,6 +34,7 @@ public abstract class VacancyServiceFixture : IAsyncLifetime
     Guid? companyId = null,
     Guid? roleId = null,
     Guid? locationId = null,
+    Guid? jobBoardId = null,
     Guid? languageId = null,
     WorkFormat? workFormat = null,
     long? salaryMin = null,
@@ -50,6 +53,7 @@ public abstract class VacancyServiceFixture : IAsyncLifetime
       companyId,
       roleId,
       locationId,
+      jobBoardId,
       platformIds ?? [],
       engineIds ?? [],
       languageId,
@@ -210,6 +214,7 @@ public abstract class VacancyServiceFixture : IAsyncLifetime
     Database = await SqliteTestDatabase.CreateAsync();
     Service = ServiceFor(SeedData.OwnerId);
     Companies = TestDbContextFactory.CreateCompanyService(Database, SeedData.OwnerId);
+    JobBoards = TestDbContextFactory.CreateJobBoardService(Database, SeedData.OwnerId);
     Tracks = TestDbContextFactory.CreateTrackService(Database, SeedData.OwnerId, Clock);
     Cvs = CvsFor(SeedData.OwnerId);
   }

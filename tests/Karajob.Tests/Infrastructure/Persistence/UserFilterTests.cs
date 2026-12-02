@@ -1,5 +1,6 @@
 using Karajob.Domain.Common;
 using Karajob.Domain.Companies;
+using Karajob.Domain.JobBoards;
 using Karajob.Domain.Users;
 using Karajob.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -82,6 +83,7 @@ public class UserFilterTests
   [InlineData(typeof(CompanyDomain))]
   [InlineData(typeof(CompanyAlias))]
   [InlineData(typeof(Project))]
+  [InlineData(typeof(JobBoard))]
   public async Task Model_SharedEntityTypes_HaveNoQueryFilter(Type clrType)
   {
     await using var database = await SqliteTestDatabase.CreateAsync();

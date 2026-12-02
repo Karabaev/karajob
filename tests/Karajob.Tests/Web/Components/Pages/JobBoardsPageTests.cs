@@ -1,0 +1,84 @@
+using Bunit;
+using Karajob.Tests.Web.Components.JobBoards;
+using Microsoft.AspNetCore.Components;
+using JobBoardsPage = Karajob.Web.Components.Pages.JobBoards;
+
+namespace Karajob.Tests.Web.Components.Pages;
+
+// The add/edit dialog and the delete confirmation go through MudBlazor dialogs; their rules are covered at the
+// service level (JobBoardServiceTests) so these tests do not depend on the dialog markup.
+public class JobBoardsPageTests : JobBoardWebFixture
+{
+  [Fact]
+  public void Page_Always_IsRoutedAtJobBoards()
+  {
+    var routes = typeof(JobBoardsPage).GetCustomAttributes(typeof(RouteAttribute), false).Cast<RouteAttribute>();
+
+    Assert.Contains(routes, r => r.Template == "/job-boards");
+  }
+
+  [Fact]
+  public async Task Render_ShowsRowPerBoardWithName()
+  {
+    await Service.CreateAsync(Input("LinkedIn", "https://linkedin.com"));
+    await Service.CreateAsync(Input("Хедхантер", "https://hh.ru"));
+
+    var cut = Context.Render<JobBoardsPage>();
+
+    cut.WaitForAssertion(() =>
+    {
+      var names = cut.FindAll(".job-board-row .job-board-name").Select(e => e.TextContent.Trim()).ToList();
+      Assert.Equal(["LinkedIn", "Хедхантер"], names.Order(StringComparer.OrdinalIgnoreCase));
+    });
+  }
+
+  [Fact]
+  public async Task Render_ShowsUrlAndDescription()
+  {
+    await Service.CreateAsync(Input("LinkedIn", "https://linkedin.com", "Global network"));
+
+    var cut = Context.Render<JobBoardsPage>();
+
+    cut.WaitForAssertion(() =>
+    {
+      Assert.Contains("https://linkedin.com", cut.Markup);
+      Assert.Contains("Global network", cut.Markup);
+    });
+  }
+
+  [Fact]
+  public async Task Render_ShowsFaviconFromBoardHost()
+  {
+    await Service.CreateAsync(Input("Head Hunter", "https://hh.ru"));
+
+    var cut = Context.Render<JobBoardsPage>();
+
+    cut.WaitForAssertion(() => Assert.Contains("https://hh.ru/favicon.ico", cut.Markup));
+  }
+
+  [Fact]
+  public void Render_NoBoards_ShowsNoRowsAndHasAddButton()
+  {
+    var cut = Context.Render<JobBoardsPage>();
+
+    cut.WaitForElement(".job-board-add");
+    Assert.Empty(cut.FindAll(".job-board-row"));
+  }
+
+  [Fact]
+  public async Task TypeInSearch_FiltersBoards()
+  {
+    await Service.CreateAsync(Input("LinkedIn", "https://linkedin.com"));
+    await Service.CreateAsync(Input("Хедхантер", "https://hh.ru"));
+    var cut = Context.Render<JobBoardsPage>();
+    cut.WaitForAssertion(() => Assert.Contains("LinkedIn", cut.Markup));
+
+    cut.Find(".job-board-search input").Input("хедх");
+
+    cut.WaitForAssertion(() =>
+    {
+      Assert.Contains("Хедхантер", cut.Markup);
+      Assert.DoesNotContain("LinkedIn", cut.Markup);
+    }, TimeSpan.FromSeconds(5));
+  }
+}

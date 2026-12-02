@@ -6,6 +6,7 @@ using Karajob.Domain.Catalogs;
 using Karajob.Domain.Common;
 using Karajob.Domain.Companies;
 using Karajob.Domain.Cvs;
+using Karajob.Domain.JobBoards;
 using Karajob.Domain.Goals;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.MasterProfiles;
@@ -35,6 +36,7 @@ public class KarajobDbContext(DbContextOptions<KarajobDbContext> options, ICurre
   public DbSet<UserCompanyNote> UserCompanyNotes => Set<UserCompanyNote>();
   public DbSet<Role> Roles => Set<Role>();
   public DbSet<Location> Locations => Set<Location>();
+  public DbSet<JobBoard> JobBoards => Set<JobBoard>();
   public DbSet<Language> Languages => Set<Language>();
   public DbSet<Platform> Platforms => Set<Platform>();
   public DbSet<Currency> Currencies => Set<Currency>();
@@ -73,6 +75,7 @@ public class KarajobDbContext(DbContextOptions<KarajobDbContext> options, ICurre
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
     modelBuilder.ApplyConfigurationsFromAssembly(typeof(KarajobDbContext).Assembly);
+    modelBuilder.Ignore<JobBoard>();
 
     foreach (var entityType in modelBuilder.Model.GetEntityTypes().ToList())
     {

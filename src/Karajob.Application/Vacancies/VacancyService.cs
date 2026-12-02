@@ -511,6 +511,8 @@ public partial class VacancyService(
       companyName,
       vacancy.RoleId,
       vacancy.LocationId,
+      vacancy.JobBoardId,
+      null,
       vacancy.Platforms.Select(p => p.PlatformId).ToList(),
       vacancy.Engines.Select(e => e.EngineId).ToList(),
       vacancy.LanguageId,

@@ -29,6 +29,7 @@ public class DatabaseTransferTests : IAsyncLifetime
   private LocalFileStorage sourceStorage = null!;
   private LocalFileStorage targetStorage = null!;
   private Guid secondUserId;
+  private Guid jobBoardId;
 
   private static DateTime Moment => PersistenceFixtures.Moment;
 
@@ -182,6 +183,48 @@ public class DatabaseTransferTests : IAsyncLifetime
     Assert.Equal(2, summary.RowsByTable["Track"]);
     Assert.Equal(2, summary.RowsByTable["Vacancy"]);
     Assert.Equal(summary.RowsByTable.Values.Sum(), summary.TotalRows);
+  }
+
+  [Fact]
+  public async Task Export_JobBoard_IsInTablesOnceAndVacanciesReferenceIt()
+  {
+    await SeedBothProfilesAsync();
+
+    var exported = await ExportAsync(source, sourceStorage);
+
+    var tables = ReadJson(exported)["tables"]!.AsObject();
+    var board = Assert.Single(tables["JobBoard"]!.AsArray());
+    Assert.Equal("Head Hunter", (string?)Property(board!, "Name"));
+    var references = tables["Vacancy"]!.AsArray().Select(r => (Guid?)Property(r!, "JobBoardId")).ToList();
+    Assert.Equal([jobBoardId, jobBoardId], references);
+  }
+
+  [Fact]
+  public async Task Import_Valid_RestoresJobBoardAndVacancyLinks()
+  {
+    await SeedBothProfilesAsync();
+    var exported = await ExportAsync(source, sourceStorage);
+
+    await CreateService(target, targetStorage).ImportAsync(new MemoryStream(exported));
+
+    await using var context = target.CreateContext(SeedData.OwnerId);
+    var board = await context.JobBoards.SingleAsync();
+    Assert.Equal(jobBoardId, board.Id);
+    Assert.Equal("Head Hunter", board.Name);
+    Assert.Equal(jobBoardId, (await context.Vacancies.SingleAsync()).JobBoardId);
+    await using var second = target.CreateContext(secondUserId);
+    Assert.Equal(jobBoardId, (await second.Vacancies.SingleAsync()).JobBoardId);
+  }
+
+  [Fact]
+  public async Task Import_Valid_ReturnsJobBoardRowCount()
+  {
+    await SeedBothProfilesAsync();
+    var exported = await ExportAsync(source, sourceStorage);
+
+    var summary = await CreateService(target, targetStorage).ImportAsync(new MemoryStream(exported));
+
+    Assert.Equal(1, summary.RowsByTable["JobBoard"]);
   }
 
   [Fact]
@@ -399,6 +442,8 @@ public class DatabaseTransferTests : IAsyncLifetime
   {
     var second = await PersistenceFixtures.AddUserAsync(source, "Second");
     secondUserId = second.Id;
+    var board = await PersistenceFixtures.AddJobBoardAsync(source, "Head Hunter", "https://hh.ru");
+    jobBoardId = board.Id;
     await SeedProfileAsync(SeedData.OwnerId, "owner");
     await SeedProfileAsync(second.Id, "second");
   }
@@ -448,6 +493,7 @@ public class DatabaseTransferTests : IAsyncLifetime
       CompanyId = company.Id,
       RoleId = SeedData.UnrealDeveloperRoleId,
       LocationId = SeedData.UsaLocationId,
+      JobBoardId = jobBoardId,
       LanguageId = SeedData.RussianLanguageId,
       WorkFormat = WorkFormat.Hybrid | WorkFormat.OnSite,
       Salary = new SalaryRange(3000, null, "eur"),
@@ -513,6 +559,7 @@ public class DatabaseTransferTests : IAsyncLifetime
     var builder = new StringBuilder();
     builder.AppendJoin(',', (await context.Users.IgnoreQueryFilters().Select(x => x.Id).ToListAsync()).Order()).AppendLine();
     builder.AppendJoin(',', (await context.Companies.Select(x => x.Id).ToListAsync()).Order()).AppendLine();
+    builder.AppendJoin(",", (await context.JobBoards.Select(x => x.Id).ToListAsync()).Order()).AppendLine();
     builder.AppendJoin(',', (await context.Tracks.IgnoreQueryFilters().Select(x => x.Id).ToListAsync()).Order()).AppendLine();
     builder.AppendJoin(',', (await context.Vacancies.IgnoreQueryFilters().Select(x => x.Id).ToListAsync()).Order()).AppendLine();
     builder.AppendJoin(',', (await context.CvVersions.IgnoreQueryFilters().Select(x => x.StoragePath).ToListAsync()).Order()).AppendLine();

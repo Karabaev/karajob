@@ -3,6 +3,7 @@ using Karajob.Application.Applications;
 using Karajob.Application.Catalogs;
 using Karajob.Application.Companies;
 using Karajob.Application.Cvs;
+using Karajob.Application.JobBoards;
 using Karajob.Application.Tracks;
 using Karajob.Application.Persistence;
 using Karajob.Application.Users;
@@ -33,6 +34,7 @@ public abstract class VacancyWebFixture : IAsyncLifetime
   protected VacancyService Vacancies { get; private set; } = null!;
   protected ApplicationService Applications { get; private set; } = null!;
   protected CompanyService Companies { get; private set; } = null!;
+  protected JobBoardService JobBoards { get; private set; } = null!;
   protected TrackService Tracks { get; private set; } = null!;
   protected CatalogService Catalogs { get; private set; } = null!;
   protected CvService Cvs { get; private set; } = null!;
@@ -44,9 +46,10 @@ public abstract class VacancyWebFixture : IAsyncLifetime
     Guid? companyId = null,
     Guid? roleId = null,
     IReadOnlyList<Guid>? trackIds = null,
-    string? title = null)
+    string? title = null,
+    Guid? jobBoardId = null)
   {
-    return new VacancyInput(url, title, companyId, roleId, null, [], [], null, null, null, null, null, trackIds ?? [], null, null);
+    return new VacancyInput(url, title, companyId, roleId, null, jobBoardId, [], [], null, null, null, null, null, trackIds ?? [], null, null);
   }
 
   protected async Task<Guid> CreateTrackAsync(
@@ -153,6 +156,7 @@ public abstract class VacancyWebFixture : IAsyncLifetime
     Vacancies = TestDbContextFactory.CreateVacancyService(Database, SeedData.OwnerId, TimeProvider.System, TitleReader);
     Applications = TestDbContextFactory.CreateApplicationService(Database, SeedData.OwnerId);
     Companies = TestDbContextFactory.CreateCompanyService(Database, SeedData.OwnerId);
+    JobBoards = TestDbContextFactory.CreateJobBoardService(Database, SeedData.OwnerId);
     Tracks = TestDbContextFactory.CreateTrackService(Database, SeedData.OwnerId, TimeProvider.System);
     Catalogs = TestDbContextFactory.CreateCatalogService(Database, SeedData.OwnerId);
     Cvs = TestDbContextFactory.CreateCvService(Database, SeedData.OwnerId, Storage, TimeProvider.System, new CvOptions { MaxFileSizeMb = 5 });
@@ -163,6 +167,7 @@ public abstract class VacancyWebFixture : IAsyncLifetime
     Context.Services.AddSingleton(Vacancies);
     Context.Services.AddSingleton(Applications);
     Context.Services.AddSingleton(Companies);
+    Context.Services.AddSingleton(JobBoards);
     Context.Services.AddSingleton(Tracks);
     Context.Services.AddSingleton(Catalogs);
     Context.Services.AddSingleton(Cvs);
