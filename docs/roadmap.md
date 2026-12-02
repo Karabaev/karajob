@@ -101,7 +101,7 @@ Order: block A → block B; blocks C, D, E, G are independent after #41.
 ### D. Access from a phone
 
 - [x] #48 A personal profile token (generated, regenerated and revoked on demand in Profile Settings → API token; stored hashed, shown once) and `POST /api/inbox` with `Authorization: Bearer` for an iPhone Shortcuts quick command; Profile Settings got a vertical menu (General, API token). Instruction: `docs/iphone-shortcuts.md`.
-- [ ] #49 HTTPS on a reverse proxy, PWA and Web Share Target → Quick Add; responsive layout of Inbox and Quick Add. Done in code: manifest, icons, service worker, `/quick-add` share target, responsive Inbox and Quick Add, deploy notes in `docs/deploy.md`. Open: the manual Android check (install PWA, Share → Karajob from the browser and LinkedIn).
+- [x] #49 HTTPS on a reverse proxy, PWA and Web Share Target → Quick Add; responsive layout of Inbox and Quick Add: manifest, icons, service worker, `/quick-add` share target, responsive Inbox and Quick Add, deploy notes in `docs/deploy.md`. The manual Android check passed with the PWA installed from Chrome.
 
 ### E. Data transfer
 
@@ -166,9 +166,62 @@ Any AI and MCP, building the master profile from a CV with AI, CV adaptation and
 
 ## Phase 1 — AI via MCP
 
-Epic: #19.
+Epic: #19. Tasks are in the [Phase 1](https://github.com/Karabaev/karajob/milestone/3) milestone (issues are created after the plan is agreed).
 
-An MCP endpoint, the skills `karajob-ingest`, `karajob-apply`, `karajob-weekly-review` (based on the career-ops modes), a bookmarklet. Meetings into the calendar go through the Google Calendar connector in Claude itself. All AI work happens from Claude Desktop/Code on subscription limits.
+**Result:** Claude Desktop/Code talks to Karajob through `/mcp` with the profile token. "Add \<url>" turns into an Inbox card with an AI badge, a matched or created company and fit scores by track. A cover letter draft is written into the card, a Weekly Review is run from chat, and an interview invitation becomes a Google Calendar event linked from the vacancy timeline. All AI work happens from Claude Desktop/Code on subscription limits; there is no LLM code in the backend.
+
+Order: A → the rest. B, C, D, E are independent after #1 of A; the skills in F come after the tools they call; G is independent.
+
+### A. Foundation
+
+- [ ] MCP endpoint: `ModelContextProtocol.AspNetCore`, Streamable HTTP at `/mcp` in the same process, authorization by the existing profile token (`ApiTokenAuthenticationHandler`), the current user from the request. Tools live in `Karajob.Web/Mcp` as thin wrappers over the application services. First tool `get_search_context` (search goal, active tracks in brief, CV list). An integration test through an MCP client; `docs/mcp.md` on connecting Claude Code and Claude Desktop.
+- [ ] Source texts for AI: CV text extraction on upload (PdfPig for PDF, OpenXML for DOCX) stored on `CvVersion`, an `IDataPatch` for existing versions; tools `get_cv_text` and `get_master_profile`.
+
+### B. Companies
+
+- [ ] Companies via AI: tools `upsert_company` (match by slug, domains, aliases; the domain is taken from the company website, not the job board) and `add_company_project`. A company created or changed by AI gets a "needs review" mark, shown in the companies list and on the card and cleared when the company is saved in the UI.
+
+### C. Vacancies
+
+- [ ] `ingest_vacancy`: a URL and/or extracted fields (company, domain, role, title, location, format, salary, description). Deduplication by URL, company upsert through the same service as above, a card in Inbox with `VacancySource.Ai` and an "AI" badge. Returns the ID and warnings ("a similar vacancy already exists"). AI never puts cards into the working columns.
+- [ ] Reading vacancies: `search_vacancies` (stage, track, company, text) and `get_vacancy` (description, matches, application, timeline, company with projects).
+- [ ] Working with a vacancy: `set_match` (score + rationale per track, the matches are shown on the vacancy card), `move_vacancy` (same rules as the UI, never to Applied), `add_event`.
+- [ ] Cover letter draft: a field on the vacancy, the `save_cover_letter_draft` tool, shown on the card and prefilled into the "I applied" dialog.
+
+### D. Meetings
+
+- [ ] Meeting events: an `ApplicationEvent` gets meeting fields (start/end in UTC, time zone, call link, Google Calendar event ID and link). `add_event` accepts them; the timeline shows the meeting with a link to the calendar event. Claude creates the event through its Google Calendar connector and writes its ID back; the app does not talk to Google itself.
+
+### E. Weekly Review
+
+- [ ] Tools `get_track_report` (metrics for a period + the decision tree hint), `record_checkin`, `record_decision` (only with the user's own words and after confirmation).
+
+### F. Skills
+
+Stored in `skills/karajob-*/SKILL.md` (not `.claude/skills/`, which holds the development skills), uploaded to claude.ai as is.
+
+- [ ] `karajob-ingest` (based on the career-ops evaluation mode): link → read → extract fields → `ingest_vacancy` → evaluate against the active tracks → `set_match`. Do not invent the salary range.
+- [ ] `karajob-apply` (based on the career-ops CV mode): gap analysis vacancy vs CV and master profile, a cover letter from the track positioning and company projects → `save_cover_letter_draft`. Nothing that is absent from the master profile.
+- [ ] `karajob-weekly-review`: track reports → motivation/confidence → the decision tree → check-in and decision after confirmation.
+- [ ] `karajob-company-research`: the studio website → description, projects, ATS board → `upsert_company` / `add_company_project`.
+- [ ] Meetings in the skills: an invitation in chat → a Google Calendar event through the connector → `add_event` with the event ID.
+
+### G. Bookmarklet
+
+- [ ] "To tracker" bookmarklet: on an open vacancy page it opens the Karajob Quick Add window and passes the URL, title and page text via `postMessage` (cookie sign-in, no token in the bookmarklet, no CORS). The text goes into the vacancy description for later parsing. An install link with instructions on the Profile Settings page.
+
+### Not in Phase 1
+
+`ILlmClient` and the `claude -p` worker, parsing a link with a button from the UI, CV adaptation with a button, the scanner and hh.ru, the Contact entity, native Google Calendar sync from the app, a remote MCP connector with OAuth, form auto-filling, interview preparation. If you feel like adding something from this list along the way, write it into the backlog and move on.
+
+### Done when
+
+- [ ] Claude Code and Claude Desktop are connected to `/mcp` with a profile token, and the data of different profiles is not mixed.
+- [ ] "Add \<url>" in chat creates an Inbox card with an AI badge, a matched or created company and scores by track.
+- [ ] A cover letter draft written by `karajob-apply` is on the card and lands in the "I applied" dialog.
+- [ ] A Weekly Review has been run through `karajob-weekly-review`, and the check-in and decision were recorded after confirmation.
+- [ ] An interview invitation became a Google Calendar event linked from the vacancy timeline.
+- [ ] A LinkedIn vacancy has been added with the bookmarklet together with its page text.
 
 ## Phase 2 — background automation
 

@@ -55,7 +55,7 @@ The app ships `manifest.webmanifest`, icons and a minimal service worker (no off
 
 Manual check on an Android phone (after each deploy that touches these files):
 
-1. Open the domain in Chrome, choose **Install app** (or **Add to Home screen**), and open Karajob from the home screen: it starts without the browser bar.
+1. Open the domain in Chrome, choose **Install app** (not **Add to Home screen**, which creates a plain shortcut without the Share entry), and open Karajob from the home screen: it starts without the browser bar. Install from Chrome: a PWA installed from Vivaldi did not appear in the Share menu.
 2. In Chrome, open a vacancy page and choose **Share → Karajob**: Quick Add opens with the link filled in; add it and see it in Inbox.
 3. Do the same from the LinkedIn app (the link arrives inside `text`).
 4. Remove the profile cookie (or use a fresh browser profile) and share again: the profile picker appears, and after choosing a profile you return to Quick Add with the same link.
