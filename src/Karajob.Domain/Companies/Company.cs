@@ -17,7 +17,7 @@ public class Company
   public AtsProvider? AtsProvider { get; private set; }
   public string? AtsBoardSlug { get; private set; }
   public AtsRegion AtsRegion { get; private set; }
-  public AtsBoard? AtsBoard => throw new NotImplementedException();
+  public AtsBoard? AtsBoard => AtsProvider is { } provider ? new AtsBoard(provider, AtsBoardSlug!, AtsRegion) : null;
   public string? Description { get; set; }
   public string? IconPath { get; set; }
   public IReadOnlyCollection<CompanyDomain> Domains => domains;
@@ -38,6 +38,7 @@ public class Company
   {
     AtsProvider = board?.Provider;
     AtsBoardSlug = board?.Slug;
+    AtsRegion = board?.Region ?? AtsRegion.Global;
   }
 
   public void ChangeSlug(string slug)

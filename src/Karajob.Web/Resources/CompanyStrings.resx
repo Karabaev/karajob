@@ -48,4 +48,7 @@
   <data name="Page.CareersUrlHint" xml:space="preserve"><value>A Greenhouse, Lever, Ashby, Workable or SmartRecruiters board link fills the ATS and slug</value></data>
   <data name="Page.AtsBoardSlug" xml:space="preserve"><value>Board slug</value></data>
   <data name="Page.Ats" xml:space="preserve"><value>ATS</value></data>
+  <data name="Page.AtsRegion" xml:space="preserve"><value>Region</value></data>
+  <data name="AtsRegion.Global" xml:space="preserve"><value>Global</value></data>
+  <data name="AtsRegion.Eu" xml:space="preserve"><value>EU</value></data>
 </root>

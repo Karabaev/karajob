@@ -48,4 +48,7 @@
   <data name="Page.CareersUrlHint" xml:space="preserve"><value>Ссылка на борд Greenhouse, Lever, Ashby, Workable или SmartRecruiters заполнит ATS и slug</value></data>
   <data name="Page.AtsBoardSlug" xml:space="preserve"><value>Slug борда</value></data>
   <data name="Page.Ats" xml:space="preserve"><value>ATS</value></data>
+  <data name="Page.AtsRegion" xml:space="preserve"><value>Регион</value></data>
+  <data name="AtsRegion.Global" xml:space="preserve"><value>Глобальный</value></data>
+  <data name="AtsRegion.Eu" xml:space="preserve"><value>EU</value></data>
 </root>

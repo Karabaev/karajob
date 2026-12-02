@@ -359,9 +359,15 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       return null;
     }
 
+    if (input.AtsRegion == AtsRegion.Eu && !AtsBoard.SupportsEu(provider))
+    {
+      errors[nameof(CompanyInput.AtsRegion)] = localizer["Error.AtsRegionUnsupported", provider];
+      return null;
+    }
+
     try
     {
-      return new AtsBoard(provider, slug);
+      return new AtsBoard(provider, slug, input.AtsRegion);
     }
     catch (ArgumentException)
     {
