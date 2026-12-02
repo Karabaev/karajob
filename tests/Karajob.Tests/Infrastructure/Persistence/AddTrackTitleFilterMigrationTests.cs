@@ -9,7 +9,7 @@ namespace Karajob.Tests.Infrastructure.Persistence;
 
 public class AddTrackTitleFilterMigrationTests : IAsyncLifetime
 {
-  private const string LastMigrationBeforeTitleFilter = "20261202081607_AddJobBoards";
+  private const string LastMigrationBeforeTitleFilter = "20261202093508_AddAtsBoards";
   private const string TrackId = "11111111-1111-1111-1111-111111111111";
 
   private SqliteConnection connection = null!;
