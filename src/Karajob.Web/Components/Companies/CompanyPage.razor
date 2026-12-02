@@ -40,6 +40,19 @@ else if (_loaded)
                           Error="HasError(nameof(CompanyInput.Slug))" ErrorText="@ErrorOf(nameof(CompanyInput.Slug))" />
             <MudTextField T="string" Label="@L["Page.Website"]" @bind-Value="_website" spellcheck="false"
                           Error="HasError(nameof(CompanyInput.Website))" ErrorText="@ErrorOf(nameof(CompanyInput.Website))" />
+            <MudTextField T="string" Class="company-careers" Label="@L["Page.CareersUrl"]" HelperText="@L["Page.CareersUrlHint"]"
+                          Value="_careersUrl" ValueChanged="OnCareersUrlChanged" spellcheck="false"
+                          Error="HasError(nameof(CompanyInput.CareersUrl))" ErrorText="@ErrorOf(nameof(CompanyInput.CareersUrl))" />
+            <MudStack Row="true" Spacing="2">
+              <MudSelect T="AtsProvider?" Class="company-ats" Label="ATS" Clearable="true" @bind-Value="_atsProvider" Style="min-width: 10rem">
+                @foreach (var provider in Enum.GetValues<AtsProvider>())
+                {
+                  <MudSelectItem T="AtsProvider?" Value="provider">@provider</MudSelectItem>
+                }
+              </MudSelect>
+              <MudTextField T="string" Class="company-ats-slug" Label="@L["Page.AtsBoardSlug"]" @bind-Value="_atsBoardSlug" spellcheck="false"
+                            Error="HasError(nameof(CompanyInput.AtsBoardSlug))" ErrorText="@ErrorOf(nameof(CompanyInput.AtsBoardSlug))" />
+            </MudStack>
             <MudTextField T="string" Label="@L["Page.Domains"]" HelperText="@L["Page.OnePerLine"]" Lines="3" Sizing="InputSizing.Auto"
                           @bind-Value="_domains" spellcheck="false"
                           Error="HasError(nameof(CompanyInput.Domains))" ErrorText="@ErrorOf(nameof(CompanyInput.Domains))" />
@@ -139,6 +152,9 @@ else if (_loaded)
   private string? _name;
   private string? _slug;
   private string? _website;
+  private string? _careersUrl;
+  private AtsProvider? _atsProvider;
+  private string? _atsBoardSlug;
   private string? _description;
   private string? _domains;
   private string? _aliases;
@@ -187,6 +203,9 @@ else if (_loaded)
     _name = _details?.Name;
     _slug = _details?.Slug;
     _website = _details?.Website;
+    _careersUrl = _details?.CareersUrl;
+    _atsProvider = _details?.AtsProvider;
+    _atsBoardSlug = _details?.AtsBoardSlug;
     _description = _details?.Description;
     _domains = _details is null ? null : string.Join('\n', _details.Domains);
     _aliases = _details is null ? null : string.Join('\n', _details.Aliases);
@@ -221,6 +240,16 @@ else if (_loaded)
     {
       _slug = Normalize.Slugify(name ?? "");
     }
+  }
+
+  // A recognized careers URL overwrites the board fields; an unrecognized one leaves them for manual entry.
+  private void OnCareersUrlChanged(string? url)
+  {
+    _careersUrl = url;
+    if (AtsBoard.Detect(url) is not { } board) return;
+
+    _atsProvider = board.Provider;
+    _atsBoardSlug = board.Slug;
   }
 
   private void OnSlugChanged(string? slug)
@@ -261,7 +290,10 @@ else if (_loaded)
       _description,
       SplitLines(_domains),
       SplitLines(_aliases),
-      _locationIds);
+      _locationIds,
+      _careersUrl,
+      _atsProvider,
+      _atsBoardSlug);
 
     _saving = true;
     try

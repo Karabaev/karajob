@@ -1,17 +1,70 @@
+using Karajob.Domain.Normalization;
+
 namespace Karajob.Domain.Companies;
 
 public record AtsBoard
 {
+  private static readonly Dictionary<string, AtsProvider> Hosts = new(StringComparer.OrdinalIgnoreCase)
+  {
+    ["boards.greenhouse.io"] = AtsProvider.Greenhouse,
+    ["boards.eu.greenhouse.io"] = AtsProvider.Greenhouse,
+    ["job-boards.greenhouse.io"] = AtsProvider.Greenhouse,
+    ["job-boards.eu.greenhouse.io"] = AtsProvider.Greenhouse,
+    ["jobs.lever.co"] = AtsProvider.Lever,
+    ["jobs.eu.lever.co"] = AtsProvider.Lever,
+    ["jobs.ashbyhq.com"] = AtsProvider.Ashby,
+    ["apply.workable.com"] = AtsProvider.Workable,
+    ["careers.smartrecruiters.com"] = AtsProvider.SmartRecruiters,
+    ["jobs.smartrecruiters.com"] = AtsProvider.SmartRecruiters,
+  };
+
   public AtsProvider Provider { get; }
   public string Slug { get; }
 
   public static AtsBoard? Detect(string? url)
   {
-    throw new NotImplementedException();
+    if (string.IsNullOrWhiteSpace(url)) return null;
+
+    var text = url.Trim();
+    if (!text.Contains("://", StringComparison.Ordinal))
+    {
+      text = "https://" + text;
+    }
+
+    if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")) return null;
+
+    var host = uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
+    if (!Hosts.TryGetValue(host, out var provider)) return null;
+
+    var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+    var slug = provider == AtsProvider.Greenhouse && segments is ["embed", "job_board", ..]
+      ? QueryValue(uri, "for")
+      : segments.FirstOrDefault();
+    if (slug is null) return null;
+
+    try
+    {
+      return new AtsBoard(provider, Uri.UnescapeDataString(slug));
+    }
+    catch (ArgumentException)
+    {
+      return null;
+    }
+  }
+
+  private static string? QueryValue(Uri uri, string name)
+  {
+    return uri.Query.TrimStart('?')
+      .Split('&', StringSplitOptions.RemoveEmptyEntries)
+      .Select(p => p.Split('=', 2))
+      .Where(p => p.Length == 2 && p[0].Equals(name, StringComparison.OrdinalIgnoreCase))
+      .Select(p => p[1])
+      .FirstOrDefault();
   }
 
   public AtsBoard(AtsProvider provider, string slug)
   {
-    throw new NotImplementedException();
+    Provider = provider;
+    Slug = Normalize.AtsBoardSlug(slug);
   }
 }

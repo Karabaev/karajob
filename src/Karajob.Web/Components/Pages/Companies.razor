@@ -35,6 +35,7 @@ else
       <MudTh>Slug</MudTh>
       <MudTh>@L["Pages.Domains"]</MudTh>
       <MudTh>@L["Pages.Locations"]</MudTh>
+      <MudTh>ATS</MudTh>
       <MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
@@ -50,6 +51,12 @@ else
         @foreach (var name in context.LocationNames)
         {
           <MudChip T="string" Size="Size.Small">@name</MudChip>
+        }
+      </MudTd>
+      <MudTd DataLabel="ATS">
+        @if (context.AtsProvider is { } provider)
+        {
+          <MudChip T="string" Class="company-ats-chip" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Radar">@provider</MudChip>
         }
       </MudTd>
       <MudTd>

@@ -60,7 +60,9 @@ public class Vacancy : IUserOwned
 
   public void SetExternalId(AtsProvider provider, string postingId)
   {
-    throw new NotImplementedException();
+    ArgumentException.ThrowIfNullOrWhiteSpace(postingId);
+    ExternalProvider = provider;
+    ExternalPostingId = postingId.Trim();
   }
 
   public void SetPlatforms(IEnumerable<Guid> platformIds)

@@ -17,4 +17,8 @@
   <data name="Error.UrlInvalid" xml:space="preserve"><value>Некорректный адрес</value></data>
   <data name="Error.EngineNotFound" xml:space="preserve"><value>Движок не найден</value></data>
   <data name="Error.LocationNotFound" xml:space="preserve"><value>Локация не найдена</value></data>
+  <data name="Error.CareersUrlInvalid" xml:space="preserve"><value>Некорректный URL страницы вакансий</value></data>
+  <data name="Error.AtsBoardIncomplete" xml:space="preserve"><value>Укажите и ATS, и slug борда, или оставьте оба пустыми</value></data>
+  <data name="Error.AtsBoardSlugInvalid" xml:space="preserve"><value>Некорректный slug борда: только латинские буквы, цифры, точки, дефисы и подчёркивания</value></data>
+  <data name="Error.AtsBoardTaken" xml:space="preserve"><value>Борд {0} '{1}' уже привязан к компании '{2}'</value></data>
 </root>

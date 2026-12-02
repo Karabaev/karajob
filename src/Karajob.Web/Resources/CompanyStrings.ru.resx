@@ -44,4 +44,7 @@
   <data name="Status.Announced" xml:space="preserve"><value>Анонс</value></data>
   <data name="Status.InDevelopment" xml:space="preserve"><value>В разработке</value></data>
   <data name="Status.Released" xml:space="preserve"><value>Выпущен</value></data>
+  <data name="Page.CareersUrl" xml:space="preserve"><value>Страница вакансий</value></data>
+  <data name="Page.CareersUrlHint" xml:space="preserve"><value>Ссылка на борд Greenhouse, Lever, Ashby, Workable или SmartRecruiters заполнит ATS и slug</value></data>
+  <data name="Page.AtsBoardSlug" xml:space="preserve"><value>Slug борда</value></data>
 </root>

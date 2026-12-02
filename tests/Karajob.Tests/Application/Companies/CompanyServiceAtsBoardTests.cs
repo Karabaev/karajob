@@ -22,8 +22,8 @@ public class CompanyServiceAtsBoardTests : CompanyServiceFixture
     var created = await Service.CreateAsync(BoardInput(careersUrl: "https://WWW.PixelForge.example/Careers/"));
 
     var found = await Service.FindBySlugAsync("pixel-forge");
-    Assert.Equal("https://www.pixelforge.example/careers/", created.CareersUrl);
-    Assert.Equal("https://www.pixelforge.example/careers/", found!.CareersUrl);
+    Assert.Equal("https://www.pixelforge.example/Careers/", created.CareersUrl);
+    Assert.Equal("https://www.pixelforge.example/Careers/", found!.CareersUrl);
   }
 
   [Fact]

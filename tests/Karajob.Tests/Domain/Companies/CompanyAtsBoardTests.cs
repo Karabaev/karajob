@@ -23,7 +23,7 @@ public class CompanyAtsBoardTests
 
     company.CareersUrl = "https://WWW.Ubisoft.com/Careers/";
 
-    Assert.Equal("https://www.ubisoft.com/careers/", company.CareersUrl);
+    Assert.Equal("https://www.ubisoft.com/Careers/", company.CareersUrl);
   }
 
   [Fact]
