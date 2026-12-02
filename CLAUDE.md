@@ -5,7 +5,7 @@ A family job-search tracker: tracks → vacancies → applications → metrics �
 - Full design document: `docs/design.md`
 - Work plan and per-day checklists: `docs/roadmap.md`
 
-Before starting any task, check `docs/roadmap.md`. **Phase 0.5 is in progress now** (Phase 0 is done, except the deferred rollout #16). Do not do anything from the section "Not in Phase 0.5", even if it seems quick: suggest adding it to the backlog (`docs/backlog.md`).
+Before starting any task, check `docs/roadmap.md`. **Phase 1 (AI via MCP) is in progress now** (Phase 0 is done, except the deferred rollout #16; Phase 0.5 is closed). Do not do anything from the section "Not in Phase 1", even if it seems quick: suggest adding it to the backlog (`docs/backlog.md`).
 
 ## Stack
 
