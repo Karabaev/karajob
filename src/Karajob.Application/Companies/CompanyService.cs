@@ -207,7 +207,10 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       company.Locations.Select(l => l.LocationId).ToList(),
       projects.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(p => ToItem(p, p.EngineId is { } id ? engineNames[id] : null)).ToList(),
       note?.Note,
-      note?.IsBlacklisted ?? false);
+      note?.IsBlacklisted ?? false,
+      company.CareersUrl,
+      company.AtsProvider,
+      company.AtsBoardSlug);
   }
 
   private async Task<NormalizedCompany> ValidateAsync(

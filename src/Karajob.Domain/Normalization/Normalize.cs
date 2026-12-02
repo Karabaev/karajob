@@ -123,6 +123,11 @@ public static partial class Normalize
     return color;
   }
 
+  public static string AtsBoardSlug(string value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
+  {
+    throw new NotImplementedException();
+  }
+
   public static string WebUrl(string value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
   {
     ParseHttpUrl(value, paramName);

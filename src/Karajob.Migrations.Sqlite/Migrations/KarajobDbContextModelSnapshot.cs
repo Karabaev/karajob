@@ -387,6 +387,15 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AtsBoardSlug")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("AtsProvider")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CareersUrl")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
@@ -408,6 +417,10 @@ namespace Karajob.Migrations.Sqlite.Migrations
 
                     b.HasIndex("Slug")
                         .IsUnique();
+
+                    b.HasIndex("AtsProvider", "AtsBoardSlug")
+                        .IsUnique()
+                        .HasFilter("\"AtsProvider\" IS NOT NULL");
 
                     b.ToTable("Companies");
                 });
@@ -1188,6 +1201,12 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.Property<int?>("DismissReason")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ExternalPostingId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ExternalProvider")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid?>("JobBoardId")
                         .HasColumnType("TEXT");
 
@@ -1253,6 +1272,10 @@ namespace Karajob.Migrations.Sqlite.Migrations
 
                     b.HasIndex("UserId", "Url")
                         .IsUnique();
+
+                    b.HasIndex("UserId", "ExternalProvider", "ExternalPostingId")
+                        .IsUnique()
+                        .HasFilter("\"ExternalProvider\" IS NOT NULL");
 
                     b.ToTable("Vacancies");
                 });

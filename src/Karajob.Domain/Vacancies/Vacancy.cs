@@ -1,5 +1,6 @@
 using Karajob.Domain.Applications;
 using Karajob.Domain.Common;
+using Karajob.Domain.Companies;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.Normalization;
 
@@ -30,6 +31,8 @@ public class Vacancy : IUserOwned
   public SalaryRange? Salary { get; set; }
   public string? Description { get; set; }
   public string? Notes { get; set; }
+  public AtsProvider? ExternalProvider { get; private set; }
+  public string? ExternalPostingId { get; private set; }
   public VacancySource Source { get; private set; }
   public DateTime DiscoveredAt { get; private set; }
   public VacancyStage Stage { get; private set; }
@@ -53,6 +56,11 @@ public class Vacancy : IUserOwned
   public void ChangeUrl(string url)
   {
     Url = Normalize.VacancyUrl(url);
+  }
+
+  public void SetExternalId(AtsProvider provider, string postingId)
+  {
+    throw new NotImplementedException();
   }
 
   public void SetPlatforms(IEnumerable<Guid> platformIds)

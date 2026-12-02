@@ -9,7 +9,10 @@ public record CompanyInput(
   string? Description,
   IReadOnlyList<string> Domains,
   IReadOnlyList<string> Aliases,
-  IReadOnlyList<Guid> LocationIds);
+  IReadOnlyList<Guid> LocationIds,
+  string? CareersUrl = null,
+  AtsProvider? AtsProvider = null,
+  string? AtsBoardSlug = null);
 
 public record CompanyListItem(
   Guid Id,
@@ -18,7 +21,8 @@ public record CompanyListItem(
   string? IconUrl,
   IReadOnlyList<string> Domains,
   bool IsBlacklisted,
-  IReadOnlyList<string> LocationNames);
+  IReadOnlyList<string> LocationNames,
+  AtsProvider? AtsProvider = null);
 
 public record CompanyDetails(
   Guid Id,
@@ -32,7 +36,10 @@ public record CompanyDetails(
   IReadOnlyList<Guid> LocationIds,
   IReadOnlyList<ProjectItem> Projects,
   string? Note,
-  bool IsBlacklisted);
+  bool IsBlacklisted,
+  string? CareersUrl,
+  AtsProvider? AtsProvider,
+  string? AtsBoardSlug);
 
 public record ProjectInput(string Name, string? Genre, Guid? EngineId, ProjectStatus Status, string? Url);
 

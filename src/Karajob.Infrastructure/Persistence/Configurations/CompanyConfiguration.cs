@@ -9,6 +9,7 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
   public void Configure(EntityTypeBuilder<Company> builder)
   {
     builder.HasIndex(c => c.Slug).IsUnique();
+    builder.HasIndex(c => new { c.AtsProvider, c.AtsBoardSlug }).IsUnique().HasFilter("\"AtsProvider\" IS NOT NULL");
 
     builder.HasMany(c => c.Domains).WithOne().HasForeignKey(d => d.CompanyId).OnDelete(DeleteBehavior.Cascade);
     builder.HasMany(c => c.Aliases).WithOne().HasForeignKey(a => a.CompanyId).OnDelete(DeleteBehavior.Cascade);
