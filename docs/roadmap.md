@@ -6,7 +6,7 @@ The first goal is to replace the applications spreadsheet with a working tracker
 | --- | --- | --- | --- |
 | 0 | Manual tracker | 2–3 days | right away |
 | 0.5 | Metrics, Weekly Review, master profile, PWA | ~1 week | once 3–4 weeks of applications have accumulated |
-| 1 | AI via MCP | ~1 week | after Phase 0, can be earlier than 0.5 |
+| 1 | AI via MCP + scanner without AI | ~2 weeks | after Phase 0, can be earlier than 0.5 |
 | 2 | Background automation | 1–2 weeks | when manual entry becomes the bottleneck |
 | 3 | Based on usage results | — | as the situation demands |
 
@@ -164,13 +164,13 @@ Any AI and MCP, building the master profile from a CV with AI, CV adaptation and
 - [ ] A vacancy is added via "Share → Karajob" on Android and a quick command on iPhone.
 - [ ] Export → import into an empty database restores all data.
 
-## Phase 1 — AI via MCP
+## Phase 1 — AI via MCP and a scanner without AI
 
 Epic: #19. Tasks are in the [Phase 1](https://github.com/Karabaev/karajob/milestone/3) milestone. Each item carries its issue number.
 
-**Result:** Claude Desktop/Code talks to Karajob through `/mcp` with the profile token. "Add \<url>" turns into an Inbox card with an AI badge, a matched or created company and fit scores by track. A cover letter draft is written into the card, a Weekly Review is run from chat, and an interview invitation becomes a Google Calendar event linked from the vacancy timeline. All AI work happens from Claude Desktop/Code on subscription limits; there is no LLM code in the backend.
+**Result:** Claude Desktop/Code talks to Karajob through `/mcp` with the profile token. "Add \<url>" turns into an Inbox card with an AI badge, a matched or created company and fit scores by track. A cover letter draft is written into the card, a Weekly Review is run from chat, and an interview invitation becomes a Google Calendar event linked from the vacancy timeline. All AI work happens from Claude Desktop/Code on subscription limits; there is no LLM code in the backend. New postings with a matching title arrive into Inbox from the ATS boards of companies in the directory, with a Telegram notification.
 
-Order: A → the rest. B, C, D, E are independent after #142; the skills in F come after the tools they call; G is independent.
+Order: A → the rest. B, C, D, E are independent after #142; the skills in F come after the tools they call; G and H are independent of the MCP tasks.
 
 ### A. Foundation
 
@@ -183,7 +183,7 @@ Order: A → the rest. B, C, D, E are independent after #142; the skills in F co
 
 ### C. Vacancies
 
-- [ ] #145 `ingest_vacancy`: a URL and/or extracted fields (company, domain, role, title, location, format, salary, description). Deduplication by URL, company upsert through the same service as above, a card in Inbox with `VacancySource.Ai` and an "AI" badge. Returns the ID and warnings ("a similar vacancy already exists"). AI never puts cards into the working columns.
+- [ ] #145 `ingest_vacancy`: a URL and/or extracted fields (company, domain, role, title, location, format, salary, description). Deduplication by URL, company upsert through the same service as above, a card in Inbox with `VacancySource.AiLink` and an "AI" badge. Returns the ID and warnings ("a similar vacancy already exists"). AI never puts cards into the working columns.
 - [ ] #146 Reading vacancies: `search_vacancies` (stage, track, company, text) and `get_vacancy` (description, matches, application, timeline, company with projects).
 - [ ] #147 Working with a vacancy: `set_match` (score + rationale per track, the matches are shown on the vacancy card), `move_vacancy` (same rules as the UI, never to Applied), `add_event`.
 - [ ] #148 Cover letter draft: a field on the vacancy, the `save_cover_letter_draft` tool, shown on the card and prefilled into the "I applied" dialog.
@@ -203,16 +203,27 @@ Stored in `skills/karajob-*/SKILL.md` (not `.claude/skills/`, which holds the de
 - [ ] #151 `karajob-ingest` (based on the career-ops evaluation mode): link → read → extract fields → `ingest_vacancy` → evaluate against the active tracks → `set_match`. Do not invent the salary range.
 - [ ] #152 `karajob-apply` (based on the career-ops CV mode): gap analysis vacancy vs CV and master profile, a cover letter from the track positioning and company projects → `save_cover_letter_draft`. Nothing that is absent from the master profile.
 - [ ] #153 `karajob-weekly-review`: track reports → motivation/confidence → the decision tree → check-in and decision after confirmation.
-- [ ] #154 `karajob-company-research`: the studio website → description, projects, ATS board → `upsert_company` / `add_company_project`.
+- [ ] #154 `karajob-company-research`: the studio website → description, projects, the careers page URL → `upsert_company` / `add_company_project`.
 - [ ] #155 Meetings in the skills: an invitation in chat → a Google Calendar event through the connector → `add_event` with the event ID.
 
 ### G. Bookmarklet
 
 - [ ] #156 "To tracker" bookmarklet: on an open vacancy page it opens the Karajob Quick Add window and passes the URL, title and page text via `postMessage` (cookie sign-in, no token in the bookmarklet, no CORS). The text goes into the vacancy description for later parsing. An install link with instructions on the Profile Settings page.
 
+### H. Scanner without AI
+
+Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Workable, SmartRecruiters) of companies in the directory, keeps the ones whose title matches a track and notifies in Telegram. No LLM: scoring stays in Phase 2, and until then cards from the scanner can be scored through MCP (`karajob-ingest`, `set_match`). Order: #159 → #160 → #162 → #163; #161 and #164 in parallel.
+
+- [ ] #159 ATS board on a company: provider + board slug detected from the careers page URL, editable on the company card; `ExternalId` on a vacancy for deduplication.
+- [ ] #160 ATS clients: `IAtsClient` in Application, one implementation per provider over the public APIs, normalized postings; tests on recorded JSON.
+- [ ] #161 Title filter on a track: keywords and stop words, a pure Domain matcher (case-insensitive, "A + B", word boundaries for short words).
+- [ ] #162 Scheduled scan into Inbox: one fetch per board, per-profile title filters of active tracks, `VacancySource.AiScan` + a match for each matched track, deduplication by `ExternalId` and URL including Dismissed, a "Scan now" button and a scan log.
+- [ ] #163 Telegram notifications: one bot (token in `.env`), a profile links its chat with a `/start` code from Profile Settings, a digest of new cards after each scan; outbound requests only.
+- [ ] #164 Import companies with careers pages from YAML/CSV, ATS board detected on import; `karajob-company-research` fills the careers URL.
+
 ### Not in Phase 1
 
-`ILlmClient` and the `claude -p` worker, parsing a link with a button from the UI, CV adaptation with a button, the scanner and hh.ru, the Contact entity, native Google Calendar sync from the app, a remote MCP connector with OAuth, form auto-filling, interview preparation. If you feel like adding something from this list along the way, write it into the backlog and move on.
+`ILlmClient` and the `claude -p` worker, parsing a link with a button from the UI, CV adaptation with a button, LLM scoring of scanned postings, location and format filters in the scanner, hh.ru and job board feeds, the Contact entity, native Google Calendar sync from the app, a remote MCP connector with OAuth, form auto-filling, interview preparation. If you feel like adding something from this list along the way, write it into the backlog and move on.
 
 ### Done when
 
@@ -222,12 +233,13 @@ Stored in `skills/karajob-*/SKILL.md` (not `.claude/skills/`, which holds the de
 - [ ] A Weekly Review has been run through `karajob-weekly-review`, and the check-in and decision were recorded after confirmation.
 - [ ] An interview invitation became a Google Calendar event linked from the vacancy timeline.
 - [ ] A LinkedIn vacancy has been added with the bookmarklet together with its page text.
+- [ ] A new Unity posting at a scanned studio appeared in Inbox matched to its track, and a Telegram message about it arrived.
 
 ## Phase 2 — background automation
 
 Epic: #20.
 
-`ILlmClient` + a worker on `claude -p`, parsing a link right from the UI, CV adaptation with a button. A scanner based on career-ops (importing companies and prompts, a sidecar if needed) plus hh.ru, with a prefilter and scoring by tracks. The Contact entity, native meeting sync with Google Calendar.
+`ILlmClient` + a worker on `claude -p`, parsing a link right from the UI, CV adaptation with a button. LLM scoring of scanned postings by tracks (the scanner without AI is in Phase 1), location and format filters, hh.ru and other job board feeds; a career-ops sidecar if its providers are needed. The Contact entity, native meeting sync with Google Calendar.
 
 ## Phase 3 — based on usage results
 
