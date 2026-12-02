@@ -18,6 +18,9 @@ public record AtsBoard
     ["jobs.smartrecruiters.com"] = AtsProvider.SmartRecruiters,
   };
 
+  // Hosts whose boards are served only by the provider's EU API. Greenhouse EU boards are served by the global API.
+  private static readonly HashSet<string> EuHosts = new(StringComparer.OrdinalIgnoreCase) { "jobs.eu.lever.co" };
+
   // Job links on these hosts start with a fixed segment instead of the board slug.
   private static readonly Dictionary<AtsProvider, HashSet<string>> ReservedSegments = new()
   {
@@ -28,9 +31,6 @@ public record AtsBoard
   public AtsProvider Provider { get; }
   public string Slug { get; }
   public AtsRegion Region { get; }
-
-  // Hosts whose boards are served only by the provider's EU API. Greenhouse EU boards are served by the global API.
-  private static readonly HashSet<string> EuHosts = new(StringComparer.OrdinalIgnoreCase) { "jobs.eu.lever.co" };
 
   public static bool SupportsEu(AtsProvider provider)
   {

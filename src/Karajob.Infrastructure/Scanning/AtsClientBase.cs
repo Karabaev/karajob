@@ -55,6 +55,11 @@ public abstract class AtsClientBase(HttpClient http, ILogger logger) : IAtsClien
     }
   }
 
+  protected void LogPageCapReached(AtsBoard board, int postings)
+  {
+    logger.LogWarning("{Provider} board {Slug} stopped at {MaxPages} pages with {Count} postings; the rest is not scanned", board.Provider, board.Slug, MaxPages, postings);
+  }
+
   protected static string Escape(string slug)
   {
     return Uri.EscapeDataString(slug);

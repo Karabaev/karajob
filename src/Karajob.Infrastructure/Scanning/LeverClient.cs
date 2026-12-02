@@ -21,9 +21,10 @@ public class LeverClient(HttpClient http, ILogger<LeverClient> logger) : AtsClie
         $"https://{host}/v0/postings/{Escape(board.Slug)}?mode=json&limit={PageSize}&skip={page * PageSize}", cancellationToken);
 
       postings.AddRange(items.Select(ToPosting).OfType<AtsPosting>());
-      if (items.Count < PageSize) break;
+      if (items.Count < PageSize) return postings;
     }
 
+    LogPageCapReached(board, postings.Count);
     return postings;
   }
 

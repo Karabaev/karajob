@@ -92,4 +92,13 @@ public class CompanyServiceAtsRegionTests : CompanyServiceFixture
 
     Assert.Equal([nameof(CompanyInput.AtsRegion)], exception.Errors.Keys);
   }
+
+  [Fact]
+  public async Task CreateAsync_UndefinedRegion_ReportsAtsRegionError()
+  {
+    var exception = await Assert.ThrowsAsync<ValidationFailedException>(
+      () => Service.CreateAsync(RegionInput(provider: AtsProvider.Lever, boardSlug: "acme", region: (AtsRegion)5)));
+
+    Assert.Equal([nameof(CompanyInput.AtsRegion)], exception.Errors.Keys);
+  }
 }

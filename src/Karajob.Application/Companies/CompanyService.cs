@@ -359,6 +359,12 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       return null;
     }
 
+    if (!Enum.IsDefined(input.AtsRegion))
+    {
+      errors[nameof(CompanyInput.AtsRegion)] = localizer["Error.AtsRegionInvalid"];
+      return null;
+    }
+
     if (input.AtsRegion == AtsRegion.Eu && !AtsBoard.SupportsEu(provider))
     {
       errors[nameof(CompanyInput.AtsRegion)] = localizer["Error.AtsRegionUnsupported", provider];

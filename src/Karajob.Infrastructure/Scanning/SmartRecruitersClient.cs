@@ -20,13 +20,14 @@ public class SmartRecruitersClient(HttpClient http, ILogger<SmartRecruitersClien
       var url = $"https://api.smartrecruiters.com/v1/companies/{Escape(board.Slug)}/postings?limit={PageSize}&offset={offset}&status=PUBLIC";
       var response = await GetJsonAsync<ListResponse>(url, cancellationToken);
       var content = response.Content ?? [];
-      if (content.Count == 0) break;
+      if (content.Count == 0) return postings;
 
       postings.AddRange(content.Select(p => Map(p, board.Slug)).OfType<AtsPosting>());
       offset += content.Count;
-      if (offset >= response.TotalFound) break;
+      if (offset >= response.TotalFound) return postings;
     }
 
+    LogPageCapReached(board, postings.Count);
     return postings;
   }
 
@@ -72,7 +73,7 @@ public class SmartRecruitersClient(HttpClient http, ILogger<SmartRecruitersClien
     return Posting(
       item.Id,
       item.Name,
-      $"https://jobs.smartrecruiters.com/{item.Company?.Identifier ?? slug}/{item.Id}",
+      $"https://jobs.smartrecruiters.com/{Escape(item.Company?.Identifier ?? slug)}/{Escape(item.Id ?? "")}",
       fullLocation,
       location?.Remote == true,
       null,
