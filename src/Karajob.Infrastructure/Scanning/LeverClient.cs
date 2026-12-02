@@ -45,7 +45,11 @@ public class LeverClient(HttpClient http, ILogger<LeverClient> logger) : AtsClie
     var parts = new List<string?> { HtmlToMarkdown.Convert(item.Description) };
     foreach (var list in item.Lists ?? [])
     {
-      parts.Add($"### {list.Text}");
+      if (!string.IsNullOrWhiteSpace(list.Text))
+      {
+        parts.Add($"### {list.Text.Trim()}");
+      }
+
       parts.Add(HtmlToMarkdown.Convert($"<ul>{list.Content}</ul>"));
     }
 

@@ -59,7 +59,7 @@ public class SmartRecruitersClient(HttpClient http, ILogger<SmartRecruitersClien
     var body = HtmlToMarkdown.Convert(section?.Text);
     if (string.IsNullOrWhiteSpace(body)) return null;
 
-    return $"## {section!.Title}\n\n{body}";
+    return string.IsNullOrWhiteSpace(section!.Title) ? body : $"## {section.Title.Trim()}\n\n{body}";
   }
 
   private static AtsPosting? Map(ListItem item, string slug)
