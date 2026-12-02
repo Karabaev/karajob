@@ -6,10 +6,10 @@ namespace Karajob.Tests.Localization;
 public partial class ResourceFilesTests
 {
   private static readonly string[] ApplicationMarkers =
-    ["VacancyMessages", "CvMessages", "CompanyMessages", "TrackMessages", "GoalMessages", "CatalogMessages", "UserMessages"];
+    ["VacancyMessages", "CvMessages", "CompanyMessages", "TrackMessages", "GoalMessages", "CatalogMessages", "UserMessages", "JobBoardMessages"];
 
   private static readonly string[] WebMarkers =
-    ["LayoutStrings", "PagesStrings", "VacancyStrings", "CompanyStrings", "TrackStrings", "CvStrings", "CatalogStrings", "ProfileStrings"];
+    ["LayoutStrings", "PagesStrings", "VacancyStrings", "CompanyStrings", "TrackStrings", "CvStrings", "CatalogStrings", "ProfileStrings", "JobBoardStrings"];
 
   public static TheoryData<string> Markers
   {

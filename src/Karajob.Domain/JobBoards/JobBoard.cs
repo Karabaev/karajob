@@ -1,3 +1,7 @@
+using System.Diagnostics.CodeAnalysis;
+using Karajob.Domain.Common;
+using Karajob.Domain.Normalization;
+
 namespace Karajob.Domain.JobBoards;
 
 public class JobBoard
@@ -8,18 +12,24 @@ public class JobBoard
   public string Url { get; private set; }
   public string? Description { get; set; }
 
+  [MemberNotNull(nameof(Name), nameof(NormalizedName))]
   public void Rename(string name)
   {
-    throw new NotImplementedException();
+    var trimmed = Require.NotBlank(name);
+    NormalizedName = Normalize.Alias(trimmed);
+    Name = trimmed;
   }
 
+  [MemberNotNull(nameof(Url))]
   public void SetUrl(string url)
   {
-    throw new NotImplementedException();
+    Url = Normalize.WebUrl(url);
   }
 
   public JobBoard(string name, string url)
   {
-    throw new NotImplementedException();
+    Id = Guid.CreateVersion7();
+    Rename(name);
+    SetUrl(url);
   }
 }

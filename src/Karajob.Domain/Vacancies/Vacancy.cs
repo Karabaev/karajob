@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations.Schema;
 using Karajob.Domain.Applications;
 using Karajob.Domain.Common;
 using Karajob.Domain.Tracks;
@@ -23,7 +22,6 @@ public class Vacancy : IUserOwned
   public string Url { get; private set; }
   public string? Title { get; set; }
   public Guid? LocationId { get; set; }
-  [NotMapped]
   public Guid? JobBoardId { get; set; }
   public IReadOnlyCollection<VacancyPlatform> Platforms => platforms;
   public IReadOnlyCollection<VacancyEngine> Engines => engines;

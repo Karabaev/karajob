@@ -27,6 +27,7 @@
   <data name="Error.CompanyNotFound" xml:space="preserve"><value>Company not found</value></data>
   <data name="Error.RoleNotFound" xml:space="preserve"><value>Role not found</value></data>
   <data name="Error.LocationNotFound" xml:space="preserve"><value>Location not found</value></data>
+  <data name="Error.JobBoardNotFound" xml:space="preserve"><value>Job board not found</value></data>
   <data name="Error.LanguageNotFound" xml:space="preserve"><value>Language not found</value></data>
   <data name="Error.PlatformNotFound" xml:space="preserve"><value>Platform not found</value></data>
   <data name="Error.EngineNotFound" xml:space="preserve"><value>Engine not found</value></data>

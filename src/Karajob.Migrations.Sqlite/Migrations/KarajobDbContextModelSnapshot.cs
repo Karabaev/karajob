@@ -806,6 +806,37 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.ToTable("SearchGoalPlatforms");
                 });
 
+            modelBuilder.Entity("Karajob.Domain.JobBoards.JobBoard", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.HasIndex("Url")
+                        .IsUnique();
+
+                    b.ToTable("JobBoards");
+                });
+
             modelBuilder.Entity("Karajob.Domain.MasterProfiles.MasterProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1157,6 +1188,9 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.Property<int?>("DismissReason")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("JobBoardId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("LanguageId")
                         .HasColumnType("TEXT");
 
@@ -1208,6 +1242,8 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyId");
+
+                    b.HasIndex("JobBoardId");
 
                     b.HasIndex("LanguageId");
 
@@ -1708,6 +1744,11 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.HasOne("Karajob.Domain.Companies.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Karajob.Domain.JobBoards.JobBoard", null)
+                        .WithMany()
+                        .HasForeignKey("JobBoardId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Karajob.Domain.Catalogs.Language", null)

@@ -1,0 +1,81 @@
+@inject JobBoardService JobBoardService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+  <DialogContent>
+    <MudStack Spacing="3">
+      <MudTextField T="string" Class="job-board-form-name" Label="@L["Dialog.Name"]" @bind-Value="_name" Immediate="true" AutoFocus="true"
+                    Error="HasError(nameof(JobBoardInput.Name))" ErrorText="@ErrorOf(nameof(JobBoardInput.Name))" />
+      <MudTextField T="string" Class="job-board-form-url" Label="@L["Dialog.Url"]" @bind-Value="_url" Immediate="true"
+                    Error="HasError(nameof(JobBoardInput.Url))" ErrorText="@ErrorOf(nameof(JobBoardInput.Url))" />
+      <MudTextField T="string" Class="job-board-form-description" Label="@L["Dialog.Description"]" @bind-Value="_description"
+                    Lines="3" AutoGrow="true" />
+    </MudStack>
+  </DialogContent>
+  <DialogActions>
+    <MudButton OnClick="Cancel">@L["Dialog.Cancel"]</MudButton>
+    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">@L["Dialog.Save"]</MudButton>
+  </DialogActions>
+</MudDialog>
+
+@code {
+  private string _name = string.Empty;
+  private string _url = string.Empty;
+  private string? _description;
+  private IReadOnlyDictionary<string, string> _errors = new Dictionary<string, string>();
+
+  [CascadingParameter]
+  private IMudDialogInstance MudDialog { get; set; } = null!;
+
+  [Parameter]
+  public JobBoardListItem? Item { get; set; }
+
+  protected override void OnInitialized()
+  {
+    _name = Item?.Name ?? string.Empty;
+    _url = Item?.Url ?? string.Empty;
+    _description = Item?.Description;
+  }
+
+  private bool HasError(string key)
+  {
+    return _errors.ContainsKey(key);
+  }
+
+  private string? ErrorOf(string key)
+  {
+    return _errors.GetValueOrDefault(key);
+  }
+
+  private async Task SaveAsync()
+  {
+    var input = new JobBoardInput(_name, _url, _description);
+    try
+    {
+      if (Item is null)
+      {
+        await JobBoardService.CreateAsync(input);
+      }
+      else
+      {
+        await JobBoardService.UpdateAsync(Item.Id, input);
+      }
+    }
+    catch (ValidationFailedException exception)
+    {
+      _errors = exception.Errors;
+      return;
+    }
+    catch (KeyNotFoundException)
+    {
+      Snackbar.Add(L["Dialog.AlreadyDeleted"], Severity.Warning);
+    }
+
+    MudDialog.Close(DialogResult.Ok(true));
+  }
+
+  private void Cancel()
+  {
+    MudDialog.Cancel();
+  }
+}

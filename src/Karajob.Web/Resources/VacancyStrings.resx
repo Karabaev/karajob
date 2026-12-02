@@ -83,6 +83,7 @@
   <data name="Page.Company" xml:space="preserve"><value>Company</value></data>
   <data name="Page.Role" xml:space="preserve"><value>Role</value></data>
   <data name="Page.Location" xml:space="preserve"><value>Location</value></data>
+  <data name="Page.JobBoard" xml:space="preserve"><value>Source board</value></data>
   <data name="Page.NotSelected" xml:space="preserve"><value>— none —</value></data>
   <data name="Page.NotSelectedLanguage" xml:space="preserve"><value>— none —</value></data>
   <data name="Page.Platforms" xml:space="preserve"><value>Platforms</value></data>

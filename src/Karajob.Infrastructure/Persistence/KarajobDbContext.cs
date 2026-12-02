@@ -75,7 +75,6 @@ public class KarajobDbContext(DbContextOptions<KarajobDbContext> options, ICurre
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
     modelBuilder.ApplyConfigurationsFromAssembly(typeof(KarajobDbContext).Assembly);
-    modelBuilder.Ignore<JobBoard>();
 
     foreach (var entityType in modelBuilder.Model.GetEntityTypes().ToList())
     {

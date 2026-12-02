@@ -145,6 +145,7 @@ Order: block A → block B; blocks C, D, E, G are independent after #41.
 
 - [x] #106 Time zone on a location: an optional IANA time zone, shown in the Locations table and edited in the location dialog (searchable, clearable); Serbia is seeded as `Europe/Belgrade`.
 - [x] #112 Terminology: "hypothesis" is renamed to "Track" in code, UI (en/ru), the `/tracks` route, resx, tests and docs; the schema is renamed by the `RenameHypothesisToTrack` migration with data preserved.
+- [x] #139 Job boards catalog: a shared reference list of job boards (name, URL, description, favicon icon) on `/job-boards` with add/edit/delete; a vacancy has an optional "Source board" (the `AddJobBoards` migration). The scanner stays in Phase 2.
 
 - [x] #107 Track details in the To board dialog: language, platforms and work format shown as a secondary line under each track name.
 - [x] #99 Profile settings page: name, color and time zone of the current profile are edited on `/profile-settings`, reached from the profile dropdown; the edit action is gone from "All profiles", and the avatar and time zone update without a reload.
