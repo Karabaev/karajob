@@ -13,6 +13,9 @@ public class VacancyConfiguration : IEntityTypeConfiguration<Vacancy>
   public void Configure(EntityTypeBuilder<Vacancy> builder)
   {
     builder.HasIndex(v => new { v.UserId, v.Url }).IsUnique();
+    builder.HasIndex(v => new { v.UserId, v.ExternalProvider, v.ExternalPostingId })
+      .IsUnique()
+      .HasFilter("\"ExternalProvider\" IS NOT NULL");
     builder.Property(v => v.Title).HasMaxLength(Vacancy.TitleMaxLength);
     builder.HasOne<Company>().WithMany().HasForeignKey(v => v.CompanyId).OnDelete(DeleteBehavior.Restrict);
     builder.HasOne<Role>().WithMany().HasForeignKey(v => v.RoleId).OnDelete(DeleteBehavior.Restrict);

@@ -44,4 +44,8 @@
   <data name="Status.Announced" xml:space="preserve"><value>Announced</value></data>
   <data name="Status.InDevelopment" xml:space="preserve"><value>In development</value></data>
   <data name="Status.Released" xml:space="preserve"><value>Released</value></data>
+  <data name="Page.CareersUrl" xml:space="preserve"><value>Careers page</value></data>
+  <data name="Page.CareersUrlHint" xml:space="preserve"><value>A Greenhouse, Lever, Ashby, Workable or SmartRecruiters board link fills the ATS and slug</value></data>
+  <data name="Page.AtsBoardSlug" xml:space="preserve"><value>Board slug</value></data>
+  <data name="Page.Ats" xml:space="preserve"><value>ATS</value></data>
 </root>

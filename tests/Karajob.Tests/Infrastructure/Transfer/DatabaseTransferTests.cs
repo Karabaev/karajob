@@ -438,6 +438,33 @@ public class DatabaseTransferTests : IAsyncLifetime
     return stream.ToArray();
   }
 
+  [Fact]
+  public async Task Import_CompanyAndVacancyWithAtsFields_RestoresThem()
+  {
+    var company = new Company("ats-co", "Ats Co") { CareersUrl = "https://jobs.lever.co/ats-co" };
+    company.SetAtsBoard(new AtsBoard(AtsProvider.Lever, "ats-co"));
+    var vacancy = new Vacancy(SeedData.OwnerId, "https://jobs.lever.co/ats-co/A1b2", VacancySource.AiScan, Moment) { CompanyId = company.Id };
+    vacancy.SetExternalId(AtsProvider.Lever, "A1b2");
+    await using (var context = source.CreateContext(SeedData.OwnerId))
+    {
+      context.Companies.Add(company);
+      context.Vacancies.Add(vacancy);
+      await context.SaveChangesAsync();
+    }
+
+    var exported = await ExportAsync(source, sourceStorage);
+    await CreateService(target, targetStorage).ImportAsync(new MemoryStream(exported));
+
+    await using var restored = target.CreateContext(SeedData.OwnerId);
+    var restoredCompany = await restored.Companies.SingleAsync();
+    Assert.Equal("https://jobs.lever.co/ats-co", restoredCompany.CareersUrl);
+    Assert.Equal(AtsProvider.Lever, restoredCompany.AtsProvider);
+    Assert.Equal("ats-co", restoredCompany.AtsBoardSlug);
+    var restoredVacancy = await restored.Vacancies.SingleAsync();
+    Assert.Equal(AtsProvider.Lever, restoredVacancy.ExternalProvider);
+    Assert.Equal("A1b2", restoredVacancy.ExternalPostingId);
+  }
+
   private async Task SeedBothProfilesAsync()
   {
     var second = await PersistenceFixtures.AddUserAsync(source, "Second");

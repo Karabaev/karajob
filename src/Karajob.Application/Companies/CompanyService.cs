@@ -42,7 +42,8 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
         IconUrl(c),
         SortedDomains(c),
         blacklisted.Contains(c.Id),
-        c.Locations.Select(l => locationNames[l.LocationId]).Order(StringComparer.OrdinalIgnoreCase).ToList()))
+        c.Locations.Select(l => locationNames[l.LocationId]).Order(StringComparer.OrdinalIgnoreCase).ToList(),
+        c.AtsProvider))
       .ToList();
   }
 
@@ -71,6 +72,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     var company = new Company(normalized.Slug, normalized.Name)
     {
       Website = normalized.Website,
+      CareersUrl = normalized.CareersUrl,
       Description = normalized.Description,
     };
     SyncValues(company, normalized);
@@ -89,6 +91,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     company.ChangeSlug(normalized.Slug);
     company.Name = normalized.Name;
     company.Website = normalized.Website;
+    company.CareersUrl = normalized.CareersUrl;
     company.Description = normalized.Description;
     SyncValues(company, normalized);
 
@@ -207,7 +210,10 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       company.Locations.Select(l => l.LocationId).ToList(),
       projects.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(p => ToItem(p, p.EngineId is { } id ? engineNames[id] : null)).ToList(),
       note?.Note,
-      note?.IsBlacklisted ?? false);
+      note?.IsBlacklisted ?? false,
+      company.CareersUrl,
+      company.AtsProvider,
+      company.AtsBoardSlug);
   }
 
   private async Task<NormalizedCompany> ValidateAsync(
@@ -229,6 +235,25 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     if (website is not null)
     {
       website = Try(() => Normalize.WebUrl(website), errors, nameof(CompanyInput.Website), localizer["Error.WebsiteInvalid"]);
+    }
+
+    var careersUrl = BlankToNull(input.CareersUrl);
+    if (careersUrl is not null)
+    {
+      careersUrl = Try(() => Normalize.WebUrl(careersUrl), errors, nameof(CompanyInput.CareersUrl), localizer["Error.CareersUrlInvalid"]);
+    }
+
+    var atsBoard = ValidateAtsBoard(input, careersUrl, errors);
+    if (atsBoard is not null)
+    {
+      var owner = await db.Companies
+        .Where(c => c.Id != excludedCompanyId && c.AtsProvider == atsBoard.Provider && c.AtsBoardSlug == atsBoard.Slug)
+        .Select(c => c.Name)
+        .FirstOrDefaultAsync(cancellationToken);
+      if (owner is not null)
+      {
+        errors[nameof(CompanyInput.AtsBoardSlug)] = localizer["Error.AtsBoardTaken", atsBoard.Provider, atsBoard.Slug, owner];
+      }
     }
 
     var domains = new List<string>();
@@ -316,7 +341,32 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       throw new ValidationFailedException(errors);
     }
 
-    return new NormalizedCompany(slug!, name!, website, BlankToNull(input.Description), domains, aliases, locationIds);
+    return new NormalizedCompany(slug!, name!, website, careersUrl, atsBoard, BlankToNull(input.Description), domains, aliases, locationIds);
+  }
+
+  private AtsBoard? ValidateAtsBoard(CompanyInput input, string? careersUrl, Dictionary<string, string> errors)
+  {
+    var slug = BlankToNull(input.AtsBoardSlug);
+    if (input.AtsProvider is null && slug is null)
+    {
+      return AtsBoard.Detect(careersUrl);
+    }
+
+    if (input.AtsProvider is not { } provider || slug is null)
+    {
+      errors[nameof(CompanyInput.AtsBoardSlug)] = localizer["Error.AtsBoardIncomplete"];
+      return null;
+    }
+
+    try
+    {
+      return new AtsBoard(provider, slug);
+    }
+    catch (ArgumentException)
+    {
+      errors[nameof(CompanyInput.AtsBoardSlug)] = localizer["Error.AtsBoardSlugInvalid"];
+      return null;
+    }
   }
 
   private async Task<NormalizedProject> ValidateProjectAsync(IKarajobDbContext db, ProjectInput input, CancellationToken cancellationToken)
@@ -371,6 +421,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     }
 
     company.SetLocations(normalized.LocationIds);
+    company.SetAtsBoard(normalized.AtsBoard);
   }
 
   private static string? Try(Func<string> normalize, Dictionary<string, string> errors, string key, string message)
@@ -435,7 +486,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
   }
 
-  private record NormalizedCompany(string Slug, string Name, string? Website, string? Description, List<string> Domains, List<string> Aliases, List<Guid> LocationIds);
+  private record NormalizedCompany(string Slug, string Name, string? Website, string? CareersUrl, AtsBoard? AtsBoard, string? Description, List<string> Domains, List<string> Aliases, List<Guid> LocationIds);
 
   private record NormalizedProject(string Name, string? Genre, string? Url);
 }

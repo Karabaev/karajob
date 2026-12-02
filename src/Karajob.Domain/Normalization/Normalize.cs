@@ -123,6 +123,14 @@ public static partial class Normalize
     return color;
   }
 
+  public static string AtsBoardSlug(string value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
+  {
+    ArgumentException.ThrowIfNullOrWhiteSpace(value, paramName);
+    var slug = value.Trim().ToLowerInvariant();
+    if (!AtsBoardSlugPattern().IsMatch(slug)) throw new ArgumentException($"'{value}' is not a valid ATS board slug.", paramName);
+    return slug;
+  }
+
   public static string WebUrl(string value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
   {
     ParseHttpUrl(value, paramName);
@@ -213,6 +221,9 @@ public static partial class Normalize
 
   [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
   private static partial Regex SlugPattern();
+
+  [GeneratedRegex("^[a-z0-9][a-z0-9._-]*$")]
+  private static partial Regex AtsBoardSlugPattern();
 
   [GeneratedRegex("^[a-z]{2,3}$")]
   private static partial Regex LanguageCodePattern();

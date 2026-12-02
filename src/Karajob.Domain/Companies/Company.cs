@@ -13,6 +13,9 @@ public class Company
   public string Slug { get; private set; }
   public string Name { get; set => field = Require.NotBlank(value); }
   public string? Website { get; set => field = value is null ? null : Normalize.WebUrl(value); }
+  public string? CareersUrl { get; set => field = string.IsNullOrWhiteSpace(value) ? null : Normalize.WebUrl(value); }
+  public AtsProvider? AtsProvider { get; private set; }
+  public string? AtsBoardSlug { get; private set; }
   public string? Description { get; set; }
   public string? IconPath { get; set; }
   public IReadOnlyCollection<CompanyDomain> Domains => domains;
@@ -27,6 +30,12 @@ public class Company
     {
       locations.Add(new CompanyLocation(Id, locationId));
     }
+  }
+
+  public void SetAtsBoard(AtsBoard? board)
+  {
+    AtsProvider = board?.Provider;
+    AtsBoardSlug = board?.Slug;
   }
 
   public void ChangeSlug(string slug)
