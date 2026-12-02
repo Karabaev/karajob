@@ -479,6 +479,26 @@ public class DatabaseTransferTests : IAsyncLifetime
     Assert.Equal("A1b2", restoredVacancy.ExternalPostingId);
   }
 
+  [Fact]
+  public async Task Import_CompanyWithLeverEuBoard_RestoresRegion()
+  {
+    var company = new Company("eu-co", "Eu Co");
+    company.SetAtsBoard(new AtsBoard(AtsProvider.Lever, "eu-co", AtsRegion.Eu));
+    await using (var context = source.CreateContext(SeedData.OwnerId))
+    {
+      context.Companies.Add(company);
+      await context.SaveChangesAsync();
+    }
+
+    var exported = await ExportAsync(source, sourceStorage);
+    await CreateService(target, targetStorage).ImportAsync(new MemoryStream(exported));
+
+    await using var restored = target.CreateContext(SeedData.OwnerId);
+    var restoredCompany = await restored.Companies.SingleAsync();
+    Assert.Equal(AtsProvider.Lever, restoredCompany.AtsProvider);
+    Assert.Equal(AtsRegion.Eu, restoredCompany.AtsRegion);
+  }
+
   private async Task SeedBothProfilesAsync()
   {
     var second = await PersistenceFixtures.AddUserAsync(source, "Second");
