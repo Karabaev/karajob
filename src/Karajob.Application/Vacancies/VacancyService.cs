@@ -292,6 +292,7 @@ public partial class VacancyService(
     vacancy.CompanyId = normalized.CompanyId;
     vacancy.RoleId = normalized.RoleId;
     vacancy.LocationId = normalized.LocationId;
+    vacancy.JobBoardId = normalized.JobBoardId;
     vacancy.SetPlatforms(normalized.PlatformIds);
     vacancy.SetEngines(normalized.EngineIds);
     vacancy.LanguageId = normalized.LanguageId;
@@ -401,6 +402,11 @@ public partial class VacancyService(
       errors[nameof(VacancyInput.LocationId)] = localizer["Error.LocationNotFound"];
     }
 
+    if (input.JobBoardId is { } jobBoardId && !await db.JobBoards.AnyAsync(b => b.Id == jobBoardId, cancellationToken))
+    {
+      errors[nameof(VacancyInput.JobBoardId)] = localizer["Error.JobBoardNotFound"];
+    }
+
     if (input.LanguageId is { } languageId && !await db.Languages.AnyAsync(l => l.Id == languageId, cancellationToken))
     {
       errors[nameof(VacancyInput.LanguageId)] = localizer["Error.LanguageNotFound"];
@@ -459,6 +465,7 @@ public partial class VacancyService(
       input.CompanyId,
       input.RoleId,
       input.LocationId,
+      input.JobBoardId,
       platformIds,
       engineIds,
       input.LanguageId,
@@ -497,6 +504,15 @@ public partial class VacancyService(
         .FirstAsync(cancellationToken);
     }
 
+    string? jobBoardName = null;
+    if (vacancy.JobBoardId is { } jobBoardId)
+    {
+      jobBoardName = await db.JobBoards.AsNoTracking()
+        .Where(b => b.Id == jobBoardId)
+        .Select(b => b.Name)
+        .FirstAsync(cancellationToken);
+    }
+
     IReadOnlyList<SimilarVacancy> similar = [];
     if (vacancy.CompanyId is { } similarCompanyId && vacancy.RoleId is { } similarRoleId)
     {
@@ -511,6 +527,8 @@ public partial class VacancyService(
       companyName,
       vacancy.RoleId,
       vacancy.LocationId,
+      vacancy.JobBoardId,
+      jobBoardName,
       vacancy.Platforms.Select(p => p.PlatformId).ToList(),
       vacancy.Engines.Select(e => e.EngineId).ToList(),
       vacancy.LanguageId,
@@ -605,6 +623,7 @@ public partial class VacancyService(
     Guid? CompanyId,
     Guid? RoleId,
     Guid? LocationId,
+    Guid? JobBoardId,
     List<Guid> PlatformIds,
     List<Guid> EngineIds,
     Guid? LanguageId,

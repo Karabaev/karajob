@@ -1,0 +1,120 @@
+@page "/job-boards"
+@inject JobBoardService JobBoardService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<JobBoardStrings> J
+
+<AppTitle Text="@J["Page.Title"]" />
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+  <MudText Typo="Typo.h4" HtmlTag="h1">@J["Page.Title"]</MudText>
+  <MudButton Class="job-board-add" Variant="Variant.Filled" Color="Color.Primary" OnClick="() => EditAsync(null)">@J["Page.Add"]</MudButton>
+</MudStack>
+
+<MudTextField T="string"
+              Class="job-board-search mb-4"
+              Placeholder="@J["Page.Search"]"
+              Variant="Variant.Outlined"
+              Adornment="Adornment.Start"
+              AdornmentIcon="@Icons.Material.Filled.Search"
+              Immediate="true"
+              DebounceInterval="300"
+              Value="_query"
+              ValueChanged="OnSearchChanged" />
+
+@if (_items is null)
+{
+  <MudProgressLinear Indeterminate="true" />
+}
+else if (_items.Count == 0)
+{
+  <MudText Class="mud-text-secondary">@J["Page.Empty"]</MudText>
+}
+else
+{
+  <MudTable Items="_items" Breakpoint="Breakpoint.Sm" Hover="true" Dense="true" RowClass="job-board-row">
+    <HeaderContent>
+      <MudTh>@J["Page.Name"]</MudTh>
+      <MudTh>@J["Page.Url"]</MudTh>
+      <MudTh>@J["Page.Description"]</MudTh>
+      <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+      <MudTd DataLabel="@J["Page.Name"]">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+          <CompanyIcon Name="@context.Name" IconUrl="@context.IconUrl" Size="Size.Small" />
+          <span class="job-board-name">@context.Name</span>
+        </MudStack>
+      </MudTd>
+      <MudTd DataLabel="@J["Page.Url"]"><MudLink Href="@context.Url" Target="_blank">@context.Url</MudLink></MudTd>
+      <MudTd DataLabel="@J["Page.Description"]">@context.Description</MudTd>
+      <MudTd>
+        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="@J["Page.Edit"]" OnClick="() => EditAsync(context)" />
+        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="@J["Page.Delete"]" OnClick="() => DeleteAsync(context)" />
+      </MudTd>
+    </RowTemplate>
+  </MudTable>
+}
+
+@code {
+  private IReadOnlyList<JobBoardListItem>? _items;
+  private string? _query;
+
+  protected override async Task OnInitializedAsync()
+  {
+    await LoadAsync();
+  }
+
+  private async Task OnSearchChanged(string? query)
+  {
+    _query = query;
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync()
+  {
+    var query = _query;
+    var items = await JobBoardService.ListAsync(query);
+    // A slower earlier search must not overwrite the results of a later one.
+    if (query != _query) return;
+
+    _items = items;
+  }
+
+  private async Task EditAsync(JobBoardListItem? item)
+  {
+    var parameters = new DialogParameters<JobBoardDialog> { { x => x.Item, item } };
+    var dialog = await DialogService.ShowAsync<JobBoardDialog>(item is null ? J["Page.Add"] : J["Page.Edit"], parameters);
+    var result = await dialog.Result;
+    if (result is { Canceled: false })
+    {
+      await LoadAsync();
+    }
+  }
+
+  private async Task DeleteAsync(JobBoardListItem item)
+  {
+    var confirmed = await DialogService.ShowMessageBoxAsync(
+      J["Page.DeleteTitle"],
+      J["Page.DeleteText", item.Name].Value,
+      yesText: J["Page.Delete"],
+      cancelText: J["Page.Cancel"]);
+    if (confirmed != true) return;
+
+    try
+    {
+      await JobBoardService.DeleteAsync(item.Id);
+    }
+    catch (ValidationFailedException exception)
+    {
+      Snackbar.Add(exception.Message, Severity.Error);
+      return;
+    }
+    catch (KeyNotFoundException)
+    {
+      Snackbar.Add(J["Page.AlreadyDeleted"], Severity.Warning);
+    }
+
+    await LoadAsync();
+  }
+}

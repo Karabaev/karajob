@@ -1,6 +1,7 @@
 using Karajob.Domain.Applications;
 using Karajob.Domain.Companies;
 using Karajob.Domain.Cvs;
+using Karajob.Domain.JobBoards;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.Users;
 using Karajob.Domain.Vacancies;
@@ -28,6 +29,31 @@ internal static class PersistenceFixtures
     context.Companies.Add(company);
     await context.SaveChangesAsync();
     return company;
+  }
+
+  public static async Task<JobBoard> AddJobBoardAsync(
+    SqliteTestDatabase database,
+    string name = "LinkedIn",
+    string url = "https://www.linkedin.com/jobs")
+  {
+    var board = new JobBoard(name, url);
+    await using var context = database.CreateContext(SeedData.OwnerId);
+    context.JobBoards.Add(board);
+    await context.SaveChangesAsync();
+    return board;
+  }
+
+  public static async Task<Vacancy> AddVacancyWithJobBoardAsync(
+    SqliteTestDatabase database,
+    Guid userId,
+    Guid jobBoardId,
+    string url = "https://example.com/jobs/1")
+  {
+    var vacancy = new Vacancy(userId, url, VacancySource.Manual, Moment) { JobBoardId = jobBoardId };
+    await using var context = database.CreateContext(userId);
+    context.Vacancies.Add(vacancy);
+    await context.SaveChangesAsync();
+    return vacancy;
   }
 
   public static Track NewTrack(Guid userId, string name = "Hypo")

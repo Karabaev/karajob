@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Page.Title" xml:space="preserve"><value>Job boards</value></data>
+  <data name="Page.Add" xml:space="preserve"><value>+ Job board</value></data>
+  <data name="Page.Edit" xml:space="preserve"><value>Edit job board</value></data>
+  <data name="Page.Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Page.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Page.Search" xml:space="preserve"><value>Name or URL</value></data>
+  <data name="Page.Empty" xml:space="preserve"><value>No job boards found.</value></data>
+  <data name="Page.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Page.Url" xml:space="preserve"><value>URL</value></data>
+  <data name="Page.Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Page.DeleteTitle" xml:space="preserve"><value>Delete job board</value></data>
+  <data name="Page.DeleteText" xml:space="preserve"><value>Delete the job board "{0}"?</value></data>
+  <data name="Page.AlreadyDeleted" xml:space="preserve"><value>The job board was already deleted</value></data>
+  <data name="Dialog.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Dialog.Url" xml:space="preserve"><value>URL</value></data>
+  <data name="Dialog.Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Dialog.Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Dialog.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Dialog.AlreadyDeleted" xml:space="preserve"><value>The job board was already deleted</value></data>
+</root>

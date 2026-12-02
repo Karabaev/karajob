@@ -2,6 +2,7 @@ using Karajob.Domain.Applications;
 using Karajob.Domain.Catalogs;
 using Karajob.Domain.Companies;
 using Karajob.Domain.Cvs;
+using Karajob.Domain.JobBoards;
 using Karajob.Domain.Goals;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.MasterProfiles;
@@ -22,6 +23,7 @@ public interface IKarajobDbContext : IAsyncDisposable
   DbSet<UserCompanyNote> UserCompanyNotes { get; }
   DbSet<Role> Roles { get; }
   DbSet<Location> Locations { get; }
+  DbSet<JobBoard> JobBoards { get; }
   DbSet<Language> Languages { get; }
   DbSet<Platform> Platforms { get; }
   DbSet<Currency> Currencies { get; }
