@@ -154,7 +154,7 @@ Order: block A → block B; blocks C, D, E, G are independent after #41.
 
 ### Not in Phase 0.5
 
-Any AI and MCP, building the master profile from a CV with AI, CV adaptation and generation, the Contact entity and "Activity" goals for contacts and CV adaptations, job boards and a scanner, calendar, public access and OAuth. If you feel like adding something from this list along the way, write it into the backlog and move on.
+Any AI and MCP, building the master profile from a CV with AI, CV adaptation and generation, the Contact entity and "Activity" goals for contacts and CV adaptations, a job board scanner (the plain job boards catalog is done, #139), calendar, public access and OAuth. If you feel like adding something from this list along the way, write it into the backlog and move on.
 
 ### Done when
 
