@@ -127,6 +127,96 @@ public class TrackServiceCrudTests : TrackServiceFixture
     Assert.Equal(["Games", "Tools"], created.Industries);
   }
 
+  [Fact]
+  public async Task CreateAsync_TitleLists_AreStoredAndReturned()
+  {
+    var created = await Service.CreateAsync(Input(titleKeywords: ["Unity + Lead", "QA"], titleStopWords: ["Manager"]));
+
+    var found = await Service.FindAsync(created.Id);
+    Assert.Equal(["Unity + Lead", "QA"], created.TitleKeywords);
+    Assert.Equal(["Manager"], created.TitleStopWords);
+    Assert.NotNull(found);
+    Assert.Equal(["Unity + Lead", "QA"], found.TitleKeywords);
+    Assert.Equal(["Manager"], found.TitleStopWords);
+  }
+
+  [Fact]
+  public async Task CreateAsync_NoTitleLists_ReturnsEmptyLists()
+  {
+    var created = await Service.CreateAsync(Input());
+
+    Assert.Empty(created.TitleKeywords);
+    Assert.Empty(created.TitleStopWords);
+  }
+
+  [Fact]
+  public async Task UpdateAsync_TitleLists_ReplacesStoredLists()
+  {
+    var created = await Service.CreateAsync(Input(titleKeywords: ["Unity"], titleStopWords: ["Intern"]));
+
+    await Service.UpdateAsync(created.Id, Input(titleKeywords: ["Godot", "Unreal"], titleStopWords: []));
+
+    var found = await Service.FindAsync(created.Id);
+    Assert.NotNull(found);
+    Assert.Equal(["Godot", "Unreal"], found.TitleKeywords);
+    Assert.Empty(found.TitleStopWords);
+  }
+
+  [Fact]
+  public async Task CreateAsync_TitleLists_TrimDropBlanksAndDedupeCaseInsensitively()
+  {
+    var created = await Service.CreateAsync(Input(
+      titleKeywords: ["Unity", " unity ", " ", "Godot"],
+      titleStopWords: ["Manager", "MANAGER", "", "Intern "]));
+
+    Assert.Equal(["Unity", "Godot"], created.TitleKeywords);
+    Assert.Equal(["Manager", "Intern"], created.TitleStopWords);
+  }
+
+  [Fact]
+  public async Task CreateAsync_PlusTerms_AreNormalizedToSpacedPlus()
+  {
+    var created = await Service.CreateAsync(Input(
+      titleKeywords: [" unity+lead ", "Unity  +   Lead", "Godot +Senior"],
+      titleStopWords: ["Senior+Manager"]));
+
+    Assert.Equal(["unity + lead", "Godot + Senior"], created.TitleKeywords);
+    Assert.Equal(["Senior + Manager"], created.TitleStopWords);
+  }
+
+  [Fact]
+  public async Task CreateAsync_InvalidKeyword_ThrowsValidationErrorOnTitleKeywords()
+  {
+    var exception = await Assert.ThrowsAsync<ValidationFailedException>(
+      () => Service.CreateAsync(Input(titleKeywords: ["Unity", "Unity +"])));
+
+    Assert.Contains(nameof(TrackInput.TitleKeywords), exception.Errors.Keys);
+    Assert.DoesNotContain(nameof(TrackInput.TitleStopWords), exception.Errors.Keys);
+  }
+
+  [Fact]
+  public async Task CreateAsync_InvalidStopWord_ThrowsValidationErrorOnTitleStopWords()
+  {
+    var exception = await Assert.ThrowsAsync<ValidationFailedException>(
+      () => Service.CreateAsync(Input(titleStopWords: ["+ Manager"])));
+
+    Assert.Contains(nameof(TrackInput.TitleStopWords), exception.Errors.Keys);
+    Assert.DoesNotContain(nameof(TrackInput.TitleKeywords), exception.Errors.Keys);
+  }
+
+  [Fact]
+  public async Task UpdateAsync_InvalidKeyword_ThrowsAndKeepsStoredLists()
+  {
+    var created = await Service.CreateAsync(Input(titleKeywords: ["Unity"]));
+
+    var exception = await Assert.ThrowsAsync<ValidationFailedException>(
+      () => Service.UpdateAsync(created.Id, Input(titleKeywords: ["Unity + + Lead"])));
+
+    Assert.Contains(nameof(TrackInput.TitleKeywords), exception.Errors.Keys);
+    var found = await Service.FindAsync(created.Id);
+    Assert.Equal(["Unity"], found!.TitleKeywords);
+  }
+
   [Theory]
   [InlineData(null, null)]
   [InlineData("", null)]

@@ -31,6 +31,8 @@ public abstract class TrackWebFixture : IAsyncLifetime
       [],
       [],
       [],
+      [],
+      [],
       WorkFormat.Remote,
       SeedData.RussianLanguageId,
       null,

@@ -93,6 +93,8 @@ public abstract class VacancyServiceFixture : IAsyncLifetime
       [],
       [],
       [],
+      [],
+      [],
       WorkFormat.Remote,
       SeedData.RussianLanguageId,
       null,

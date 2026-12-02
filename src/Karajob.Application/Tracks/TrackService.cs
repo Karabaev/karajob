@@ -224,6 +224,8 @@ public class TrackService(
       h.Platforms.Select(p => p.PlatformId).ToList(),
       h.Engines.Select(e => e.EngineId).ToList(),
       h.Industries.ToList(),
+      [],
+      [],
       h.WorkFormat,
       h.LanguageId,
       h.Positioning,

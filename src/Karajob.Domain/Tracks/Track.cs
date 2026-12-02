@@ -18,6 +18,8 @@ public class Track : IUserOwned
   public IReadOnlyCollection<TrackPlatform> Platforms => platforms;
   public IReadOnlyCollection<TrackEngine> Engines => engines;
   public List<string> Industries { get; private set; } = [];
+  public List<string> TitleKeywords { get; private set; } = [];
+  public List<string> TitleStopWords { get; private set; } = [];
   public WorkFormat WorkFormat { get; set; }
   public Guid LanguageId { get; set => field = Require.NotEmpty(value); }
   public string? Positioning { get; set; }
@@ -65,6 +67,11 @@ public class Track : IUserOwned
     {
       engines.Add(new TrackEngine(UserId, Id, engineId));
     }
+  }
+
+  public bool MatchesTitle(string title)
+  {
+    return TitleFilter.Matches(title, TitleKeywords, TitleStopWords);
   }
 
   public void ChangeStatus(TrackStatus status, DateTime utcNow)
