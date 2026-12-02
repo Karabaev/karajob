@@ -213,7 +213,8 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       note?.IsBlacklisted ?? false,
       company.CareersUrl,
       company.AtsProvider,
-      company.AtsBoardSlug);
+      company.AtsBoardSlug,
+      company.AtsRegion);
   }
 
   private async Task<NormalizedCompany> ValidateAsync(
@@ -358,9 +359,21 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       return null;
     }
 
+    if (!Enum.IsDefined(input.AtsRegion))
+    {
+      errors[nameof(CompanyInput.AtsRegion)] = localizer["Error.AtsRegionInvalid"];
+      return null;
+    }
+
+    if (input.AtsRegion == AtsRegion.Eu && !AtsBoard.SupportsEu(provider))
+    {
+      errors[nameof(CompanyInput.AtsRegion)] = localizer["Error.AtsRegionUnsupported", provider];
+      return null;
+    }
+
     try
     {
-      return new AtsBoard(provider, slug);
+      return new AtsBoard(provider, slug, input.AtsRegion);
     }
     catch (ArgumentException)
     {

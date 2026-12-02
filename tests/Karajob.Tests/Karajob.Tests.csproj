@@ -23,4 +23,8 @@
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Infrastructure\Scanning\Fixtures\*.json" LogicalName="Scanning.Fixtures.%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

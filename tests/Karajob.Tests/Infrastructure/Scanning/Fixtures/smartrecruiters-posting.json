@@ -1,0 +1,167 @@
+{
+  "id": "744000164782524",
+  "name": "ASSISTENTE ADMINISTRATIVO JR (36770) - VAGA AFIRMATIVA PARA PESSOAS COM DEFICIÊNCIA- PART TIME",
+  "uuid": "07914d38-f7c0-446f-b9ab-b6766dae1b6a",
+  "jobId": "7f36f01d-7c41-4582-b8ec-7a8701cb6e7d",
+  "jobAdId": "29b94199-8502-44ee-b563-edb3906d6cc3",
+  "defaultJobAd": true,
+  "refNumber": "REF302336K",
+  "company": {
+    "name": "Bosch Group",
+    "identifier": "BoschGroup"
+  },
+  "location": {
+    "city": "Joinville",
+    "region": "SC",
+    "country": "br",
+    "address": "Rua Blumenau",
+    "remote": false,
+    "hybrid": false,
+    "latitude": "-26.2866024",
+    "longitude": "-48.8498315",
+    "fullLocation": "Joinville, SC, Brazil"
+  },
+  "customField": [
+    {
+      "fieldId": "5abe2a4ab60a5e486a2d9b1d",
+      "fieldLabel": "Contract type",
+      "valueId": "1e46492b-d24f-460c-b095-38cf08a778d8",
+      "valueLabel": "Unlimited"
+    },
+    {
+      "fieldId": "5abe28e96d8bc56863dd9746",
+      "fieldLabel": "Tariff Area",
+      "valueId": "89e3308f-77ac-4db2-9957-49b221a76b0f",
+      "valueLabel": "Brazil Local Grades"
+    },
+    {
+      "fieldId": "586a997ee4b05fd937b86098",
+      "fieldLabel": "Legal Entity(acronym)",
+      "valueId": "8adcb306-e0ec-4495-965f-97ad717c3c61",
+      "valueLabel": "RBLA"
+    },
+    {
+      "fieldId": "586a99b5e4b0daa006ae1079",
+      "fieldLabel": "Working Location",
+      "valueId": "36dbef2e-dfce-439b-a806-6ca5b24a5a8e",
+      "valueLabel": "Joinville"
+    },
+    {
+      "fieldId": "5abe295a6d8bc56863dd9747",
+      "fieldLabel": "Global Salary Level",
+      "valueId": "427b1359-5057-4375-a2ae-6c649782296d",
+      "valueLabel": "Experienced/ Middle Tariff"
+    },
+    {
+      "fieldId": "69ca83a2489188782a1e9f87",
+      "fieldLabel": "Direct Or Indirect",
+      "valueId": "1aefbf4c-c10a-422e-a975-a504a7117792",
+      "valueLabel": "Indirect"
+    },
+    {
+      "fieldId": "5abe29f9b60a5e486a2d9b1c",
+      "fieldLabel": "Working hours",
+      "valueId": "36d67fff-2442-44b6-b51d-8070aeaca6e6",
+      "valueLabel": "Part-time"
+    },
+    {
+      "fieldId": "586a9995e4b0daa006ae1078",
+      "fieldLabel": "Legal Entity",
+      "valueId": "ac40ae51-3cf3-4683-9bdd-9e334dd485be",
+      "valueLabel": "Robert Bosch Ltda."
+    },
+    {
+      "fieldId": "691cf1c93001c782b9560ab7",
+      "fieldLabel": "Division full name",
+      "valueId": "010db496-f6ec-4416-90a5-6f15534b537e",
+      "valueLabel": "Bosch Global Service Solutions"
+    },
+    {
+      "fieldId": "5abe27936d8bc56863dd9745",
+      "fieldLabel": "Position type",
+      "valueId": "c7b4da31-6f38-405a-b2e8-08a76e3c3f2c",
+      "valueLabel": "Professional"
+    },
+    {
+      "fieldId": "COUNTRY",
+      "fieldLabel": "Country/Region",
+      "valueId": "br",
+      "valueLabel": "Brazil"
+    },
+    {
+      "fieldId": "586a971ee4b0daa006ae1077",
+      "fieldLabel": "Brands",
+      "valueId": "default",
+      "valueLabel": "Bosch Group"
+    },
+    {
+      "fieldId": "586a996ce4b05fd937b86097",
+      "fieldLabel": "Working Country",
+      "valueId": "38ffb1d7-cfdc-48e1-a641-1e66623f5afb",
+      "valueLabel": "Brazil"
+    },
+    {
+      "fieldId": "586a9b22e4b05fd937b8609a",
+      "fieldLabel": "Local Grade",
+      "valueId": "346fb6b3-0c79-4432-a690-bc1af0bf16a2",
+      "valueLabel": "BR_MN"
+    },
+    {
+      "fieldId": "586a99a5e4b05fd937b86099",
+      "fieldLabel": "Division",
+      "valueId": "SO",
+      "valueLabel": "SO"
+    }
+  ],
+  "releasedDate": "2026-12-02T12:10:26.897Z",
+  "creator": {
+    "name": "GIOVANA LETICIA YOSHINAGA ALVES (GS/HRS1-LA)",
+    "avatarUrl": "https://c.smartrecruiters.com/sr-employee-image-prod-aws-dc5/5c3efedfe21b8400061d3945?r=s3-eu-central-1&_1644587502041"
+  },
+  "postingUrl": "https://jobs.smartrecruiters.com/BoschGroup/744000164782524-assistente-administrativo-jr-36770-vaga-afirmativa-para-pessoas-com-deficiencia-part-time",
+  "applyUrl": "https://jobs.smartrecruiters.com/BoschGroup/744000164782524-assistente-administrativo-jr-36770-vaga-afirmativa-para-pessoas-com-deficiencia-part-time?oga=true",
+  "referralUrl": "https://jobs.smartrecruiters.com/external-referrals/company/BoschGroup/publication/07914d38-f7c0-446f-b9ab-b6766dae1b6a?dcr_ci=BoschGroup",
+  "jobAd": {
+    "sections": {
+      "companyDescription": {
+        "title": "Descrição da empresa",
+        "text": "<p>Na Bosch, moldamos o futuro por meio das inovações tecnológicas de alta qualidade e de serviços que despertam entusiasmo e melhoram a vida das pessoas. Temos uma promessa sólida para nossos colaboradores: crescemos juntos, gostamos do nosso trabalho e inspiramos uns aos outros. Junte-se a nós e sinta a diferença.</p>"
+      },
+      "jobDescription": {
+        "title": "Descrição da vaga",
+        "text": "<p><strong>Principais responsabilidades:</strong></p><ul><li>Apoio às atividades administrativas e de TI nas operações de CX e nos departamentos administrativos;</li><li>Criar e gerenciar contas de usuário, configurar direitos de acesso e auxiliar na entrega e nos testes de equipamentos de TI aos usuários finais;</li><li>Apoiar a integração de novos funcionários, incluindo a entrega de equipamentos, a configuração e a verificação das credenciais de acesso iniciais;</li><li>Manter registros administrativos, documentação e sistemas de arquivamento, tanto em formato digital quanto físico;</li><li>Auxiliar no agendamento, gerenciamento de calendários e coordenação de reuniões e eventos departamentais;</li><li>Prestar apoio à comunicação departamental, correspondência e preparação de documentos;</li><li>Resolver problemas básicos de TI e prestar assistência técnica aos membros da equipe;</li><li>Monitorar e manter o inventário de equipamentos de TI, suprimentos e materiais administrativos;</li></ul><p><strong>Horário de trabalho: Das 08:00 às 12:00hrs.&#xa0;</strong></p>"
+      },
+      "qualifications": {
+        "title": "Qualificações",
+        "text": "<p><strong>Qualificações exigidas:</strong></p><ul><li>Estar matriculado ou ter concluído um curso superior em Administração de Empresas, Marketing ou área relacionada;</li><li>Noções básicas de informática;</li><li>Experiência na área administrativa;&#xa0;</li><li>Proficiência no pacote Microsoft Office (Word, Excel, PowerPoint, Outlook);</li><li>Deve residir em Joinville, SC.</li></ul><p><strong>Qualificações desejáveis:</strong></p><ul><li>Inglês ou espanhol (diferencial).</li></ul>"
+      },
+      "additionalInformation": {
+        "title": "Informações adicionais",
+        "text": "<p><strong>Benefícios da Bosch</strong></p><ul><li>Assistência médica e odontológica​</li><li>Subsídio para medicamentos através da Funcional Health​</li><li>Participação nos lucros e resultados (PLR)&#xa0;​</li><li>Plano de previdência privada e empréstimos com taxas diferenciadas​</li><li>Seguro de vida  &#xa0;​</li><li>Licença maternidade e adoção estendida de 180 dias  ​</li><li>Licença paternidade e adoção de 20 dias ​</li><li>Vale refeição</li><li>Vale Transporte</li><li>Benefícios de fim de ano com Cesta de Natal e ave congelada​</li><li>Brinquedo para filhos menores de 12 anos​</li><li>Material escolar para colaboradores (até nível universitário) e filhos (até final do ensino médio)​</li><li>Política de subsídios para cursos técnicos, pós-graduação, MBA, especializações e idiomas​</li><li>Treinamentos e capacitações através da nossa universidade corporativa​</li><li>Premiação por tempo de casa (a partir de 10 anos e a cada 5 anos) &#xa0;​</li><li>Participação opcional em várias ações de voluntariado via Instituto Robert Bosch &#xa0;​</li></ul><p><strong>Informações adicionais</strong>&#xa0;​</p><p>- Vaga elegível para pessoas com deficiência ou reabilitadas​</p><p>- Não contratamos menores de 16 anos e somos contra o trabalho infantil​</p><p>- Modelo de trabalho: <strong>PRESENCIAL</strong></p><p>- Se esta vaga for elegível ao modelo Home Office, a avaliação do posto de&#xa0;trabalho será uma das etapas do processo seletivo​</p><p>- Área contratante: <strong>SO/OPM-SBO2-BR</strong></p><p>- Data limite para candidatura:</p><p><strong>Para colaboradores Bosch&#xa0;</strong>​</p><p>- Sua candidatura pode ser feita internamente pelo site&#xa0;SmartHub​</p><p>- Após se candidatar, recomendamos informar a sua liderança​</p><p>- Verifique a elegibilidade desta vaga em nosso Programa de Indicações “Indica Ai”&#xa0;(conforme RCD 12030-000)​</p><p>&#xa0;​Na Bosch, acreditamos que a diversidade é o motor da inovação, por isso, todas as&#xa0;vagas são elegíveis para pessoas com deficiência, em situação vulnerável e grupos&#xa0;minoritários.​</p><p>Junte-se a nós e sinta a diferença. Work#LikeABosch.&#xa0;​</p><p><a href=\"http://bosch.com.br/carreiras&#xa0;\" rel=\"noopener noreferrer\">bosch.com.br/carreiras&#xa0;</a></p>"
+      }
+    }
+  },
+  "active": true,
+  "visibility": "PUBLIC",
+  "industry": {
+    "id": "consumer_services",
+    "label": "Consumer Services"
+  },
+  "function": {
+    "id": "customer_service",
+    "label": "Customer Service"
+  },
+  "experienceLevel": {
+    "id": "entry_level",
+    "label": "Entry Level"
+  },
+  "typeOfEmployment": {
+    "id": "permanent",
+    "label": "Full-time"
+  },
+  "language": {
+    "code": "pt-BR",
+    "label": "Portuguese (Brazil)",
+    "labelNative": "português (Brasil)"
+  }
+}

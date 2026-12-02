@@ -44,12 +44,20 @@ else if (_loaded)
                           Value="_careersUrl" ValueChanged="OnCareersUrlChanged" spellcheck="false"
                           Error="HasError(nameof(CompanyInput.CareersUrl))" ErrorText="@ErrorOf(nameof(CompanyInput.CareersUrl))" />
             <MudStack Row="true" Spacing="2">
-              <MudSelect T="AtsProvider?" Class="company-ats" Label="@L["Page.Ats"]" Clearable="true" @bind-Value="_atsProvider" Style="min-width: 10rem">
+              <MudSelect T="AtsProvider?" Class="company-ats" Label="@L["Page.Ats"]" Clearable="true" Value="_atsProvider" ValueChanged="OnAtsProviderChanged" Style="min-width: 10rem">
                 @foreach (var provider in Enum.GetValues<AtsProvider>())
                 {
                   <MudSelectItem T="AtsProvider?" Value="provider">@provider</MudSelectItem>
                 }
               </MudSelect>
+              @if (_atsProvider is { } atsProvider && AtsBoard.SupportsEu(atsProvider))
+              {
+                <MudSelect T="AtsRegion" Class="company-ats-region" Label="@L["Page.AtsRegion"]" @bind-Value="_atsRegion" Style="min-width: 8rem"
+                           Error="HasError(nameof(CompanyInput.AtsRegion))" ErrorText="@ErrorOf(nameof(CompanyInput.AtsRegion))">
+                  <MudSelectItem T="AtsRegion" Value="AtsRegion.Global">@L["AtsRegion.Global"]</MudSelectItem>
+                  <MudSelectItem T="AtsRegion" Value="AtsRegion.Eu">@L["AtsRegion.Eu"]</MudSelectItem>
+                </MudSelect>
+              }
               <MudTextField T="string" Class="company-ats-slug" Label="@L["Page.AtsBoardSlug"]" @bind-Value="_atsBoardSlug" spellcheck="false"
                             Error="HasError(nameof(CompanyInput.AtsBoardSlug))" ErrorText="@ErrorOf(nameof(CompanyInput.AtsBoardSlug))" />
             </MudStack>
@@ -154,6 +162,7 @@ else if (_loaded)
   private string? _website;
   private string? _careersUrl;
   private AtsProvider? _atsProvider;
+  private AtsRegion _atsRegion;
   private string? _atsBoardSlug;
   private string? _description;
   private string? _domains;
@@ -205,6 +214,7 @@ else if (_loaded)
     _website = _details?.Website;
     _careersUrl = _details?.CareersUrl;
     _atsProvider = _details?.AtsProvider;
+    _atsRegion = _details?.AtsRegion ?? AtsRegion.Global;
     _atsBoardSlug = _details?.AtsBoardSlug;
     _description = _details?.Description;
     _domains = _details is null ? null : string.Join('\n', _details.Domains);
@@ -250,6 +260,16 @@ else if (_loaded)
 
     _atsProvider = board.Provider;
     _atsBoardSlug = board.Slug;
+    _atsRegion = board.Region;
+  }
+
+  private void OnAtsProviderChanged(AtsProvider? provider)
+  {
+    _atsProvider = provider;
+    if (provider is not { } selected || !AtsBoard.SupportsEu(selected))
+    {
+      _atsRegion = AtsRegion.Global;
+    }
   }
 
   private void OnSlugChanged(string? slug)
@@ -293,7 +313,8 @@ else if (_loaded)
       _locationIds,
       _careersUrl,
       _atsProvider,
-      _atsBoardSlug);
+      _atsBoardSlug,
+      AtsRegion: _atsRegion);
 
     _saving = true;
     try

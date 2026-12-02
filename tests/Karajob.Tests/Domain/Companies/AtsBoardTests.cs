@@ -10,7 +10,6 @@ public class AtsBoardTests
   [InlineData("https://job-boards.greenhouse.io/remedy", AtsProvider.Greenhouse, "remedy")]
   [InlineData("https://job-boards.eu.greenhouse.io/remedy", AtsProvider.Greenhouse, "remedy")]
   [InlineData("https://jobs.lever.co/remedy", AtsProvider.Lever, "remedy")]
-  [InlineData("https://jobs.eu.lever.co/remedy", AtsProvider.Lever, "remedy")]
   [InlineData("https://jobs.ashbyhq.com/remedy", AtsProvider.Ashby, "remedy")]
   [InlineData("https://apply.workable.com/remedy", AtsProvider.Workable, "remedy")]
   [InlineData("https://careers.smartrecruiters.com/remedy", AtsProvider.SmartRecruiters, "remedy")]

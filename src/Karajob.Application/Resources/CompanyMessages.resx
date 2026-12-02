@@ -20,5 +20,7 @@
   <data name="Error.CareersUrlInvalid" xml:space="preserve"><value>Invalid careers page URL</value></data>
   <data name="Error.AtsBoardIncomplete" xml:space="preserve"><value>Set both the ATS and the board slug, or leave both empty</value></data>
   <data name="Error.AtsBoardSlugInvalid" xml:space="preserve"><value>Invalid board slug: only Latin letters, digits, dots, hyphens and underscores are allowed</value></data>
+  <data name="Error.AtsRegionUnsupported" xml:space="preserve"><value>{0} has no EU region.</value></data>
+  <data name="Error.AtsRegionInvalid" xml:space="preserve"><value>Unknown region.</value></data>
   <data name="Error.AtsBoardTaken" xml:space="preserve"><value>{0} board '{1}' is already linked to company '{2}'</value></data>
 </root>
