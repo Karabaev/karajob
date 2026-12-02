@@ -13,6 +13,7 @@
   <data name="Error.LocationNotFound" xml:space="preserve"><value>Location not found</value></data>
   <data name="Error.PlatformNotFound" xml:space="preserve"><value>Platform not found</value></data>
   <data name="Error.EngineNotFound" xml:space="preserve"><value>Engine not found</value></data>
+  <data name="Error.TitleTermInvalid" xml:space="preserve"><value>Each side of “+” must contain a word</value></data>
   <data name="Error.WorkFormatRequired" xml:space="preserve"><value>Choose at least one work format</value></data>
   <data name="Error.CvNotFound" xml:space="preserve"><value>CV not found</value></data>
   <data name="Error.StatusViaDecision" xml:space="preserve"><value>Expanded and Disabled are set only by recording a decision</value></data>
