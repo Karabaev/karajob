@@ -14,6 +14,7 @@ using Karajob.Application.WeeklyReviews;
 using Karajob.Domain.Common;
 using Karajob.Infrastructure.Files;
 using Karajob.Infrastructure.Persistence;
+using Karajob.Infrastructure.Scanning;
 using Karajob.Infrastructure.Vacancies;
 using Karajob.Web.Components;
 using Karajob.Web.Components.Common;
@@ -85,6 +86,7 @@ builder.Services.AddHttpClient<IPageTitleReader, HttpPageTitleReader>(client =>
   client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; Karajob/1.0)");
   client.DefaultRequestHeaders.Accept.ParseAdd("text/html");
 });
+builder.Services.AddKarajobAtsClients();
 builder.Services.AddScoped<TrackMetricsService>();
 builder.Services.AddScoped<TrackDecisionService>();
 builder.Services.AddScoped<WeeklyReviewService>();
