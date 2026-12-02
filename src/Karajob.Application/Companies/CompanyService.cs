@@ -213,7 +213,8 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       note?.IsBlacklisted ?? false,
       company.CareersUrl,
       company.AtsProvider,
-      company.AtsBoardSlug);
+      company.AtsBoardSlug,
+      company.AtsRegion);
   }
 
   private async Task<NormalizedCompany> ValidateAsync(

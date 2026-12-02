@@ -12,7 +12,8 @@ public record CompanyInput(
   IReadOnlyList<Guid> LocationIds,
   string? CareersUrl = null,
   AtsProvider? AtsProvider = null,
-  string? AtsBoardSlug = null);
+  string? AtsBoardSlug = null,
+  AtsRegion AtsRegion = AtsRegion.Global);
 
 public record CompanyListItem(
   Guid Id,
@@ -39,7 +40,8 @@ public record CompanyDetails(
   bool IsBlacklisted,
   string? CareersUrl,
   AtsProvider? AtsProvider,
-  string? AtsBoardSlug);
+  string? AtsBoardSlug,
+  AtsRegion AtsRegion);
 
 public record ProjectInput(string Name, string? Genre, Guid? EngineId, ProjectStatus Status, string? Url);
 

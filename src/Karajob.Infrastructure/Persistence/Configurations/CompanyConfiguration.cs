@@ -8,6 +8,7 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
 {
   public void Configure(EntityTypeBuilder<Company> builder)
   {
+    builder.Ignore(c => c.AtsBoard);
     builder.HasIndex(c => c.Slug).IsUnique();
     builder.HasIndex(c => new { c.AtsProvider, c.AtsBoardSlug }).IsUnique().HasFilter("\"AtsProvider\" IS NOT NULL");
 

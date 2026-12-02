@@ -1,0 +1,309 @@
+{
+  "offset": 0,
+  "limit": 2,
+  "totalFound": 4,
+  "content": [
+    {
+      "id": "744000164782524",
+      "name": "ASSISTENTE ADMINISTRATIVO JR (36770) - VAGA AFIRMATIVA PARA PESSOAS COM DEFICIÊNCIA- PART TIME",
+      "uuid": "07914d38-f7c0-446f-b9ab-b6766dae1b6a",
+      "jobAdId": "29b94199-8502-44ee-b563-edb3906d6cc3",
+      "defaultJobAd": true,
+      "refNumber": "REF302336K",
+      "company": {
+        "identifier": "BoschGroup",
+        "name": "Bosch Group"
+      },
+      "releasedDate": "2026-12-02T12:10:26.897Z",
+      "location": {
+        "city": "Joinville",
+        "region": "SC",
+        "country": "br",
+        "address": "Rua Blumenau",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "-26.2866024",
+        "longitude": "-48.8498315",
+        "fullLocation": "Joinville, SC, Brazil"
+      },
+      "industry": {
+        "id": "consumer_services",
+        "label": "Consumer Services"
+      },
+      "department": {},
+      "function": {
+        "id": "customer_service",
+        "label": "Customer Service"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "entry_level",
+        "label": "Entry Level"
+      },
+      "customField": [
+        {
+          "fieldId": "5abe2a4ab60a5e486a2d9b1d",
+          "fieldLabel": "Contract type",
+          "valueId": "1e46492b-d24f-460c-b095-38cf08a778d8",
+          "valueLabel": "Unlimited"
+        },
+        {
+          "fieldId": "5abe28e96d8bc56863dd9746",
+          "fieldLabel": "Tariff Area",
+          "valueId": "89e3308f-77ac-4db2-9957-49b221a76b0f",
+          "valueLabel": "Brazil Local Grades"
+        },
+        {
+          "fieldId": "586a997ee4b05fd937b86098",
+          "fieldLabel": "Legal Entity(acronym)",
+          "valueId": "8adcb306-e0ec-4495-965f-97ad717c3c61",
+          "valueLabel": "RBLA"
+        },
+        {
+          "fieldId": "586a99b5e4b0daa006ae1079",
+          "fieldLabel": "Working Location",
+          "valueId": "36dbef2e-dfce-439b-a806-6ca5b24a5a8e",
+          "valueLabel": "Joinville"
+        },
+        {
+          "fieldId": "5abe295a6d8bc56863dd9747",
+          "fieldLabel": "Global Salary Level",
+          "valueId": "427b1359-5057-4375-a2ae-6c649782296d",
+          "valueLabel": "Experienced/ Middle Tariff"
+        },
+        {
+          "fieldId": "69ca83a2489188782a1e9f87",
+          "fieldLabel": "Direct Or Indirect",
+          "valueId": "1aefbf4c-c10a-422e-a975-a504a7117792",
+          "valueLabel": "Indirect"
+        },
+        {
+          "fieldId": "5abe29f9b60a5e486a2d9b1c",
+          "fieldLabel": "Working hours",
+          "valueId": "36d67fff-2442-44b6-b51d-8070aeaca6e6",
+          "valueLabel": "Part-time"
+        },
+        {
+          "fieldId": "586a9995e4b0daa006ae1078",
+          "fieldLabel": "Legal Entity",
+          "valueId": "ac40ae51-3cf3-4683-9bdd-9e334dd485be",
+          "valueLabel": "Robert Bosch Ltda."
+        },
+        {
+          "fieldId": "691cf1c93001c782b9560ab7",
+          "fieldLabel": "Division full name",
+          "valueId": "010db496-f6ec-4416-90a5-6f15534b537e",
+          "valueLabel": "Bosch Global Service Solutions"
+        },
+        {
+          "fieldId": "5abe27936d8bc56863dd9745",
+          "fieldLabel": "Position type",
+          "valueId": "c7b4da31-6f38-405a-b2e8-08a76e3c3f2c",
+          "valueLabel": "Professional"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "br",
+          "valueLabel": "Brazil"
+        },
+        {
+          "fieldId": "586a971ee4b0daa006ae1077",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Bosch Group"
+        },
+        {
+          "fieldId": "586a996ce4b05fd937b86097",
+          "fieldLabel": "Working Country",
+          "valueId": "38ffb1d7-cfdc-48e1-a641-1e66623f5afb",
+          "valueLabel": "Brazil"
+        },
+        {
+          "fieldId": "586a9b22e4b05fd937b8609a",
+          "fieldLabel": "Local Grade",
+          "valueId": "346fb6b3-0c79-4432-a690-bc1af0bf16a2",
+          "valueLabel": "BR_MN"
+        },
+        {
+          "fieldId": "586a99a5e4b05fd937b86099",
+          "fieldLabel": "Division",
+          "valueId": "SO",
+          "valueLabel": "SO"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/BoschGroup/postings/744000164782524",
+      "creator": {
+        "name": "GIOVANA LETICIA YOSHINAGA ALVES (GS/HRS1-LA)"
+      },
+      "language": {
+        "code": "pt-BR",
+        "label": "Portuguese (Brazil)",
+        "labelNative": "português (Brasil)"
+      }
+    },
+    {
+      "id": "744000164781159",
+      "name": "Business Analyst (w/m/div.)",
+      "uuid": "42c6b2f7-37ce-4c04-9d27-6689127c7346",
+      "jobAdId": "8718adb7-05cd-438c-b728-a4ee28929ff0",
+      "defaultJobAd": true,
+      "refNumber": "REF302303R",
+      "company": {
+        "identifier": "BoschGroup",
+        "name": "Bosch Group"
+      },
+      "releasedDate": "2026-12-02T11:55:08.844Z",
+      "location": {
+        "city": "Gunzenhausen",
+        "region": "BY",
+        "country": "de",
+        "address": "Nürnberger Straße 73",
+        "postalCode": "91710",
+        "remote": false,
+        "hybrid": true,
+        "latitude": "49.12282",
+        "longitude": "10.764597",
+        "fullLocation": "Gunzenhausen, BY, Germany"
+      },
+      "industry": {
+        "id": "mechanical_engineering",
+        "label": "Mechanical Or Industrial Engineering"
+      },
+      "department": {},
+      "function": {
+        "id": "analyst",
+        "label": "Analyst"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "associate",
+        "label": "Associate"
+      },
+      "customField": [
+        {
+          "fieldId": "5abe2a4ab60a5e486a2d9b1d",
+          "fieldLabel": "Contract type",
+          "valueId": "1e46492b-d24f-460c-b095-38cf08a778d8",
+          "valueLabel": "Unlimited"
+        },
+        {
+          "fieldId": "5abe28e96d8bc56863dd9746",
+          "fieldLabel": "Tariff Area",
+          "valueId": "bee157b1-7d4f-4ef7-9e28-1b23159eaeb5",
+          "valueLabel": "Bavaria"
+        },
+        {
+          "fieldId": "586a99b5e4b0daa006ae1079",
+          "fieldLabel": "Working Location",
+          "valueId": "40633e2b-1bf5-4526-89eb-acba775492ad",
+          "valueLabel": "Gunzenhausen"
+        },
+        {
+          "fieldId": "5abe295a6d8bc56863dd9747",
+          "fieldLabel": "Global Salary Level",
+          "valueId": "4eb55129-0528-4879-b132-1d17e25df928",
+          "valueLabel": "Senior/ Upper Tariff"
+        },
+        {
+          "fieldId": "69ca83a2489188782a1e9f87",
+          "fieldLabel": "Direct Or Indirect",
+          "valueId": "1aefbf4c-c10a-422e-a975-a504a7117792",
+          "valueLabel": "Indirect"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "de",
+          "valueLabel": "Germany"
+        },
+        {
+          "fieldId": "6463ef12c9dd3a37c45b3d41",
+          "fieldLabel": "Select one of the following StepStone products",
+          "valueId": "5cf7d1e9-c770-440a-861c-7ed6ed1e126a",
+          "valueLabel": "Graduates / Professionals: Pro"
+        },
+        {
+          "fieldId": "586a9b22e4b05fd937b8609a",
+          "fieldLabel": "Local Grade",
+          "valueId": "bfb1c924-f637-4334-9101-05eca33541ea",
+          "valueLabel": "11 (BY)"
+        },
+        {
+          "fieldId": "5aca30e46d8bc56863dd98d8",
+          "fieldLabel": "Tags",
+          "valueId": "f8aadd7e-9952-41c5-af48-02debb3e9010",
+          "valueLabel": "Please enter Career Site Tags"
+        },
+        {
+          "fieldId": "586a997ee4b05fd937b86098",
+          "fieldLabel": "Legal Entity(acronym)",
+          "valueId": "3aee4fed-7307-4342-9239-4cd2b586470c",
+          "valueLabel": "HCDI"
+        },
+        {
+          "fieldId": "6463ee88f4ba4e3063baf201",
+          "fieldLabel": "Do you want to publish on StepStone?",
+          "valueId": "2237b973-e7eb-4ef8-af79-18f23b23d8a3",
+          "valueLabel": "Yes"
+        },
+        {
+          "fieldId": "5abe29f9b60a5e486a2d9b1c",
+          "fieldLabel": "Working hours",
+          "valueId": "ff7c69f3-f89c-498c-9a0e-25f4dad301d4",
+          "valueLabel": "Full-time and/or part-time"
+        },
+        {
+          "fieldId": "586a9995e4b0daa006ae1078",
+          "fieldLabel": "Legal Entity",
+          "valueId": "7d0c35de-4d23-48d5-ae58-328385d596e0",
+          "valueLabel": "Bosch Industriekessel GmbH"
+        },
+        {
+          "fieldId": "691cf1c93001c782b9560ab7",
+          "fieldLabel": "Division full name",
+          "valueId": "b9f484d7-9c8b-4bdc-9142-2cc0ac8df125",
+          "valueLabel": "Value Accelerator & Portfolio Companies"
+        },
+        {
+          "fieldId": "5abe27936d8bc56863dd9745",
+          "fieldLabel": "Position type",
+          "valueId": "c7b4da31-6f38-405a-b2e8-08a76e3c3f2c",
+          "valueLabel": "Professional"
+        },
+        {
+          "fieldId": "586a971ee4b0daa006ae1077",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Bosch Group"
+        },
+        {
+          "fieldId": "586a996ce4b05fd937b86097",
+          "fieldLabel": "Working Country",
+          "valueId": "34525254-83b2-42bc-9932-cf9f16db5281",
+          "valueLabel": "Germany"
+        },
+        {
+          "fieldId": "586a99a5e4b05fd937b86099",
+          "fieldLabel": "Division",
+          "valueId": "4373b30b-92a8-4111-b8e4-6353e993f033",
+          "valueLabel": "VP"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/BoschGroup/postings/744000164781159",
+      "language": {
+        "code": "de",
+        "label": "German",
+        "labelNative": "Deutsch"
+      }
+    }
+  ]
+}

@@ -393,6 +393,9 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.Property<int?>("AtsProvider")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("AtsRegion")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CareersUrl")
                         .HasColumnType("TEXT");
 

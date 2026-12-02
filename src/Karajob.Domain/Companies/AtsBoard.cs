@@ -27,6 +27,12 @@ public record AtsBoard
 
   public AtsProvider Provider { get; }
   public string Slug { get; }
+  public AtsRegion Region { get; }
+
+  public static bool SupportsEu(AtsProvider provider)
+  {
+    throw new NotImplementedException();
+  }
 
   public static AtsBoard? Detect(string? url)
   {
@@ -70,11 +76,12 @@ public record AtsBoard
       .FirstOrDefault();
   }
 
-  public AtsBoard(AtsProvider provider, string slug)
+  public AtsBoard(AtsProvider provider, string slug, AtsRegion region = AtsRegion.Global)
   {
     if (!Enum.IsDefined(provider)) throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unknown ATS provider.");
 
     Provider = provider;
     Slug = Normalize.AtsBoardSlug(slug);
+    Region = region;
   }
 }

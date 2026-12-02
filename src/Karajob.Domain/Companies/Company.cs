@@ -16,6 +16,8 @@ public class Company
   public string? CareersUrl { get; set => field = string.IsNullOrWhiteSpace(value) ? null : Normalize.WebUrl(value); }
   public AtsProvider? AtsProvider { get; private set; }
   public string? AtsBoardSlug { get; private set; }
+  public AtsRegion AtsRegion { get; private set; }
+  public AtsBoard? AtsBoard => throw new NotImplementedException();
   public string? Description { get; set; }
   public string? IconPath { get; set; }
   public IReadOnlyCollection<CompanyDomain> Domains => domains;
