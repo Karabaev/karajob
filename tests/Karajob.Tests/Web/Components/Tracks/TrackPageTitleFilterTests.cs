@@ -85,6 +85,35 @@ public class TrackPageTitleFilterTests : TrackWebFixture
   }
 
   [Fact]
+  public void Keywords_TypeAndBlur_AddsChipAndClearsInput()
+  {
+    var cut = Context.Render<TrackPage>();
+
+    cut.WaitForElement(KeywordInput).Input("Godot");
+    cut.Find(KeywordInput).Blur();
+
+    cut.WaitForAssertion(() =>
+    {
+      Assert.Equal(["Godot"], ChipTexts(cut, KeywordChip));
+      Assert.Equal("", cut.Find(KeywordInput).GetAttribute("value") ?? "");
+    });
+  }
+
+  [Fact]
+  public async Task Save_InvalidKeyword_ShowsErrorUnderKeywords()
+  {
+    var created = await Service.CreateAsync(Input("Gamedev EU"));
+    var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
+    TypeAndEnter(cut, KeywordInput, "Unity +");
+    cut.WaitForAssertion(() => Assert.Single(cut.FindAll(KeywordChip)));
+
+    ClickSave(cut);
+
+    cut.WaitForAssertion(() => Assert.Contains("+", cut.Find(".track-title-keywords .mud-input-error").TextContent));
+    Assert.Empty((await Service.FindAsync(created.Id))!.TitleKeywords);
+  }
+
+  [Fact]
   public void StopWords_TypeAndEnter_AddsTrimmedChip()
   {
     var cut = Context.Render<TrackPage>();

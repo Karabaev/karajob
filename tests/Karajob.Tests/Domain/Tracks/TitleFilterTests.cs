@@ -198,6 +198,42 @@ public class TitleFilterTests
     Assert.True(TitleFilter.Matches("AQA Unity Developer", ["Unity"], ["QA"]));
   }
 
+  [Theory]
+  [InlineData("C++ Developer", true)]
+  [InlineData("Senior Unreal Engineer (C++)", true)]
+  [InlineData("C# Developer", false)]
+  [InlineData("ABC++ Tools", false)]
+  public void Matches_CppKeyword_KeepsPlusesInsideTheWord(string title, bool expected)
+  {
+    Assert.Equal(expected, TitleFilter.Matches(title, ["C++"], None));
+  }
+
+  [Fact]
+  public void Matches_CppPlusOtherPart_RequiresBoth()
+  {
+    Assert.True(TitleFilter.Matches("Unreal C++ Programmer", ["C++ + Unreal"], None));
+    Assert.False(TitleFilter.Matches("C++ Programmer", ["C++ + Unreal"], None));
+  }
+
+  [Theory]
+  [InlineData("Разработчик Go", true)]
+  [InlineData("QA-инженер", true)]
+  [InlineData("Ведущий QAинженер", false)]
+  public void Matches_ShortKeywordInCyrillicTitle_UsesLetterBoundaries(string title, bool expected)
+  {
+    Assert.Equal(expected, TitleFilter.Matches(title, ["Go", "QA"], None));
+  }
+
+  [Theory]
+  [InlineData("C++", "C++")]
+  [InlineData("C++ +unreal", "C++ + unreal")]
+  [InlineData("Game   Designer", "Game Designer")]
+  [InlineData(" unity+lead ", "unity + lead")]
+  public void Normalize_Term_CollapsesSpacingAndKeepsCpp(string term, string expected)
+  {
+    Assert.Equal(expected, TitleFilter.Normalize(term));
+  }
+
   [Fact]
   public void Matches_MalformedKeyword_Throws()
   {
@@ -233,6 +269,8 @@ public class TitleFilterTests
   [InlineData("Unity + Lead", true)]
   [InlineData("unity+lead", true)]
   [InlineData("C#", true)]
+  [InlineData("C++", true)]
+  [InlineData("C++ + Unreal", true)]
   [InlineData("QA", true)]
   [InlineData("Unity Developer", true)]
   [InlineData("", false)]

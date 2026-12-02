@@ -1,8 +1,10 @@
+using System.Text.RegularExpressions;
+
 namespace Karajob.Domain.Tracks;
 
-public static class TitleFilter
+public static partial class TitleFilter
 {
-  private const char PartSeparator = '+';
+  private const string PartSeparator = "+";
   private const int MaxWholeWordLength = 3;
 
   public static bool Matches(string title, IReadOnlyCollection<string> keywords, IReadOnlyCollection<string> stopWords)
@@ -25,13 +27,20 @@ public static class TitleFilter
 
   public static string Normalize(string term)
   {
-    return string.Join($" {PartSeparator} ", SplitParts(term));
+    return string.Join($" {PartSeparator} ", SplitParts(term).Select(part => Whitespace().Replace(part, " ")));
   }
 
   private static string[] SplitParts(string term)
   {
-    return term.Split(PartSeparator, StringSplitOptions.TrimEntries);
+    return Separator().Split(term).Select(part => part.Trim()).ToArray();
   }
+
+  // A lone "+" separates parts; a run like "++" belongs to the word, so "C++" stays one part.
+  [GeneratedRegex(@"(?<!\+)\+(?!\+)")]
+  private static partial Regex Separator();
+
+  [GeneratedRegex(@"\s+")]
+  private static partial Regex Whitespace();
 
   private static bool PartMatches(string title, string part)
   {

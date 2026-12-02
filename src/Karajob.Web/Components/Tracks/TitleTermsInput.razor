@@ -1,5 +1,5 @@
 <div class="@Class">
-  <MudTextField T="string" Label="@Label" HelperText="@HelperText" Immediate="true"
+  <MudTextField T="string" @ref="_input" Label="@Label" HelperText="@HelperText" Immediate="true"
                 @bind-Value="_text" OnKeyDown="OnKeyDown" OnBlur="Commit"
                 Error="Error" ErrorText="@ErrorText" />
   <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" Class="mt-2">
@@ -12,6 +12,7 @@
 </div>
 
 @code {
+  private MudTextField<string>? _input;
   private string? _text;
 
   [Parameter, EditorRequired] public List<string> Values { get; set; } = null!;
@@ -22,20 +23,28 @@
   [Parameter] public bool Error { get; set; }
   [Parameter] public string? ErrorText { get; set; }
 
-  private void OnKeyDown(KeyboardEventArgs args)
+  private async Task OnKeyDown(KeyboardEventArgs args)
   {
     if (args.Key != "Enter") return;
 
-    Commit();
+    await Commit();
   }
 
   // Validation and "+" normalization stay in TrackService; the chip only keeps what was typed, trimmed.
-  private void Commit()
+  private async Task Commit()
   {
     var term = _text?.Trim();
-    _text = null;
-    if (string.IsNullOrEmpty(term) || Values.Contains(term, StringComparer.OrdinalIgnoreCase)) return;
+    if (!string.IsNullOrEmpty(term) && !Values.Contains(term, StringComparer.OrdinalIgnoreCase))
+    {
+      Values.Add(term);
+    }
 
-    Values.Add(term);
+    // A focused MudTextField ignores a new Value, so the visible text is cleared explicitly.
+    if (_input is not null)
+    {
+      await _input.ClearAsync();
+    }
+
+    _text = null;
   }
 }
