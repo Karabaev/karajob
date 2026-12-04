@@ -24,6 +24,7 @@ using Karajob.Web.Components.Common;
 using Karajob.Web.Cvs;
 using Karajob.Web.Persistence;
 using Karajob.Web.Scanning;
+using Karajob.Web.Telegram;
 using Karajob.Web.Transfer;
 using Karajob.Web.Users;
 using Karajob.Web.Vacancies;
@@ -113,6 +114,11 @@ builder.Services.AddSingleton(new NotificationOptions { BaseUrl = baseUrl ?? str
 builder.Services.AddKarajobTelegram(telegramOptions);
 builder.Services.AddSingleton(new TelegramBotStatus(telegramEnabled));
 builder.Services.AddScoped<TelegramLinkService>();
+if (telegramEnabled)
+{
+  builder.Services.AddHostedService<TelegramPollingService>();
+}
+
 builder.Services.AddScoped<ProfileScanService>();
 builder.Services.AddScoped<ScanLogService>();
 builder.Services.AddSingleton<IProfileScanRunner, ProfileScanRunner>();
