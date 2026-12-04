@@ -1,27 +1,44 @@
+@implements IDisposable
 @inject JobBoardService JobBoardService
 @inject ISnackbar Snackbar
 
-<MudDialog>
+<MudDialog DefaultFocus="DefaultFocus.None">
   <DialogContent>
     <MudStack Spacing="3">
-      <MudTextField T="string" Class="job-board-form-name" Label="@L["Dialog.Name"]" @bind-Value="_name" Immediate="true" AutoFocus="true"
-                    Error="HasError(nameof(JobBoardInput.Name))" ErrorText="@ErrorOf(nameof(JobBoardInput.Name))" />
-      <MudTextField T="string" Class="job-board-form-url" Label="@L["Dialog.Url"]" @bind-Value="_url" Immediate="true"
+      <MudTextField T="string" Class="job-board-form-url" Label="@L["Dialog.Url"]" Placeholder="https://…" @ref="_urlField"
+                    InputType="InputType.Url" Immediate="true" @bind-Value="_url" @bind-Value:after="OnUrlChangedAsync" OnKeyDown="OnKeyDown"
                     Error="HasError(nameof(JobBoardInput.Url))" ErrorText="@ErrorOf(nameof(JobBoardInput.Url))" />
+      <div>
+        <MudTextField T="string" Class="job-board-form-name" Label="@L["Dialog.Name"]" @bind-Value="_name" Immediate="true" OnKeyDown="OnKeyDown"
+                      Error="HasError(nameof(JobBoardInput.Name))" ErrorText="@ErrorOf(nameof(JobBoardInput.Name))" />
+        <div style="height: 4px;">
+          @if (_fetchingName)
+          {
+            <MudProgressLinear Class="job-board-form-name-progress" Color="Color.Primary" Indeterminate="true" Size="Size.Small" />
+          }
+        </div>
+      </div>
       <MudTextField T="string" Class="job-board-form-description" Label="@L["Dialog.Description"]" @bind-Value="_description"
                     Lines="3" AutoGrow="true" />
     </MudStack>
   </DialogContent>
   <DialogActions>
     <MudButton OnClick="Cancel">@L["Dialog.Cancel"]</MudButton>
-    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">@L["Dialog.Save"]</MudButton>
+    <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_saving" OnClick="SaveAsync">@L["Dialog.Save"]</MudButton>
   </DialogActions>
 </MudDialog>
 
 @code {
+  private static readonly TimeSpan NameFetchDelay = TimeSpan.FromMilliseconds(500);
+
   private string _name = string.Empty;
   private string _url = string.Empty;
   private string? _description;
+  private string? _fetchedName;
+  private bool _saving;
+  private bool _fetchingName;
+  private CancellationTokenSource? _nameFetch;
+  private MudTextField<string> _urlField = null!;
   private IReadOnlyDictionary<string, string> _errors = new Dictionary<string, string>();
 
   [CascadingParameter]
@@ -30,11 +47,28 @@
   [Parameter]
   public JobBoardListItem? Item { get; set; }
 
+  // The name belongs to the auto-fetch until the user types something of their own into it.
+  private bool NameIsAuto => string.IsNullOrWhiteSpace(_name) || _name == _fetchedName;
+
+  public void Dispose()
+  {
+    _nameFetch?.Cancel();
+    _nameFetch?.Dispose();
+  }
+
   protected override void OnInitialized()
   {
     _name = Item?.Name ?? string.Empty;
     _url = Item?.Url ?? string.Empty;
     _description = Item?.Description;
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+
+    // The dialog's focus trap focuses itself by default, after the input's AutoFocus, so it takes the focus away.
+    await _urlField.FocusAsync();
   }
 
   private bool HasError(string key)
@@ -47,11 +81,65 @@
     return _errors.GetValueOrDefault(key);
   }
 
-  private async Task SaveAsync()
+  private async Task OnUrlChangedAsync()
   {
-    var input = new JobBoardInput(_name, _url, _description);
+    _nameFetch?.Cancel();
+    _nameFetch?.Dispose();
+    _nameFetch = null;
+    _fetchingName = false;
+    if (!NameIsAuto) return;
+
+    // A fetched name belongs to the previous link; keep it and Save would put it on the new one.
+    _name = string.Empty;
+    _fetchedName = null;
+    if (string.IsNullOrWhiteSpace(_url)) return;
+
+    var fetch = new CancellationTokenSource();
+    _nameFetch = fetch;
     try
     {
+      // Debounce by hand rather than with MudTextField.DebounceInterval: that one also delays the bound value,
+      // so pressing Save right after typing would submit a stale link.
+      await Task.Delay(NameFetchDelay, fetch.Token);
+      _fetchingName = true;
+      StateHasChanged();
+      var name = await JobBoardService.FetchNameAsync(_url, fetch.Token);
+      if (fetch.IsCancellationRequested || name is null || !NameIsAuto) return;
+
+      _name = name;
+      _fetchedName = name;
+    }
+    catch (OperationCanceledException)
+    {
+    }
+    catch (ValidationFailedException)
+    {
+      // A half-typed link is normal while typing; its error is shown on Save.
+    }
+    finally
+    {
+      if (_nameFetch == fetch)
+      {
+        _fetchingName = false;
+      }
+    }
+  }
+
+  private async Task OnKeyDown(KeyboardEventArgs args)
+  {
+    if (args.Key != "Enter") return;
+
+    await SaveAsync();
+  }
+
+  private async Task SaveAsync()
+  {
+    if (_saving) return;
+
+    _saving = true;
+    try
+    {
+      var input = new JobBoardInput(_name, _url, _description);
       if (Item is null)
       {
         await JobBoardService.CreateAsync(input);
@@ -69,6 +157,10 @@
     catch (KeyNotFoundException)
     {
       Snackbar.Add(L["Dialog.AlreadyDeleted"], Severity.Warning);
+    }
+    finally
+    {
+      _saving = false;
     }
 
     MudDialog.Close(DialogResult.Ok(true));

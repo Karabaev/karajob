@@ -14,9 +14,23 @@ public class JobBoardService(
   IPageTitleReader titleReader,
   IStringLocalizer<JobBoardMessages> localizer)
 {
-  public Task<string?> FetchNameAsync(string url, CancellationToken cancellationToken = default)
+  public async Task<string?> FetchNameAsync(string url, CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    string normalized;
+    try
+    {
+      normalized = Normalize.WebUrl(url);
+    }
+    catch (ArgumentException)
+    {
+      throw new ValidationFailedException(new Dictionary<string, string>
+      {
+        [nameof(JobBoardInput.Url)] = localizer["Error.UrlInvalid"],
+      });
+    }
+
+    var title = await titleReader.ReadTitleAsync(normalized, cancellationToken);
+    return string.IsNullOrWhiteSpace(title) ? null : title.Trim();
   }
 
   public async Task<IReadOnlyList<JobBoardListItem>> ListAsync(string? query, CancellationToken cancellationToken = default)

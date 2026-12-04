@@ -220,6 +220,7 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 - [x] #161 Title filter on a track: keywords and stop words, a pure Domain matcher (case-insensitive, "A + B", word boundaries for short words).
 - [x] #162 Scheduled scan into Inbox: one fetch per board, per-profile title filters of active tracks, `VacancySource.AiScan` + a match for each matched track, deduplication by `ExternalId` and URL including Dismissed, a "Scan now" button and a scan log.
 - [ ] #163 Telegram notifications: one bot (token in `.env`), a profile links its chat with a `/start` code from Profile Settings, a digest of new cards after each scan; outbound requests only.
+- [x] #171 Job board form is URL-first like adding a vacancy: the name is fetched from the page title and stays editable.
 - [ ] #164 Import companies with careers pages from YAML/CSV, ATS board detected on import; `karajob-company-research` fills the careers URL.
 
 ### Not in Phase 1
