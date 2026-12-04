@@ -6,6 +6,7 @@
 @inject TimeProvider TimeProvider
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
+@inject ILogger<TelegramPanel> Logger
 
 @if (_status is not null)
 {
@@ -60,7 +61,7 @@
         }
         <div>
           <MudButton Class="telegram-link" Variant="@(_link is null ? Variant.Filled : Variant.Outlined)" Color="Color.Primary"
-                     Disabled="@(_busy || _status.BotState != TelegramBotState.Active)" OnClick="LinkAsync">@L["Telegram.Link"]</MudButton>
+                     Disabled="_busy" OnClick="LinkAsync">@L["Telegram.Link"]</MudButton>
         </div>
       }
     }
@@ -175,6 +176,11 @@
     }
     catch (OperationCanceledException)
     {
+    }
+    catch (Exception exception)
+    {
+      // Fire-and-forget loop: an unobserved exception would end the refresh silently.
+      Logger.LogError(exception, "Telegram status refresh stopped");
     }
   }
 

@@ -21,7 +21,9 @@ public static class TelegramServiceCollectionExtensions
     {
       client.Timeout = Timeout;
       client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; Karajob/1.0)");
-    });
+    })
+    // The request URL carries the bot token; the factory's default handlers would log it.
+    .RemoveAllLoggers();
     services.AddTransient<INotifier, TelegramNotifier>();
     return services;
   }
