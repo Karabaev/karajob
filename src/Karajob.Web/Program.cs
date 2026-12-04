@@ -10,6 +10,7 @@ using Karajob.Application.MasterProfiles;
 using Karajob.Application.Metrics;
 using Karajob.Application.Notifications;
 using Karajob.Application.Scanning;
+using Karajob.Application.SearchContexts;
 using Karajob.Application.Users;
 using Karajob.Application.Vacancies;
 using Karajob.Application.WeeklyReviews;
@@ -22,6 +23,7 @@ using Karajob.Infrastructure.Vacancies;
 using Karajob.Web.Components;
 using Karajob.Web.Components.Common;
 using Karajob.Web.Cvs;
+using Karajob.Web.Mcp;
 using Karajob.Web.Persistence;
 using Karajob.Web.Scanning;
 using Karajob.Web.Telegram;
@@ -159,6 +161,8 @@ if (transferOptions.MaxImportSizeMb <= 0)
 builder.Services.AddSingleton(transferOptions);
 builder.Services.AddScoped<CvService>();
 builder.Services.AddScoped<TagService>();
+builder.Services.AddScoped<SearchContextService>();
+builder.Services.AddKarajobMcp();
 
 var app = builder.Build();
 
@@ -203,5 +207,6 @@ app.MapCvEndpoints();
 app.MapTransferEndpoints();
 app.MapProfileEndpoints();
 app.MapInboxApiEndpoints();
+app.MapKarajobMcp();
 
 await app.RunAsync();
