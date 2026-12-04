@@ -27,9 +27,12 @@ internal class TestDbContextFactory(SqliteTestDatabase database, Guid userId) : 
     return new CompanyService(new TestDbContextFactory(database, userId), new FixedCurrentUser(userId), TestLocalizer.For<CompanyMessages>());
   }
 
-  public static JobBoardService CreateJobBoardService(SqliteTestDatabase database, Guid userId)
+  public static JobBoardService CreateJobBoardService(SqliteTestDatabase database, Guid userId, IPageTitleReader? titleReader = null)
   {
-    return new JobBoardService(new TestDbContextFactory(database, userId), TestLocalizer.For<JobBoardMessages>());
+    return new JobBoardService(
+      new TestDbContextFactory(database, userId),
+      titleReader ?? new StubPageTitleReader(),
+      TestLocalizer.For<JobBoardMessages>());
   }
 
   public static CatalogService CreateCatalogService(SqliteTestDatabase database, Guid userId)
