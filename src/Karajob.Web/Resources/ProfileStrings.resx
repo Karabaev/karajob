@@ -60,5 +60,5 @@
   <data name="Telegram.ForOwner" xml:space="preserve"><value>For the server owner</value></data>
   <data name="Telegram.Owner1" xml:space="preserve"><value>Open @BotFather in Telegram, send /newbot and follow the prompts, then copy the token.</value></data>
   <data name="Telegram.Owner2" xml:space="preserve"><value>In the Karajob .env file set TELEGRAM__BOTTOKEN=&lt;token&gt; and KARAJOB__BASEURL=https://your-karajob-host (the address you open Karajob at; it is used for links in messages).</value></data>
-  <data name="Telegram.Owner3" xml:space="preserve"><value>Run `docker compose up -d` to restart. No public address is needed: the bot polls Telegram.</value></data>
+  <data name="Telegram.Owner3" xml:space="preserve"><value>Run docker compose up -d to restart. No public address is needed: the bot polls Telegram.</value></data>
 </root>
