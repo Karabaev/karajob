@@ -38,7 +38,7 @@ public class CompanyImportServiceTests : CompanyServiceFixture
 
     var company = await FindAsync("acme-games");
     Assert.Equal(["acme.com"], company.Domains);
-    Assert.Equal("https://acme.com/", company.Website);
+    Assert.Equal("https://www.acme.com", company.Website);
     Assert.Equal("https://boards.greenhouse.io/acme", company.CareersUrl);
   }
 

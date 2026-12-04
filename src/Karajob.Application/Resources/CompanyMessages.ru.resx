@@ -23,4 +23,10 @@
   <data name="Error.AtsRegionUnsupported" xml:space="preserve"><value>У {0} нет EU-региона.</value></data>
   <data name="Error.AtsRegionInvalid" xml:space="preserve"><value>Неизвестный регион.</value></data>
   <data name="Error.AtsBoardTaken" xml:space="preserve"><value>Борд {0} '{1}' уже привязан к компании '{2}'</value></data>
+  <data name="Import.FileEmpty" xml:space="preserve"><value>Файл пуст</value></data>
+  <data name="Import.JsonInvalid" xml:space="preserve"><value>Некорректный JSON: {0}</value></data>
+  <data name="Import.JsonNotArray" xml:space="preserve"><value>JSON-файл должен содержать массив компаний</value></data>
+  <data name="Import.JsonRowNotObject" xml:space="preserve"><value>Каждый элемент JSON-массива должен быть объектом</value></data>
+  <data name="Import.JsonValueNotText" xml:space="preserve"><value>Значение '{0}' должно быть текстом</value></data>
+  <data name="Import.CsvNameColumnMissing" xml:space="preserve"><value>В CSV-файле нужна колонка 'name'</value></data>
 </root>

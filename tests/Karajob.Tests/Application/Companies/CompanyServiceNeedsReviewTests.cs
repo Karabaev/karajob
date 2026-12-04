@@ -88,16 +88,16 @@ public class CompanyServiceNeedsReviewTests : CompanyServiceFixture
   }
 
   [Fact]
-  public async Task FillCareersAsync_ExistingCareersUrl_IsNotOverwrittenAndBoardStaysEmpty()
+  public async Task FillCareersAsync_ExistingCareersUrl_IsNotOverwrittenButBoardIsFilled()
   {
     var created = await Service.CreateAsync(CareersInput(careersUrl: "https://pixelforge.example/jobs"));
 
     var changed = await Service.FillCareersAsync(created.Id, "https://boards.greenhouse.io/pixelforge");
 
-    Assert.False(changed);
+    Assert.True(changed);
     var found = await Service.FindBySlugAsync("pixel-forge");
     Assert.Equal("https://pixelforge.example/jobs", found!.CareersUrl);
-    Assert.Null(found.AtsProvider);
+    Assert.Equal(AtsProvider.Greenhouse, found.AtsProvider);
   }
 
   [Fact]

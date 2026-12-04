@@ -132,7 +132,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       changed = true;
     }
 
-    if (company.AtsBoard is null && AtsBoard.Detect(company.CareersUrl) is { } board)
+    if (company.AtsBoard is null && (AtsBoard.Detect(careersUrl) ?? AtsBoard.Detect(company.CareersUrl)) is { } board)
     {
       var owner = await db.Companies
         .Where(c => c.Id != companyId && c.AtsProvider == board.Provider && c.AtsBoardSlug == board.Slug)
