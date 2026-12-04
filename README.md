@@ -32,6 +32,17 @@ Check that rebuilding the image and recreating the container do not lose data (C
 bash scripts/verify-docker-persistence.sh
 ```
 
+## Telegram notifications
+
+Optional. Create a bot with [@BotFather](https://t.me/BotFather) (`/newbot`), then set in `.env`:
+
+```
+TELEGRAM__BOTTOKEN=<token from BotFather>
+KARAJOB__BASEURL=https://your-karajob-host
+```
+
+`KARAJOB__BASEURL` is the address you open Karajob at; it is used for links in the messages and is required when a token is set. Restart with `docker compose up -d`. The app polls Telegram (outbound requests only), so no public address is needed. Each profile then opens Profile Settings → Telegram, presses *Link Telegram* and *Start* in the bot, and gets one message after every scan that added vacancies. Without a token notifications stay off and the tab says so.
+
 ## Process
 
 - Tasks are GitHub Issues, grouped by phase milestones (`Phase 0`, `Phase 0.5`, …).
