@@ -96,4 +96,4 @@ Tasks are GitHub Issues in `Karabaev/karajob`, grouped into milestones by phase.
 
 ## How I work
 
-I am an experienced C#/Unity developer, but new to Blazor and web frontend. In the Blazor part, briefly explain non-obvious decisions (render modes, component lifecycle, DI scopes). We talk in Russian; code and commits are in English.
+I am an experienced C#/Unity developer, but new to Blazor and web frontend. In the Blazor part, briefly explain non-obvious decisions (render modes, component lifecycle, DI scopes). Code and commits are in English. The conversation language is set by the user's first message.
