@@ -9,6 +9,7 @@ Self-hosted: a single Docker container (ASP.NET Core + Blazor Server + SQLite) o
 - Backlog of ideas outside the current phase: [docs/backlog.md](docs/backlog.md)
 - Architecture decisions (ADR): [docs/adr/](docs/adr/)
 - Rollout and recovery: [docs/deploy.md](docs/deploy.md)
+- Connecting Claude over MCP: [docs/mcp.md](docs/mcp.md)
 
 ## Running in Docker
 

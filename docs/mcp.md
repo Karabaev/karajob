@@ -1,0 +1,68 @@
+# MCP: connecting Claude to Karajob
+
+Karajob serves an MCP server at `/mcp` (Streamable HTTP, stateless) in the same process as the UI and the REST API. Claude Code and Claude Desktop call its tools to read your tracker data (tools that change it come later in Phase 1); the tools are thin wrappers over the same services the UI uses.
+
+## 1. Get a token
+
+The MCP endpoint uses the same profile API token as `POST /api/inbox` (see [iphone-shortcuts.md](iphone-shortcuts.md#1-get-a-token)): profile menu → **Profile settings** → **API token** → **Generate**, copy the `kj_…` value.
+
+The token decides whose data Claude sees: every tool works only with the data of the profile that owns the token. Give each family member's Claude its own profile token. Without a token, or with a wrong or revoked one, `/mcp` answers `401`. The token is an address, not strong protection: keep the app on the home network (or behind WireGuard).
+
+## 2. Claude Code
+
+```powershell
+claude mcp add --transport http karajob http://<karajob-host>:<port>/mcp --header "Authorization: Bearer kj_..."
+```
+
+Add `--scope user` to make it available in every project. Check with `claude mcp list` (the server shows as connected) and `/mcp` inside a session (lists the tools).
+
+## 3. Claude Desktop
+
+Claude Desktop's local config starts stdio servers, so the HTTP endpoint is bridged with [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) (needs Node.js). Edit `claude_desktop_config.json` (Settings → Developer → Edit Config):
+
+```json
+{
+  "mcpServers": {
+    "karajob": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "http://<karajob-host>:<port>/mcp",
+        "--transport",
+        "http-only",
+        "--allow-http",
+        "--header",
+        "Authorization:${KARAJOB_AUTH}"
+      ],
+      "env": {
+        "KARAJOB_AUTH": "Bearer kj_..."
+      }
+    }
+  }
+}
+```
+
+`--allow-http` is needed because the app is served over plain HTTP on the home network. The header has no space after `:` and the value sits in `env`, because Claude Desktop on Windows does not escape spaces inside `args`. Restart Claude Desktop after editing.
+
+## Tools
+
+| Tool | What it returns |
+| --- | --- |
+| `get_search_context` | The search goal, the active tracks (status Active or Expanded) in brief: id, name, role, locations, work formats, language, positioning, primary CV; and the CV list with versions (newest first). Call it first in any scenario. |
+
+## Check from a terminal
+
+Windows PowerShell 5.1 (inner quotes escaped for the native argument parser):
+
+```powershell
+curl.exe -X POST http://<karajob-host>:<port>/mcp -H "Authorization: Bearer kj_..." -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}'
+```
+
+PowerShell 7.3+ and bash pass the JSON as written:
+
+```powershell
+curl.exe -X POST http://<karajob-host>:<port>/mcp -H "Authorization: Bearer kj_..." -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+Without a token, or with a wrong or revoked one, the answer is `401`.

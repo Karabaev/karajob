@@ -10,6 +10,7 @@ using Karajob.Application.MasterProfiles;
 using Karajob.Application.Metrics;
 using Karajob.Application.Persistence;
 using Karajob.Application.Resources;
+using Karajob.Application.SearchContexts;
 using Karajob.Application.Users;
 using Karajob.Application.Vacancies;
 using Karajob.Application.WeeklyReviews;
@@ -98,6 +99,11 @@ internal class TestDbContextFactory(SqliteTestDatabase database, Guid userId) : 
   public static SearchGoalService CreateSearchGoalService(SqliteTestDatabase database, Guid userId)
   {
     return new SearchGoalService(new TestDbContextFactory(database, userId), TestLocalizer.For<GoalMessages>());
+  }
+
+  public static SearchContextService CreateSearchContextService(SqliteTestDatabase database, Guid userId)
+  {
+    return new SearchContextService(new TestDbContextFactory(database, userId));
   }
 
   public static TrackDecisionService CreateTrackDecisionService(
