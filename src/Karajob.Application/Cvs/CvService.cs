@@ -29,7 +29,7 @@ public class CvService(
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
     var documents = await db.CvDocuments.AsNoTracking().Include(d => d.Versions).ToListAsync(cancellationToken);
     var languageCodes = await db.Languages.AsNoTracking().ToDictionaryAsync(l => l.Id, l => l.Code, cancellationToken);
-    var tagItems = await LoadTagItemsAsync(db, cancellationToken);
+    var tagItems = await CvTagItems.LoadAsync(db, cancellationToken);
 
     return documents
       .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
@@ -37,7 +37,7 @@ public class CvService(
         d.Id,
         d.Name,
         languageCodes[d.LanguageId],
-        ToTagItems(d.Tags, tagItems),
+        CvTagItems.From(d.Tags, tagItems),
         d.Versions.Count,
         d.Versions.Max(v => v.CreatedAt)))
       .ToList();
@@ -49,7 +49,7 @@ public class CvService(
     var document = await db.CvDocuments.AsNoTracking()
       .Include(d => d.Versions)
       .FirstOrDefaultAsync(d => d.Id == cvDocumentId, cancellationToken);
-    return document is null ? null : ToDetails(document, await LoadTagItemsAsync(db, cancellationToken));
+    return document is null ? null : ToDetails(document, await CvTagItems.LoadAsync(db, cancellationToken));
   }
 
   public Task<CvDetails> CreateAsync(CvInput input, CvUpload? upload, CancellationToken cancellationToken = default)
@@ -86,7 +86,7 @@ public class CvService(
       throw new TagConflictException();
     }
 
-    return ToDetails(document, await LoadTagItemsAsync(db, cancellationToken));
+    return ToDetails(document, await CvTagItems.LoadAsync(db, cancellationToken));
   }
 
   private async Task<CvDetails> UpdateOnceAsync(Guid cvDocumentId, CvInput input, CancellationToken cancellationToken)
@@ -110,7 +110,7 @@ public class CvService(
       throw new TagConflictException();
     }
 
-    return ToDetails(document, await LoadTagItemsAsync(db, cancellationToken));
+    return ToDetails(document, await CvTagItems.LoadAsync(db, cancellationToken));
   }
 
   public async Task<CvDetails> AddVersionAsync(Guid cvDocumentId, CvUpload? upload, CancellationToken cancellationToken = default)
@@ -126,7 +126,7 @@ public class CvService(
     var storagePath = await StoreAsync(upload!, file!, cancellationToken);
     document.AddVersion(file!.FileName, storagePath, file.ContentType, upload!.SizeBytes, BlankToNull(upload.Comment), now);
     await SaveOrDiscardFileAsync(db, [storagePath], cancellationToken);
-    return ToDetails(document, await LoadTagItemsAsync(db, cancellationToken));
+    return ToDetails(document, await CvTagItems.LoadAsync(db, cancellationToken));
   }
 
   public async Task DeleteVersionAsync(Guid cvVersionId, CancellationToken cancellationToken = default)
@@ -301,7 +301,7 @@ public class CvService(
       document.Id,
       document.Name,
       document.LanguageId,
-      ToTagItems(document.Tags, tagItems),
+      CvTagItems.From(document.Tags, tagItems),
       document.Versions
         .OrderByDescending(v => v.CreatedAt)
         .ThenByDescending(v => v.Id)
@@ -319,21 +319,6 @@ public class CvService(
     {
       return await save();
     }
-  }
-
-  private static async Task<Dictionary<Guid, TagItem>> LoadTagItemsAsync(IKarajobDbContext db, CancellationToken cancellationToken)
-  {
-    var tags = await db.Tags.AsNoTracking().ToListAsync(cancellationToken);
-    return tags.ToDictionary(t => t.Id, t => new TagItem(t.Id, t.Name, t.Color));
-  }
-
-  private static IReadOnlyList<TagItem> ToTagItems(IEnumerable<CvDocumentTag> links, IReadOnlyDictionary<Guid, TagItem> tagItems)
-  {
-    return links
-      .Where(l => tagItems.ContainsKey(l.TagId))
-      .Select(l => tagItems[l.TagId])
-      .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-      .ToList();
   }
 
   private async Task<(List<Tag> Tags, bool Created)> ResolveTagsAsync(IKarajobDbContext db, IEnumerable<string> names, CancellationToken cancellationToken)

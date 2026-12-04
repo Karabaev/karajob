@@ -1,3 +1,4 @@
+using Karajob.Application.Cvs;
 using Karajob.Application.Common;
 using Karajob.Domain.Applications;
 using Karajob.Domain.Common;
@@ -88,19 +89,30 @@ public partial class VacancyService
       .OrderBy(h => h.Name)
       .Select(h => new { h.Id, h.Name, h.PrimaryCvDocumentId })
       .ToListAsync(cancellationToken);
-    var documents = await db.CvDocuments.AsNoTracking().Include(d => d.Versions).ToListAsync(cancellationToken);
+    var primaryIds = tracks.Where(h => h.PrimaryCvDocumentId is not null).Select(h => h.PrimaryCvDocumentId!.Value).ToList();
+    var documents = await db.CvDocuments.AsNoTracking()
+      .Include(d => d.Versions)
+      .Where(d => primaryIds.Contains(d.Id))
+      .ToDictionaryAsync(d => d.Id, cancellationToken);
+    var tagItems = documents.Count == 0 ? [] : await CvTagItems.LoadAsync(db, cancellationToken);
 
-    var versions = documents
-      .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
-      .SelectMany(d => d.Versions.OrderByDescending(v => v.CreatedAt).Select(v => new CvVersionOption(v.Id, d.Name, v.FileName, v.CreatedAt)))
-      .ToList();
     var options = tracks
-      .Select(h => new ApplyTrackOption(
-        h.Id,
-        h.Name,
-        documents.FirstOrDefault(d => d.Id == h.PrimaryCvDocumentId)?.Versions.MaxBy(v => v.CreatedAt)?.Id))
+      .Select(h =>
+      {
+        if (h.PrimaryCvDocumentId is not { } documentId || !documents.TryGetValue(documentId, out var document))
+        {
+          return new ApplyTrackOption(h.Id, h.Name, null, [], []);
+        }
+
+        var versions = document.Versions
+          .OrderByDescending(v => v.CreatedAt)
+          .ThenByDescending(v => v.Id)
+          .Select(v => new CvVersionOption(v.Id, v.CreatedAt))
+          .ToList();
+        return new ApplyTrackOption(h.Id, h.Name, document.Name, CvTagItems.From(document.Tags, tagItems), versions);
+      })
       .ToList();
-    return new ApplyOptions(options, versions);
+    return new ApplyOptions(options);
   }
 
   public async Task ApplyAsync(Guid vacancyId, VacancyStage expectedStage, ApplyInput input, CancellationToken cancellationToken = default)
@@ -115,9 +127,18 @@ public partial class VacancyService
       errors[nameof(ApplyInput.TrackId)] = localizer["Error.TrackMismatch"];
     }
 
-    if (!await db.CvVersions.AnyAsync(v => v.Id == input.CvVersionId, cancellationToken))
+    var cvDocumentId = await db.CvVersions
+      .Where(v => v.Id == input.CvVersionId)
+      .Select(v => (Guid?)v.CvDocumentId)
+      .SingleOrDefaultAsync(cancellationToken);
+    if (cvDocumentId is null)
     {
       errors[nameof(ApplyInput.CvVersionId)] = localizer["Error.CvVersionNotFound"];
+    }
+    else if (!await db.Tracks.AnyAsync(t => t.Id == input.TrackId && t.PrimaryCvDocumentId == cvDocumentId, cancellationToken)
+      && !errors.ContainsKey(nameof(ApplyInput.TrackId)))
+    {
+      errors[nameof(ApplyInput.CvVersionId)] = localizer["Error.CvVersionNotOfTrack"];
     }
 
     var now = timeProvider.GetUtcNow().UtcDateTime;

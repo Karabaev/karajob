@@ -136,6 +136,7 @@ Order: block A → block B; blocks C, D, E, G are independent after #41.
 ### CV tags
 
 - [x] #95 CV tags as a per-user entity: comma-separated input with autocomplete (a new tag is created on the fly), a tag directory page (`/tags`) with delete (detaches the tag from CVs) and a free hex color, colored chips in the CV list; existing tags are carried over by the `AddCvTags` migration.
+- [x] #169 Apply dialog: the CV list shows only versions of the selected track's primary CV as `Name [tag chips] · date` (no file name); a track without a primary CV shows a warning and blocks submit.
 
 ### H. Branding
 

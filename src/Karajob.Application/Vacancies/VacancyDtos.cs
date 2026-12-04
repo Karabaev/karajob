@@ -1,3 +1,4 @@
+using Karajob.Application.Cvs;
 using Karajob.Domain.Applications;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.Vacancies;
@@ -98,8 +99,8 @@ public record BoardView(IReadOnlyList<BoardCard> Cards, IReadOnlyDictionary<Appl
 
 public record ApplyInput(Guid TrackId, Guid CvVersionId, ApplicationChannel Channel, DateTime AppliedAt, string? CoverLetter);
 
-public record ApplyOptions(IReadOnlyList<ApplyTrackOption> Tracks, IReadOnlyList<CvVersionOption> CvVersions);
+public record ApplyOptions(IReadOnlyList<ApplyTrackOption> Tracks);
 
-public record ApplyTrackOption(Guid Id, string Name, Guid? DefaultCvVersionId);
+public record ApplyTrackOption(Guid Id, string Name, string? CvName, IReadOnlyList<TagItem> CvTags, IReadOnlyList<CvVersionOption> CvVersions);
 
-public record CvVersionOption(Guid Id, string CvName, string FileName, DateTime CreatedAt);
+public record CvVersionOption(Guid Id, DateTime CreatedAt);

@@ -8,6 +8,7 @@
   <data name="Error.MoveInvalid" xml:space="preserve"><value>Такой переход недопустим</value></data>
   <data name="Error.TrackMismatch" xml:space="preserve"><value>Трек не подходит к вакансии</value></data>
   <data name="Error.CvVersionNotFound" xml:space="preserve"><value>Версия CV не найдена</value></data>
+  <data name="Error.CvVersionNotOfTrack" xml:space="preserve"><value>Версия не относится к основному CV трека</value></data>
   <data name="Error.AppliedAtInFuture" xml:space="preserve"><value>Дата отклика в будущем</value></data>
   <data name="Error.AppliedAtBeforeStage" xml:space="preserve"><value>Дата отклика раньше последней смены стадии</value></data>
   <data name="Error.CannotApplyAtStage" xml:space="preserve"><value>Откликнуться на вакансию на этой стадии нельзя</value></data>

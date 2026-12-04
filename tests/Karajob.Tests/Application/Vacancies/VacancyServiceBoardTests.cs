@@ -278,61 +278,97 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   }
 
   [Fact]
-  public async Task GetApplyOptionsAsync_TrackWithPrimaryCv_DefaultsToNewestVersion()
+  public async Task GetApplyOptionsAsync_TrackWithPrimaryCv_ListsCvNameAndVersionsNewestFirst()
   {
     var trackId = await CreateTrackAsync();
-    var (documentId, _) = await CreateCvAsync("Primary", "v1.pdf");
+    var (documentId, oldest) = await CreateCvAsync("Primary", "v1.pdf");
     Clock.UtcNow = Now.AddDays(1);
-    var newest = await AddCvVersionAsync(documentId, "v2.pdf");
+    var middle = await AddCvVersionAsync(documentId, "v2.pdf");
+    Clock.UtcNow = Now.AddDays(2);
+    var newest = await AddCvVersionAsync(documentId, "v3.pdf");
     await MutateTrackAsync(trackId, h => h.PrimaryCvDocumentId = documentId);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
 
-    var options = await Service.GetApplyOptionsAsync(id);
+    var option = Assert.Single((await Service.GetApplyOptionsAsync(id)).Tracks);
 
-    Assert.Equal(newest, Assert.Single(options.Tracks).DefaultCvVersionId);
+    Assert.Equal("Primary", option.CvName);
+    Assert.Equal([newest, middle, oldest], option.CvVersions.Select(v => v.Id));
+    Assert.Equal([Now.AddDays(2), Now.AddDays(1), Now], option.CvVersions.Select(v => v.CreatedAt));
   }
 
   [Fact]
-  public async Task GetApplyOptionsAsync_TrackWithoutPrimaryCv_HasNoDefault()
+  public async Task GetApplyOptionsAsync_OtherCvs_VersionsAreNotListed()
   {
     var trackId = await CreateTrackAsync();
+    var (primary, primaryVersion) = await CreateCvAsync("Primary", "primary.pdf");
+    var (other, _) = await CreateCvAsync("Other", "other-1.pdf");
+    await AddCvVersionAsync(other, "other-2.pdf");
+    await MutateTrackAsync(trackId, h => h.PrimaryCvDocumentId = primary);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
 
-    var options = await Service.GetApplyOptionsAsync(id);
+    var option = Assert.Single((await Service.GetApplyOptionsAsync(id)).Tracks);
 
-    Assert.Null(Assert.Single(options.Tracks).DefaultCvVersionId);
+    Assert.Equal(primaryVersion, Assert.Single(option.CvVersions).Id);
   }
 
   [Fact]
-  public async Task GetApplyOptionsAsync_CvVersions_OrderedByCvNameThenNewestFirst()
+  public async Task GetApplyOptionsAsync_TrackWithoutPrimaryCv_HasNoCvData()
   {
-    var (beta, _) = await CreateCvAsync("Beta", "beta-1.pdf");
-    var (alpha, _) = await CreateCvAsync("Alpha", "alpha-1.pdf");
-    Clock.UtcNow = Now.AddDays(1);
-    await AddCvVersionAsync(alpha, "alpha-2.pdf");
-    await AddCvVersionAsync(beta, "beta-2.pdf");
     var trackId = await CreateTrackAsync();
+    await CreateCvAsync("Unrelated", "cv.pdf", tags: ["unity"]);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
 
-    var options = await Service.GetApplyOptionsAsync(id);
+    var option = Assert.Single((await Service.GetApplyOptionsAsync(id)).Tracks);
 
-    Assert.Equal(
-      ["alpha-2.pdf", "alpha-1.pdf", "beta-2.pdf", "beta-1.pdf"],
-      options.CvVersions.Select(v => v.FileName));
-    Assert.Equal(["Alpha", "Alpha", "Beta", "Beta"], options.CvVersions.Select(v => v.CvName));
+    Assert.Null(option.CvName);
+    Assert.Empty(option.CvTags);
+    Assert.Empty(option.CvVersions);
   }
 
   [Fact]
-  public async Task GetApplyOptionsAsync_OtherUsersCv_IsNotListed()
+  public async Task GetApplyOptionsAsync_PrimaryCvWithTags_ReturnsTagsSortedByNameWithColors()
+  {
+    var trackId = await CreateTrackAsync();
+    var (documentId, _) = await CreateCvAsync("Primary", "cv.pdf", tags: ["unity", "backend", "csharp"]);
+    await SetTagColorAsync("csharp", "#112233");
+    await SetTagColorAsync("unity", "#aabbcc");
+    await MutateTrackAsync(trackId, h => h.PrimaryCvDocumentId = documentId);
+    var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
+
+    var option = Assert.Single((await Service.GetApplyOptionsAsync(id)).Tracks);
+
+    Assert.Equal(["backend", "csharp", "unity"], option.CvTags.Select(t => t.Name));
+    Assert.Equal([null, "#112233", "#aabbcc"], option.CvTags.Select(t => t.Color));
+  }
+
+  [Fact]
+  public async Task GetApplyOptionsAsync_PrimaryCvWithoutTags_ReturnsEmptyTags()
+  {
+    var trackId = await CreateTrackAsync();
+    var (documentId, _) = await CreateCvAsync("Primary", "cv.pdf");
+    await CreateCvAsync("Tagged", "tagged.pdf", tags: ["unity"]);
+    await MutateTrackAsync(trackId, h => h.PrimaryCvDocumentId = documentId);
+    var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
+
+    var option = Assert.Single((await Service.GetApplyOptionsAsync(id)).Tracks);
+
+    Assert.Empty(option.CvTags);
+  }
+
+  [Fact]
+  public async Task GetApplyOptionsAsync_OtherUsersCvAsPrimary_IsNotExposed()
   {
     var otherUserId = (await PersistenceFixtures.AddUserAsync(Database)).Id;
-    await CreateCvAsync("Theirs", "theirs.pdf", otherUserId);
+    var (theirs, _) = await CreateCvAsync("Theirs", "theirs.pdf", otherUserId, ["secret"]);
     var trackId = await CreateTrackAsync();
+    await MutateTrackAsync(trackId, h => h.PrimaryCvDocumentId = theirs);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
 
-    var options = await Service.GetApplyOptionsAsync(id);
+    var option = Assert.Single((await Service.GetApplyOptionsAsync(id)).Tracks);
 
-    Assert.Empty(options.CvVersions);
+    Assert.Null(option.CvName);
+    Assert.Empty(option.CvTags);
+    Assert.Empty(option.CvVersions);
   }
 
   [Fact]
@@ -347,7 +383,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   public async Task ApplyAsync_Valid_CreatesApplicationAndMovesToApplied(VacancyStage from)
   {
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(from, trackId);
     Clock.UtcNow = Now.AddHours(5);
     var appliedAt = Now.AddHours(3);
@@ -370,7 +406,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   public async Task ApplyAsync_BlankCoverLetter_StoresNull()
   {
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
 
     await Service.ApplyAsync(id, VacancyStage.Preparing, Valid(trackId, cvVersionId, coverLetter: "   "));
@@ -382,7 +418,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   public async Task ApplyAsync_AppliedAtEqualToNow_IsAccepted()
   {
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
 
     await Service.ApplyAsync(id, VacancyStage.Preparing, Valid(trackId, cvVersionId, appliedAt: Now));
@@ -395,7 +431,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   {
     var matched = await CreateTrackAsync("Matched");
     var unmatched = await CreateTrackAsync("Unmatched");
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(unmatched);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, matched);
 
     var exception = await Assert.ThrowsAsync<ValidationFailedException>(
@@ -434,10 +470,26 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   }
 
   [Fact]
+  public async Task ApplyAsync_VersionOfNonPrimaryCv_FailsOnCvVersionId()
+  {
+    var trackId = await CreateTrackAsync();
+    var (primaryDocument, _) = await CreateCvAsync("Primary", "primary.pdf");
+    var (_, otherVersionId) = await CreateCvAsync("Other", "other.pdf");
+    await MutateTrackAsync(trackId, t => t.PrimaryCvDocumentId = primaryDocument);
+    var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
+
+    var ex = await Assert.ThrowsAsync<ValidationFailedException>(
+      () => Service.ApplyAsync(id, VacancyStage.Preparing, Valid(trackId, otherVersionId)));
+
+    Assert.Contains(nameof(ApplyInput.CvVersionId), ex.Errors.Keys);
+    await AssertNothingAppliedAsync(id, VacancyStage.Preparing);
+  }
+
+  [Fact]
   public async Task ApplyAsync_AppliedAtInFuture_FailsOnAppliedAt()
   {
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
 
     var exception = await Assert.ThrowsAsync<ValidationFailedException>(
@@ -451,7 +503,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   public async Task ApplyAsync_AppliedAtBeforeDiscoveryDay_FailsOnAppliedAt()
   {
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
     var discoveredDay = (await LoadAsync(id)).DiscoveredAt.Date;
 
@@ -466,7 +518,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   public async Task ApplyAsync_AppliedAtOnDiscoveryDayStart_IsAccepted()
   {
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
     var discoveredDay = (await LoadAsync(id)).DiscoveredAt.Date;
 
@@ -479,7 +531,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   public async Task ApplyAsync_AppliedAtOnDayBeforeLastTransition_FailsOnAppliedAt()
   {
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
     var lastDay = LastStageChange(await LoadAsync(id)).Date;
     Clock.UtcNow = lastDay.AddDays(3);
@@ -495,7 +547,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   public async Task ApplyAsync_AppliedAtEarlierOnLastTransitionDay_UsesLastTransitionTime()
   {
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
     var last = LastStageChange(await LoadAsync(id));
     Clock.UtcNow = last.AddHours(5);
@@ -514,7 +566,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   public async Task ApplyAsync_StaleExpectedStage_ThrowsValidationAndAppliesNothing()
   {
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
 
     await Assert.ThrowsAsync<ValidationFailedException>(
@@ -527,7 +579,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   public async Task ApplyAsync_FromInterviewing_ThrowsValidation()
   {
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(VacancyStage.Interviewing, trackId);
 
     await Assert.ThrowsAsync<ValidationFailedException>(
@@ -540,7 +592,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   public async Task ApplyAsync_UnknownVacancy_ThrowsKeyNotFound()
   {
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
 
     await Assert.ThrowsAsync<KeyNotFoundException>(
       () => Service.ApplyAsync(Guid.NewGuid(), VacancyStage.Preparing, Valid(trackId, cvVersionId)));
@@ -625,7 +677,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
     var moscow = TimeZoneInfo.FindSystemTimeZoneById("Europe/Moscow");
     var service = ServiceFor(SeedData.OwnerId, moscow);
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
     var last = LastStageChange(await LoadAsync(id));
     Clock.UtcNow = last.AddDays(2);
@@ -642,7 +694,7 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
     var moscow = TimeZoneInfo.FindSystemTimeZoneById("Europe/Moscow");
     var service = ServiceFor(SeedData.OwnerId, moscow);
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
     var last = LastStageChange(await LoadAsync(id));
     Clock.UtcNow = last.AddDays(2);
