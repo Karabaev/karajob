@@ -31,4 +31,34 @@
   <data name="ApiToken.RegenerateText" xml:space="preserve"><value>The current token stops working immediately. Apps using it must be updated with the new one.</value></data>
   <data name="ApiToken.RevokeTitle" xml:space="preserve"><value>Revoke token?</value></data>
   <data name="ApiToken.RevokeText" xml:space="preserve"><value>The current token stops working immediately.</value></data>
+  <data name="Profile.TabTelegram" xml:space="preserve"><value>Telegram</value></data>
+  <data name="Telegram.Title" xml:space="preserve"><value>Telegram notifications</value></data>
+  <data name="Telegram.Description" xml:space="preserve"><value>Get new vacancies from scans in Telegram, one message per scan.</value></data>
+  <data name="Telegram.Disabled" xml:space="preserve"><value>Notifications are off: the Telegram bot is not configured. The server owner can set it up using the steps below.</value></data>
+  <data name="Telegram.BotName" xml:space="preserve"><value>Bot: {0}</value></data>
+  <data name="Telegram.Polling" xml:space="preserve"><value>Status: {0}</value></data>
+  <data name="Telegram.StateActive" xml:space="preserve"><value>Active</value></data>
+  <data name="Telegram.StateStarting" xml:space="preserve"><value>Starting</value></data>
+  <data name="Telegram.StateFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Telegram.StateDisabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Telegram.Link" xml:space="preserve"><value>Link Telegram</value></data>
+  <data name="Telegram.Open" xml:space="preserve"><value>Open in Telegram</value></data>
+  <data name="Telegram.PendingHint" xml:space="preserve"><value>Open the bot and press Start. This page updates by itself once the link is confirmed.</value></data>
+  <data name="Telegram.ExpiresAt" xml:space="preserve"><value>Code expires at {0}</value></data>
+  <data name="Telegram.Linked" xml:space="preserve"><value>Linked {0}</value></data>
+  <data name="Telegram.LinkedNow" xml:space="preserve"><value>Telegram linked</value></data>
+  <data name="Telegram.Unlink" xml:space="preserve"><value>Unlink</value></data>
+  <data name="Telegram.Unlinked" xml:space="preserve"><value>Telegram unlinked</value></data>
+  <data name="Telegram.UnlinkTitle" xml:space="preserve"><value>Unlink Telegram?</value></data>
+  <data name="Telegram.UnlinkText" xml:space="preserve"><value>You will stop receiving notifications. You can link again at any time.</value></data>
+  <data name="Telegram.HowTo" xml:space="preserve"><value>How to set up</value></data>
+  <data name="Telegram.ForYou" xml:space="preserve"><value>For you</value></data>
+  <data name="Telegram.User1" xml:space="preserve"><value>Press Link Telegram.</value></data>
+  <data name="Telegram.User2" xml:space="preserve"><value>Open the bot and press Start.</value></data>
+  <data name="Telegram.User3" xml:space="preserve"><value>You receive a confirmation message.</value></data>
+  <data name="Telegram.User4" xml:space="preserve"><value>New vacancies from scans arrive as one message per scan. Unlink any time.</value></data>
+  <data name="Telegram.ForOwner" xml:space="preserve"><value>For the server owner</value></data>
+  <data name="Telegram.Owner1" xml:space="preserve"><value>Open @BotFather in Telegram, send /newbot and follow the prompts, then copy the token.</value></data>
+  <data name="Telegram.Owner2" xml:space="preserve"><value>In the Karajob .env file set TELEGRAM__BOTTOKEN=&lt;token&gt; and KARAJOB__BASEURL=https://your-karajob-host (the address you open Karajob at; it is used for links in messages).</value></data>
+  <data name="Telegram.Owner3" xml:space="preserve"><value>Run docker compose up -d to restart. No public address is needed: the bot polls Telegram.</value></data>
 </root>

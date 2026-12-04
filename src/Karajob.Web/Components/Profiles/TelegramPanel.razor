@@ -1,0 +1,209 @@
+@using Karajob.Application.Notifications
+@implements IDisposable
+@inject TelegramLinkService Telegram
+@inject ProfileCurrentUser CurrentUser
+@inject UserDates Dates
+@inject TimeProvider TimeProvider
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject ILogger<TelegramPanel> Logger
+
+@if (_status is not null)
+{
+  <MudStack Spacing="3">
+    <MudText Typo="Typo.h6" HtmlTag="h2">@L["Telegram.Title"]</MudText>
+    <MudText Typo="Typo.body2">@L["Telegram.Description"]</MudText>
+
+    @if (!_status.Enabled)
+    {
+      <MudAlert Class="telegram-disabled" Severity="Severity.Warning" Dense="true">@L["Telegram.Disabled"]</MudAlert>
+    }
+    else
+    {
+      <MudPaper Outlined="true" Class="pa-3">
+        <MudStack Spacing="1">
+          @if (_status.BotName is not null)
+          {
+            <MudText Class="telegram-bot-name" Typo="Typo.body1">@L["Telegram.BotName", _status.BotName]</MudText>
+          }
+          @if (_status.BotUsername is not null)
+          {
+            <MudText Class="telegram-bot-username" Typo="Typo.body2">@@@_status.BotUsername</MudText>
+          }
+          <MudText Class="telegram-bot-state" Typo="Typo.body2">@L["Telegram.Polling", StateText(_status.BotState)]</MudText>
+          @if (_status.BotState == TelegramBotState.Failed && _status.BotError is not null)
+          {
+            <MudAlert Class="telegram-bot-error" Severity="Severity.Error" Dense="true">@_status.BotError</MudAlert>
+          }
+        </MudStack>
+      </MudPaper>
+
+      @if (_status.Linked)
+      {
+        <MudText Class="telegram-linked" Typo="Typo.body2">@L["Telegram.Linked", Dates.FormatDateTime(_status.LinkedAt!.Value)]</MudText>
+        <div>
+          <MudButton Class="telegram-unlink" Variant="Variant.Outlined" Color="Color.Error" Disabled="_busy" OnClick="UnlinkAsync">@L["Telegram.Unlink"]</MudButton>
+        </div>
+      }
+      else
+      {
+        @if (_link is not null)
+        {
+          <MudStack Spacing="1">
+            <MudText Typo="Typo.body2">@L["Telegram.PendingHint"]</MudText>
+            <div>
+              <MudButton Class="telegram-open" Variant="Variant.Filled" Color="Color.Primary"
+                         Href="@OpenUrl" Target="_blank" rel="noopener">@L["Telegram.Open"]</MudButton>
+            </div>
+            <MudText Class="telegram-code" Typo="Typo.body1" Style="font-family: monospace; user-select: all;">@_link.Code</MudText>
+            <MudText Class="telegram-expires" Typo="Typo.caption">@L["Telegram.ExpiresAt", Dates.FormatDateTime(_link.ExpiresAt)]</MudText>
+          </MudStack>
+        }
+        <div>
+          <MudButton Class="telegram-link" Variant="@(_link is null ? Variant.Filled : Variant.Outlined)" Color="Color.Primary"
+                     Disabled="_busy" OnClick="LinkAsync">@L["Telegram.Link"]</MudButton>
+        </div>
+      }
+    }
+
+    <MudExpansionPanels Class="telegram-howto">
+      <MudExpansionPanel Text="@L["Telegram.HowTo"]">
+        <MudStack Spacing="2">
+          <MudText Typo="Typo.subtitle2">@L["Telegram.ForYou"]</MudText>
+          <ol class="telegram-steps-user">
+            <li>@L["Telegram.User1"]</li>
+            <li>@L["Telegram.User2"]</li>
+            <li>@L["Telegram.User3"]</li>
+            <li>@L["Telegram.User4"]</li>
+          </ol>
+          <MudText Typo="Typo.subtitle2">@L["Telegram.ForOwner"]</MudText>
+          <ol class="telegram-steps-owner">
+            <li>@L["Telegram.Owner1"]</li>
+            <li>@L["Telegram.Owner2"]</li>
+            <li>@L["Telegram.Owner3"]</li>
+          </ol>
+        </MudStack>
+      </MudExpansionPanel>
+    </MudExpansionPanels>
+  </MudStack>
+}
+
+@code {
+  private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(3);
+
+  private TelegramStatus? _status;
+  private TelegramLinkStart? _link;
+  private bool _busy;
+  private CancellationTokenSource? _refreshCts;
+
+  private string OpenUrl => $"https://t.me/{_status!.BotUsername}?start={_link!.Code}";
+
+  protected override async Task OnInitializedAsync()
+  {
+    _status = await Telegram.GetStatusAsync(CurrentUser.UserId);
+  }
+
+  private async Task LinkAsync()
+  {
+    if (_busy) return;
+
+    _busy = true;
+    try
+    {
+      _link = await Telegram.StartLinkAsync(CurrentUser.UserId);
+      _status = await Telegram.GetStatusAsync(CurrentUser.UserId);
+      StartRefreshing();
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private async Task UnlinkAsync()
+  {
+    var confirmed = await DialogService.ShowMessageBoxAsync(
+      L["Telegram.UnlinkTitle"],
+      L["Telegram.UnlinkText"].Value,
+      yesText: L["Telegram.Unlink"],
+      cancelText: L["Profile.Cancel"]);
+    if (confirmed != true) return;
+
+    await Telegram.UnlinkAsync(CurrentUser.UserId);
+    _link = null;
+    _status = await Telegram.GetStatusAsync(CurrentUser.UserId);
+    Snackbar.Add(L["Telegram.Unlinked"], Severity.Success);
+  }
+
+  // The link is completed in the Telegram app, outside this page, so the page polls its own status until it flips to linked or the code expires.
+  private void StartRefreshing()
+  {
+    StopRefreshing();
+    _refreshCts = new CancellationTokenSource();
+    _ = RefreshLoopAsync(_refreshCts.Token);
+  }
+
+  private async Task RefreshLoopAsync(CancellationToken cancellationToken)
+  {
+    using var timer = new PeriodicTimer(RefreshInterval, TimeProvider);
+    try
+    {
+      while (await timer.WaitForNextTickAsync(cancellationToken))
+      {
+        var status = await Telegram.GetStatusAsync(CurrentUser.UserId, cancellationToken);
+        var expired = _link is not null && _link.ExpiresAt <= TimeProvider.GetUtcNow().UtcDateTime;
+        await InvokeAsync(() =>
+        {
+          _status = status;
+          if (status.Linked || expired)
+          {
+            _link = null;
+          }
+
+          StateHasChanged();
+        });
+
+        if (status.Linked || expired)
+        {
+          if (status.Linked)
+          {
+            await InvokeAsync(() => Snackbar.Add(L["Telegram.LinkedNow"], Severity.Success));
+          }
+
+          return;
+        }
+      }
+    }
+    catch (OperationCanceledException)
+    {
+    }
+    catch (Exception exception)
+    {
+      // Fire-and-forget loop: an unobserved exception would end the refresh silently.
+      Logger.LogError(exception, "Telegram status refresh stopped");
+    }
+  }
+
+  private void StopRefreshing()
+  {
+    _refreshCts?.Cancel();
+    _refreshCts?.Dispose();
+    _refreshCts = null;
+  }
+
+  private string StateText(TelegramBotState state)
+  {
+    return state switch
+    {
+      TelegramBotState.Active => L["Telegram.StateActive"],
+      TelegramBotState.Starting => L["Telegram.StateStarting"],
+      TelegramBotState.Failed => L["Telegram.StateFailed"],
+      _ => L["Telegram.StateDisabled"],
+    };
+  }
+
+  public void Dispose()
+  {
+    StopRefreshing();
+  }
+}

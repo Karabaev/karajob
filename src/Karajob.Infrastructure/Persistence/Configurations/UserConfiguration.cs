@@ -15,6 +15,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
     builder.Property(u => u.ApiTokenHash).HasMaxLength(64);
     builder.HasIndex(u => u.ApiTokenHash).IsUnique();
 
+    builder.Property(u => u.TelegramLinkCodeHash).HasMaxLength(64);
+    builder.HasIndex(u => u.TelegramLinkCodeHash).IsUnique();
+
     builder.HasData(new
     {
       Id = SeedData.OwnerId,

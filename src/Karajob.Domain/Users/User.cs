@@ -12,6 +12,12 @@ public class User
   public DateTime CreatedAt { get; private set; }
   public string? ApiTokenHash { get; private set; }
   public DateTime? ApiTokenCreatedAt { get; private set; }
+  public long? TelegramChatId { get; private set; }
+  public DateTime? TelegramLinkedAt { get; private set; }
+  public string? TelegramLinkCodeHash { get; private set; }
+  public DateTime? TelegramLinkCodeExpiresAt { get; private set; }
+
+  public static readonly TimeSpan TelegramLinkCodeLifetime = TimeSpan.FromMinutes(15);
 
   public User(string name, string color, DateTime createdAt)
   {
@@ -28,6 +34,37 @@ public class User
     var created = UtcGuard.Ensure(createdAt);
     ApiTokenHash = hash;
     ApiTokenCreatedAt = created;
+  }
+
+  // Replaces any previous pending code; it expires TelegramLinkCodeLifetime after now.
+  public void StartTelegramLink(string codeHash, DateTime now)
+  {
+    var hash = Require.NotBlank(codeHash);
+    var started = UtcGuard.Ensure(now);
+    TelegramLinkCodeHash = hash;
+    TelegramLinkCodeExpiresAt = started + TelegramLinkCodeLifetime;
+  }
+
+  // False when there is no pending code, it does not match or it has expired. A success clears the code, so it works once.
+  public bool CompleteTelegramLink(string codeHash, long chatId, DateTime now)
+  {
+    var completed = UtcGuard.Ensure(now);
+    if (TelegramLinkCodeHash is null || TelegramLinkCodeExpiresAt is null) return false;
+    if (TelegramLinkCodeHash != codeHash || completed >= TelegramLinkCodeExpiresAt) return false;
+
+    TelegramChatId = chatId;
+    TelegramLinkedAt = completed;
+    TelegramLinkCodeHash = null;
+    TelegramLinkCodeExpiresAt = null;
+    return true;
+  }
+
+  public void UnlinkTelegram()
+  {
+    TelegramChatId = null;
+    TelegramLinkedAt = null;
+    TelegramLinkCodeHash = null;
+    TelegramLinkCodeExpiresAt = null;
   }
 
   public void RevokeApiToken()

@@ -1,3 +1,4 @@
+using Karajob.Application.Notifications;
 using Karajob.Application.Scanning;
 using Karajob.Domain.Companies;
 using Karajob.Domain.Scanning;
@@ -5,6 +6,7 @@ using Karajob.Domain.Tracks;
 using Karajob.Domain.Users;
 using Karajob.Domain.Vacancies;
 using Karajob.Infrastructure.Persistence;
+using Karajob.Tests.Application.Notifications;
 using Karajob.Tests.Application.Tracks;
 using Karajob.Tests.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +22,8 @@ public abstract class ScanFixture : IAsyncLifetime
   internal FakeAtsClient Greenhouse { get; } = new(AtsProvider.Greenhouse);
   internal FakeAtsClient Lever { get; } = new(AtsProvider.Lever);
   internal FakeDescriptionReader Reader { get; } = new(AtsProvider.Greenhouse);
+  internal FakeNotifier Notifier { get; } = new();
+  protected NotificationOptions NotificationOptions { get; } = new() { BaseUrl = "https://karajob.example.com" };
   protected SqliteTestDatabase Database { get; private set; } = null!;
   protected Guid OwnerId { get; } = SeedData.OwnerId;
   protected Guid SecondUserId { get; private set; }
@@ -42,7 +46,7 @@ public abstract class ScanFixture : IAsyncLifetime
 
   internal ProfileScanService ProfileScanFor(Guid userId)
   {
-    return TestProfileScanRunner.CreateProfileScanService(Database, userId, [Reader], Clock);
+    return TestProfileScanRunner.CreateProfileScanService(Database, userId, [Reader], Clock, Notifier, NotificationOptions);
   }
 
   protected Task RunAsync(ScanTrigger trigger = ScanTrigger.Scheduled)
@@ -102,6 +106,15 @@ public abstract class ScanFixture : IAsyncLifetime
     await context.SaveChangesAsync();
   }
 
+  protected async Task LinkTelegramAsync(Guid userId, long chatId)
+  {
+    await using var context = Database.CreateContext(userId);
+    var user = await context.Users.SingleAsync(u => u.Id == userId);
+    user.StartTelegramLink("test-hash", Now);
+    user.CompleteTelegramLink("test-hash", chatId, Now);
+    await context.SaveChangesAsync();
+  }
+
   protected async Task<List<Vacancy>> LoadVacanciesAsync(Guid userId)
   {
     await using var context = Database.CreateContext(userId);
@@ -122,7 +135,7 @@ public abstract class ScanFixture : IAsyncLifetime
     Service = new ScanService(
       new TestDbContextFactory(Database, OwnerId),
       new AtsClients([Greenhouse, Lever]),
-      new TestProfileScanRunner(Database, [Reader], Clock),
+      new TestProfileScanRunner(Database, [Reader], Clock, Notifier, NotificationOptions),
       Clock,
       NullLogger<ScanService>.Instance);
   }
