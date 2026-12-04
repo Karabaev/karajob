@@ -110,6 +110,46 @@ public class ApplyDialogTests : VacancyWebFixture
     Assert.Equal(versionId, applied.Application.CvVersionId);
   }
 
+  [Fact]
+  public async Task Render_TrackWithoutPrimaryCv_ShowsWarningAndDisablesSubmit()
+  {
+    var trackId = await CreateTrackAsync();
+    await CreateCvAsync("Other", "other.pdf");
+    var vacancyId = await CreateOnBoardAsync(VacancyStage.Preparing, trackId, "https://example.com/jobs/1");
+    var (provider, _) = await ShowAsync(vacancyId, VacancyStage.Preparing);
+
+    provider.WaitForElement(".apply-submit");
+
+    Assert.NotEmpty(provider.FindAll(".mud-alert"));
+    Assert.True(provider.Find(".apply-submit").HasAttribute("disabled"));
+  }
+
+  [Fact]
+  public async Task ChangeTrack_SelectsNewestVersionOfNewTracksPrimaryCv()
+  {
+    var alpha = await CreateTrackAsync("Alpha");
+    var beta = await CreateTrackAsync("Beta");
+    var (alphaDocument, _) = await CreateCvAsync("Alpha CV", "alpha.pdf");
+    var (betaDocument, _) = await CreateCvAsync("Beta CV", "beta-1.pdf");
+    var betaNewest = await AddVersionAsync(betaDocument, "beta-2.pdf");
+    await SetPrimaryCvAsync(alpha, alphaDocument);
+    await SetPrimaryCvAsync(beta, betaDocument);
+    var vacancy = await Vacancies.CreateAsync(Input("https://example.com/jobs/1", trackIds: [alpha, beta]));
+    await Vacancies.MoveToBoardAsync(vacancy.Id, [alpha, beta]);
+    await Vacancies.MoveAsync(vacancy.Id, VacancyStage.Targeted, VacancyStage.Preparing);
+    var (provider, reference) = await ShowAsync(vacancy.Id, VacancyStage.Preparing);
+    provider.WaitForElement(".apply-submit");
+    var trackSelect = provider.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class!.Contains("apply-track"));
+
+    await provider.InvokeAsync(() => trackSelect.Instance.ValueChanged.InvokeAsync(beta));
+    provider.Find(".apply-submit").Click();
+
+    await reference.Result!.WaitAsync(TimeSpan.FromSeconds(5));
+    var applied = await FindWithApplicationAsync(vacancy.Id);
+    Assert.Equal(beta, applied.Application!.TrackId);
+    Assert.Equal(betaNewest, applied.Application.CvVersionId);
+  }
+
   private async Task<Guid> AddVersionAsync(Guid documentId, string fileName)
   {
     await Task.Delay(20);

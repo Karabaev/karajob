@@ -89,20 +89,24 @@ public partial class VacancyService
       .OrderBy(h => h.Name)
       .Select(h => new { h.Id, h.Name, h.PrimaryCvDocumentId })
       .ToListAsync(cancellationToken);
-    var documents = await db.CvDocuments.AsNoTracking().Include(d => d.Versions).ToListAsync(cancellationToken);
-    var tagItems = await CvTagItems.LoadAsync(db, cancellationToken);
+    var primaryIds = tracks.Where(h => h.PrimaryCvDocumentId is not null).Select(h => h.PrimaryCvDocumentId!.Value).ToList();
+    var documents = await db.CvDocuments.AsNoTracking()
+      .Include(d => d.Versions)
+      .Where(d => primaryIds.Contains(d.Id))
+      .ToDictionaryAsync(d => d.Id, cancellationToken);
+    var tagItems = documents.Count == 0 ? [] : await CvTagItems.LoadAsync(db, cancellationToken);
 
     var options = tracks
       .Select(h =>
       {
-        var document = documents.FirstOrDefault(d => d.Id == h.PrimaryCvDocumentId);
-        if (document is null)
+        if (h.PrimaryCvDocumentId is not { } documentId || !documents.TryGetValue(documentId, out var document))
         {
           return new ApplyTrackOption(h.Id, h.Name, null, [], []);
         }
 
         var versions = document.Versions
           .OrderByDescending(v => v.CreatedAt)
+          .ThenByDescending(v => v.Id)
           .Select(v => new CvVersionOption(v.Id, v.CreatedAt))
           .ToList();
         return new ApplyTrackOption(h.Id, h.Name, document.Name, CvTagItems.From(document.Tags, tagItems), versions);
