@@ -1,5 +1,6 @@
 using Karajob.Application.Persistence;
 using Karajob.Domain.Scanning;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Karajob.Application.Scanning;
@@ -12,8 +13,43 @@ public class ScanService(
   TimeProvider timeProvider,
   ILogger<ScanService> logger)
 {
-  public Task RunAsync(ScanTrigger trigger, CancellationToken cancellationToken = default)
+  public async Task RunAsync(ScanTrigger trigger, CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    var startedAt = timeProvider.GetUtcNow().UtcDateTime;
+    List<(Guid Id, string Name, Domain.Companies.AtsBoard Board)> companies;
+    List<Guid> userIds;
+    await using (var db = await dbContextFactory.CreateDbContextAsync(cancellationToken))
+    {
+      companies = (await db.Companies.AsNoTracking().Where(c => c.AtsProvider != null).ToListAsync(cancellationToken))
+        .Select(c => (c.Id, c.Name, Board: c.AtsBoard!))
+        .ToList();
+      userIds = await db.Users.AsNoTracking().Select(u => u.Id).ToListAsync(cancellationToken);
+    }
+
+    var boards = new List<BoardScan>();
+    foreach (var (id, name, board) in companies)
+    {
+      var result = await atsClients.For(board.Provider).FetchPostingsAsync(board, cancellationToken);
+      if (!result.IsSuccess)
+      {
+        logger.LogWarning("Scan of {Company} ({Provider}) failed: {Error} {Detail}", name, board.Provider, result.Error, result.ErrorDetail);
+      }
+
+      boards.Add(new BoardScan(id, name, board, result));
+    }
+
+    var batch = new ScanBatch(startedAt, boards);
+    foreach (var userId in userIds)
+    {
+      try
+      {
+        await profileScanRunner.ScanAsync(userId, batch, trigger, cancellationToken);
+      }
+      catch (Exception exception) when (exception is not OperationCanceledException)
+      {
+        // One profile's failure must not stop the others from getting their cards.
+        logger.LogError(exception, "Scan of profile {UserId} failed", userId);
+      }
+    }
   }
 }
