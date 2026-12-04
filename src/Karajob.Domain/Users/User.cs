@@ -39,18 +39,32 @@ public class User
   // Replaces any previous pending code; it expires TelegramLinkCodeLifetime after now.
   public void StartTelegramLink(string codeHash, DateTime now)
   {
-    throw new NotImplementedException();
+    var hash = Require.NotBlank(codeHash);
+    var started = UtcGuard.Ensure(now);
+    TelegramLinkCodeHash = hash;
+    TelegramLinkCodeExpiresAt = started + TelegramLinkCodeLifetime;
   }
 
   // False when there is no pending code, it does not match or it has expired. A success clears the code, so it works once.
   public bool CompleteTelegramLink(string codeHash, long chatId, DateTime now)
   {
-    throw new NotImplementedException();
+    var completed = UtcGuard.Ensure(now);
+    if (TelegramLinkCodeHash is null || TelegramLinkCodeExpiresAt is null) return false;
+    if (TelegramLinkCodeHash != codeHash || completed >= TelegramLinkCodeExpiresAt) return false;
+
+    TelegramChatId = chatId;
+    TelegramLinkedAt = completed;
+    TelegramLinkCodeHash = null;
+    TelegramLinkCodeExpiresAt = null;
+    return true;
   }
 
   public void UnlinkTelegram()
   {
-    throw new NotImplementedException();
+    TelegramChatId = null;
+    TelegramLinkedAt = null;
+    TelegramLinkCodeHash = null;
+    TelegramLinkCodeExpiresAt = null;
   }
 
   public void RevokeApiToken()

@@ -45,6 +45,7 @@ public class ProfileScanService(
     var now = timeProvider.GetUtcNow().UtcDateTime;
     var postingsFound = batch.Boards.Where(b => b.Result.IsSuccess).Sum(b => b.Result.Postings.Count);
     var cardsAdded = 0;
+    var digestCards = new List<DigestCard>();
     foreach (var scan in batch.Boards.Where(b => b.Result.IsSuccess))
     {
       foreach (var posting in scan.Result.Postings)
@@ -74,6 +75,7 @@ public class ProfileScanService(
         knownUrls.Add(url);
         knownPostings.Add((scan.Board.Provider, posting.ExternalId));
         cardsAdded++;
+        digestCards.Add(new DigestCard(vacancy.Id, scan.CompanyName, vacancy.Title!, url));
       }
     }
 
@@ -86,6 +88,31 @@ public class ProfileScanService(
     db.ScanRuns.Add(run);
     await db.SaveChangesAsync(cancellationToken);
     await PruneLogAsync(db, cancellationToken);
+    await NotifyAsync(db, digestCards, cancellationToken);
+  }
+
+  // The cards are already saved, so a failing notifier must never fail the scan.
+  private async Task NotifyAsync(IKarajobDbContext db, IReadOnlyList<DigestCard> cards, CancellationToken cancellationToken)
+  {
+    if (cards.Count == 0 || !notifier.IsEnabled) return;
+
+    try
+    {
+      var chatId = await db.Users.AsNoTracking()
+        .Where(u => u.Id == currentUser.UserId)
+        .Select(u => u.TelegramChatId)
+        .SingleAsync(cancellationToken);
+      if (chatId is null) return;
+
+      foreach (var message in ScanDigest.Build(cards, notificationOptions.BaseUrl, notificationLocalizer))
+      {
+        await notifier.SendAsync(chatId.Value, message, cancellationToken);
+      }
+    }
+    catch (Exception exception) when (exception is not OperationCanceledException)
+    {
+      logger.LogError(exception, "Failed to send the scan digest for profile {UserId}", currentUser.UserId);
+    }
   }
 
   private async Task<string?> ReadDescriptionAsync(AtsBoard board, AtsPosting posting, CancellationToken cancellationToken)
