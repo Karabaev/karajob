@@ -51,4 +51,22 @@
   <data name="Page.AtsRegion" xml:space="preserve"><value>Регион</value></data>
   <data name="AtsRegion.Global" xml:space="preserve"><value>Глобальный</value></data>
   <data name="AtsRegion.Eu" xml:space="preserve"><value>EU</value></data>
+  <data name="Import.Button" xml:space="preserve"><value>Импорт</value></data>
+  <data name="Import.Title" xml:space="preserve"><value>Импорт компаний</value></data>
+  <data name="Import.Hint" xml:space="preserve"><value>JSON: массив объектов с полями name, website и careersUrl. CSV: строка заголовка с колонками name,website,careersUrl. До 1 МБ.</value></data>
+  <data name="Import.ChooseFile" xml:space="preserve"><value>Выбрать файл</value></data>
+  <data name="Import.Run" xml:space="preserve"><value>Импортировать</value></data>
+  <data name="Import.Close" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="Import.File" xml:space="preserve"><value>Файл: {0}</value></data>
+  <data name="Import.Summary" xml:space="preserve"><value>Создано: {0}, обновлено: {1}, без изменений: {2}, с ошибкой: {3}</value></data>
+  <data name="Import.Row" xml:space="preserve"><value>Строка</value></data>
+  <data name="Import.Name" xml:space="preserve"><value>Название</value></data>
+  <data name="Import.Outcome" xml:space="preserve"><value>Результат</value></data>
+  <data name="Import.Message" xml:space="preserve"><value>Сообщение</value></data>
+  <data name="Import.Outcome.Created" xml:space="preserve"><value>Создана</value></data>
+  <data name="Import.Outcome.Updated" xml:space="preserve"><value>Обновлена</value></data>
+  <data name="Import.Outcome.Unchanged" xml:space="preserve"><value>Без изменений</value></data>
+  <data name="Import.Outcome.Failed" xml:space="preserve"><value>Ошибка</value></data>
+  <data name="Import.ReadFailed" xml:space="preserve"><value>Не удалось прочитать файл: {0}</value></data>
+  <data name="Page.NeedsReview" xml:space="preserve"><value>Требует проверки</value></data>
 </root>

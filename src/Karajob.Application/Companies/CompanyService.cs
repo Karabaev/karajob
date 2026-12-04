@@ -43,7 +43,8 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
         SortedDomains(c),
         blacklisted.Contains(c.Id),
         c.Locations.Select(l => locationNames[l.LocationId]).Order(StringComparer.OrdinalIgnoreCase).ToList(),
-        c.AtsProvider))
+        c.AtsProvider,
+        c.NeedsReview))
       .ToList();
   }
 
@@ -64,7 +65,12 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     return company is null ? null : await BuildDetailsAsync(db, company, cancellationToken);
   }
 
-  public async Task<CompanyDetails> CreateAsync(CompanyInput input, CancellationToken cancellationToken = default)
+  public Task<CompanyDetails> CreateAsync(CompanyInput input, CancellationToken cancellationToken = default)
+  {
+    return CreateAsync(input, false, cancellationToken);
+  }
+
+  public async Task<CompanyDetails> CreateAsync(CompanyInput input, bool needsReview, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
     var normalized = await ValidateAsync(db, input, Guid.Empty, cancellationToken);
@@ -74,12 +80,79 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       Website = normalized.Website,
       CareersUrl = normalized.CareersUrl,
       Description = normalized.Description,
+      NeedsReview = needsReview,
     };
     SyncValues(company, normalized);
 
     db.Companies.Add(company);
     await db.SaveChangesAsync(cancellationToken);
     return await BuildDetailsAsync(db, company, cancellationToken);
+  }
+
+  public async Task<Guid?> FindMatchAsync(string? domain, string slug, string alias, CancellationToken cancellationToken = default)
+  {
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    if (domain is not null)
+    {
+      var byDomain = await db.CompanyDomains.AsNoTracking()
+        .Where(d => d.Value == domain)
+        .Select(d => (Guid?)d.CompanyId)
+        .FirstOrDefaultAsync(cancellationToken);
+      if (byDomain is not null) return byDomain;
+    }
+
+    var candidates = new List<Guid>();
+    var bySlug = await db.Companies.AsNoTracking().Where(c => c.Slug == slug).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(cancellationToken);
+    if (bySlug is { } slugId)
+    {
+      candidates.Add(slugId);
+    }
+
+    candidates.AddRange(await db.CompanyAliases.AsNoTracking().Where(a => a.Value == alias).Select(a => a.CompanyId).ToListAsync(cancellationToken));
+
+    foreach (var id in candidates)
+    {
+      // A name shared with a company on a different site is a collision, not a match.
+      var domains = await db.CompanyDomains.AsNoTracking().Where(d => d.CompanyId == id).Select(d => d.Value).ToListAsync(cancellationToken);
+      if (domain is null || domains.Count == 0 || domains.Contains(domain)) return id;
+    }
+
+    return null;
+  }
+
+  public async Task<bool> FillCareersAsync(Guid companyId, string careersUrl, CancellationToken cancellationToken = default)
+  {
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var company = await FindCompanyAsync(db, companyId, cancellationToken);
+
+    var changed = false;
+    if (company.CareersUrl is null)
+    {
+      company.CareersUrl = careersUrl;
+      changed = true;
+    }
+
+    if (company.AtsBoard is null && (AtsBoard.Detect(careersUrl) ?? AtsBoard.Detect(company.CareersUrl)) is { } board)
+    {
+      var owner = await db.Companies
+        .Where(c => c.Id != companyId && c.AtsProvider == board.Provider && c.AtsBoardSlug == board.Slug)
+        .Select(c => c.Name)
+        .FirstOrDefaultAsync(cancellationToken);
+      if (owner is not null)
+      {
+        throw WholeEntityError(localizer["Error.AtsBoardTaken", board.Provider, board.Slug, owner]);
+      }
+
+      company.SetAtsBoard(board);
+      changed = true;
+    }
+
+    if (changed)
+    {
+      await db.SaveChangesAsync(cancellationToken);
+    }
+
+    return changed;
   }
 
   public async Task<CompanyDetails> UpdateAsync(Guid companyId, CompanyInput input, CancellationToken cancellationToken = default)
@@ -93,6 +166,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     company.Website = normalized.Website;
     company.CareersUrl = normalized.CareersUrl;
     company.Description = normalized.Description;
+    company.NeedsReview = false;
     SyncValues(company, normalized);
 
     await db.SaveChangesAsync(cancellationToken);
@@ -214,7 +288,8 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       company.CareersUrl,
       company.AtsProvider,
       company.AtsBoardSlug,
-      company.AtsRegion);
+      company.AtsRegion,
+      company.NeedsReview);
   }
 
   private async Task<NormalizedCompany> ValidateAsync(

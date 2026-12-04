@@ -1,0 +1,143 @@
+@inject CompanyImportParser Parser
+@inject CompanyImportService ImportService
+
+<MudDialog>
+  <DialogContent>
+    <MudStack Spacing="2">
+      <MudText Class="import-hint" Typo="Typo.body2">@L["Import.Hint"]</MudText>
+      <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+        <MudFileUpload T="IBrowserFile" Accept=".json,.csv" Files="_file" FilesChanged="OnFileChanged" Disabled="_importing">
+          <ActivatorContent>
+            <MudButton Class="import-choose" Variant="Variant.Outlined" Disabled="_importing"
+                       StartIcon="@Icons.Material.Filled.AttachFile">@L["Import.ChooseFile"]</MudButton>
+          </ActivatorContent>
+        </MudFileUpload>
+        @if (_file is not null)
+        {
+          <MudText Class="import-file" Typo="Typo.body2">@L["Import.File", _file.Name]</MudText>
+        }
+      </MudStack>
+      @if (_error is not null)
+      {
+        <MudAlert Class="import-error" Severity="Severity.Error">@_error</MudAlert>
+      }
+      @if (_result is not null)
+      {
+        <MudAlert Class="import-summary" Severity="@(_result.Failed == 0 ? Severity.Success : Severity.Warning)">
+          @L["Import.Summary", _result.Created, _result.Updated, _result.Unchanged, _result.Failed]
+        </MudAlert>
+        <MudTable Class="import-rows" Items="_result.Rows" Dense="true" Hover="true" Breakpoint="Breakpoint.Sm"
+                  RowClassFunc="RowClass" RowStyleFunc="RowStyle">
+          <HeaderContent>
+            <MudTh>@L["Import.Row"]</MudTh>
+            <MudTh>@L["Import.Name"]</MudTh>
+            <MudTh>@L["Import.Outcome"]</MudTh>
+            <MudTh>@L["Import.Message"]</MudTh>
+          </HeaderContent>
+          <RowTemplate>
+            <MudTd DataLabel="@L["Import.Row"]">@context.RowNumber</MudTd>
+            <MudTd DataLabel="@L["Import.Name"]">@context.Name</MudTd>
+            <MudTd DataLabel="@L["Import.Outcome"]">
+              <MudChip T="string" Size="Size.Small" Color="@OutcomeColor(context.Outcome)">@L[$"Import.Outcome.{context.Outcome}"]</MudChip>
+            </MudTd>
+            <MudTd DataLabel="@L["Import.Message"]">@context.Message</MudTd>
+          </RowTemplate>
+        </MudTable>
+      }
+    </MudStack>
+  </DialogContent>
+  <DialogActions>
+    <MudButton Class="import-close" OnClick="Close">@L["Import.Close"]</MudButton>
+    <MudButton Class="import-run" Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_file is null || _importing)"
+               OnClick="ImportAsync">@L["Import.Run"]</MudButton>
+  </DialogActions>
+</MudDialog>
+
+@code {
+  private const long MaxFileSizeBytes = 1024 * 1024;
+
+  private IBrowserFile? _file;
+  private CompanyImportResult? _result;
+  private string? _error;
+  private bool _importing;
+
+  [CascadingParameter]
+  private IMudDialogInstance MudDialog { get; set; } = null!;
+
+  [Parameter]
+  public EventCallback Imported { get; set; }
+
+  private void OnFileChanged(IBrowserFile? file)
+  {
+    _file = file;
+    _result = null;
+    _error = null;
+  }
+
+  private async Task ImportAsync()
+  {
+    _error = null;
+    _result = null;
+    _importing = true;
+    try
+    {
+      var format = _file!.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)
+        ? CompanyImportFormat.Csv
+        : CompanyImportFormat.Json;
+
+      string content;
+      try
+      {
+        await using var stream = _file.OpenReadStream(MaxFileSizeBytes);
+        using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+        content = await reader.ReadToEndAsync();
+      }
+      catch (IOException exception)
+      {
+        _error = L["Import.ReadFailed", exception.Message];
+        return;
+      }
+
+      var rows = Parser.Parse(content, format);
+      _result = await ImportService.ImportAsync(rows);
+      await Imported.InvokeAsync();
+    }
+    catch (ValidationFailedException exception)
+    {
+      _error = string.Join(" ", exception.Errors.Values);
+    }
+    finally
+    {
+      _importing = false;
+    }
+  }
+
+  private static string RowClass(CompanyImportRowResult row, int index)
+  {
+    return row.Outcome == CompanyImportOutcome.Failed ? "import-row-failed" : "";
+  }
+
+  private static string RowStyle(CompanyImportRowResult row, int index)
+  {
+    return row.Outcome == CompanyImportOutcome.Failed
+      ? "background-color: color-mix(in srgb, var(--mud-palette-error) 15%, transparent)"
+      : "";
+  }
+
+  private static Color OutcomeColor(CompanyImportOutcome outcome)
+  {
+    return outcome switch
+    {
+      CompanyImportOutcome.Created => Color.Success,
+      CompanyImportOutcome.Updated => Color.Info,
+      CompanyImportOutcome.Unchanged => Color.Default,
+      CompanyImportOutcome.Failed => Color.Error,
+      _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, null)
+    };
+  }
+
+  private void Close()
+  {
+    MudDialog.Close();
+  }
+}

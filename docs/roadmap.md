@@ -180,7 +180,7 @@ Order: A → the rest. B, C, D, E are independent after #142; the skills in F co
 
 ### B. Companies
 
-- [ ] #144 Companies via AI: tools `upsert_company` (match by slug, domains, aliases; the domain is taken from the company website, not the job board) and `add_company_project`. A company created or changed by AI gets a "needs review" mark, shown in the companies list and on the card and cleared when the company is saved in the UI.
+- [ ] #144 Companies via AI: tools `upsert_company` (match by slug, domains, aliases; the domain is taken from the company website, not the job board) and `add_company_project`. A company created or changed by AI gets the "needs review" mark (`Company.NeedsReview`, already added in #164; shown in the list and on the card, cleared on a UI save).
 
 ### C. Vacancies
 
@@ -221,7 +221,7 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 - [x] #162 Scheduled scan into Inbox: one fetch per board, per-profile title filters of active tracks, `VacancySource.AiScan` + a match for each matched track, deduplication by `ExternalId` and URL including Dismissed, a "Scan now" button and a scan log.
 - [x] #171 Job board form is URL-first like adding a vacancy: the name is fetched from the page title and stays editable.
 - [x] #163 Telegram notifications: one bot (token in `.env`), a profile links its chat with a `/start` code from Profile Settings, a digest of new cards after each scan; outbound requests only.
-- [ ] #164 Import companies with careers pages from YAML/CSV, ATS board detected on import; `karajob-company-research` fills the careers URL.
+- [x] #164 Import companies with careers pages from JSON/CSV on the companies page: matched by domain, slug or alias, only empty careers URL / ATS board filled, new companies get the "needs review" mark (built here as `Company.NeedsReview`, cleared on a UI save). `karajob-company-research` filling the careers URL goes with #154.
 
 ### Not in Phase 1
 

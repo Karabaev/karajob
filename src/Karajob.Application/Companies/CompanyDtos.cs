@@ -23,7 +23,8 @@ public record CompanyListItem(
   IReadOnlyList<string> Domains,
   bool IsBlacklisted,
   IReadOnlyList<string> LocationNames,
-  AtsProvider? AtsProvider = null);
+  AtsProvider? AtsProvider = null,
+  bool NeedsReview = false);
 
 public record CompanyDetails(
   Guid Id,
@@ -41,7 +42,8 @@ public record CompanyDetails(
   string? CareersUrl,
   AtsProvider? AtsProvider,
   string? AtsBoardSlug,
-  AtsRegion AtsRegion);
+  AtsRegion AtsRegion,
+  bool NeedsReview = false);
 
 public record ProjectInput(string Name, string? Genre, Guid? EngineId, ProjectStatus Status, string? Url);
 

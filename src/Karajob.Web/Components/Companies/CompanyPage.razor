@@ -21,6 +21,10 @@ else if (_loaded)
       <CompanyIcon Name="@_details.Name" IconUrl="@_details.IconUrl" Size="Size.Large" />
     }
     <MudText Typo="Typo.h4" HtmlTag="h1">@Title</MudText>
+    @if (_details is { NeedsReview: true })
+    {
+      <MudChip T="string" Class="company-needs-review" Size="Size.Small" Color="Color.Warning">@L["Page.NeedsReview"]</MudChip>
+    }
   </MudStack>
 
   <MudGrid>
