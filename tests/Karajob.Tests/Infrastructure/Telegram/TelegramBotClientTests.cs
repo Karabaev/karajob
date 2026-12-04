@@ -45,6 +45,29 @@ public class TelegramBotClientTests
   }
 
   [Fact]
+  public async Task GetUpdatesAsync_OneMalformedUpdate_StillReturnsEveryUpdateId()
+  {
+    var handler = StubTelegramHandler.Ok("""
+      [
+        {"update_id":10,"message":{"chat":{"id":7},"text":"/start abc"}},
+        {"update_id":11,"message":{"chat":{"title":"no id"},"text":"broken"}},
+        {"update_id":12,"message":{"chat":{"id":"not a number"},"text":"broken too"}},
+        {"update_id":13,"message":{"chat":{"id":9},"text":"hello"}}
+      ]
+      """);
+
+    var updates = await CreateClient(handler).GetUpdatesAsync(null, 25);
+
+    Assert.Equal([10L, 11L, 12L, 13L], updates.Select(u => u.UpdateId));
+    Assert.Equal(7, updates[0].ChatId);
+    Assert.Null(updates[1].ChatId);
+    Assert.Null(updates[1].Text);
+    Assert.Null(updates[2].ChatId);
+    Assert.Equal(9, updates[3].ChatId);
+    Assert.Equal("hello", updates[3].Text);
+  }
+
+  [Fact]
   public async Task GetUpdatesAsync_NullOffset_DoesNotSendOffset()
   {
     var handler = StubTelegramHandler.Ok("[]");

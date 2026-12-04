@@ -9,6 +9,29 @@ public class ScanDigestTests
   private const string BaseUrl = "https://karajob.example.com";
 
   [Fact]
+  public void Build_OversizedTitleAndPostingUrl_EveryMessageStaysWithinTheLimitAndKeepsTheCardLink()
+  {
+    var card = new DigestCard(Guid.NewGuid(), new string('C', 5000), new string('T', 5000), "https://example.com/?q=" + new string('&', 5000));
+
+    var messages = Build([card]);
+
+    Assert.All(messages, m => Assert.True(m.Length <= ScanDigest.MaxMessageLength, $"Message has {m.Length} characters."));
+    Assert.Contains(messages, m => m.Contains($"{BaseUrl}/vacancies/{card.VacancyId}"));
+  }
+
+  [Fact]
+  public void Build_OversizedCardNextToNormalCards_NormalCardsAreUntouched()
+  {
+    var normal = new DigestCard(Guid.NewGuid(), "Acme", "Unity Developer", "https://example.com/1");
+    var oversized = new DigestCard(Guid.NewGuid(), "Big", new string('T', 9000), "https://example.com/" + new string('x', 9000));
+
+    var messages = Build([normal, oversized]);
+
+    Assert.All(messages, m => Assert.True(m.Length <= ScanDigest.MaxMessageLength));
+    Assert.Contains(messages, m => m.Contains("Unity Developer") && m.Contains("https://example.com/1"));
+  }
+
+  [Fact]
   public void Build_NoCards_ReturnsNoMessages()
   {
     var messages = Build([]);

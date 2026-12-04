@@ -39,6 +39,23 @@ public class TelegramRegistrationTests
     Assert.NotNull(provider.GetService<TelegramBotClient>());
   }
 
+  // The polling service keeps one client for the whole process, so the handler must recycle its connections itself to follow DNS changes.
+  [Fact]
+  public void AddKarajobTelegram_Token_PrimaryHandlerRecyclesConnections()
+  {
+    using var provider = Build("123456:token");
+
+    var handler = provider.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(nameof(TelegramBotClient));
+    while (handler is DelegatingHandler delegating)
+    {
+      handler = delegating.InnerHandler!;
+    }
+
+    var primary = Assert.IsType<SocketsHttpHandler>(handler);
+    Assert.True(primary.PooledConnectionLifetime > TimeSpan.Zero);
+    Assert.True(primary.PooledConnectionLifetime <= TimeSpan.FromMinutes(15));
+  }
+
   private static ServiceProvider Build(string? token)
   {
     var services = new ServiceCollection();
