@@ -907,6 +907,70 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.ToTable("MasterProfileVersions");
                 });
 
+            modelBuilder.Entity("Karajob.Domain.Scanning.ScanRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("BoardsScanned")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CardsAdded")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("FinishedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PostingsFound")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Trigger")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "StartedAt");
+
+                    b.ToTable("ScanRuns");
+                });
+
+            modelBuilder.Entity("Karajob.Domain.Scanning.ScanRunError", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Provider")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ScanRunId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ScanRunId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ScanRunErrors");
+                });
+
             modelBuilder.Entity("Karajob.Domain.Tracks.Track", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1654,6 +1718,30 @@ namespace Karajob.Migrations.Sqlite.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Karajob.Domain.Scanning.ScanRun", b =>
+                {
+                    b.HasOne("Karajob.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Karajob.Domain.Scanning.ScanRunError", b =>
+                {
+                    b.HasOne("Karajob.Domain.Scanning.ScanRun", null)
+                        .WithMany("Errors")
+                        .HasForeignKey("ScanRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Karajob.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Karajob.Domain.Tracks.Track", b =>
                 {
                     b.HasOne("Karajob.Domain.Catalogs.Language", null)
@@ -1898,6 +1986,11 @@ namespace Karajob.Migrations.Sqlite.Migrations
             modelBuilder.Entity("Karajob.Domain.MasterProfiles.MasterProfile", b =>
                 {
                     b.Navigation("Versions");
+                });
+
+            modelBuilder.Entity("Karajob.Domain.Scanning.ScanRun", b =>
+                {
+                    b.Navigation("Errors");
                 });
 
             modelBuilder.Entity("Karajob.Domain.Tracks.Track", b =>

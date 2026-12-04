@@ -8,6 +8,7 @@ using Karajob.Domain.Companies;
 using Karajob.Domain.Cvs;
 using Karajob.Domain.JobBoards;
 using Karajob.Domain.Goals;
+using Karajob.Domain.Scanning;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.MasterProfiles;
 using Karajob.Domain.Users;
@@ -63,6 +64,8 @@ public class KarajobDbContext(DbContextOptions<KarajobDbContext> options, ICurre
   public DbSet<SearchGoalEngine> SearchGoalEngines => Set<SearchGoalEngine>();
   public DbSet<MasterProfile> MasterProfiles => Set<MasterProfile>();
   public DbSet<MasterProfileVersion> MasterProfileVersions => Set<MasterProfileVersion>();
+  public DbSet<ScanRun> ScanRuns => Set<ScanRun>();
+  public DbSet<ScanRunError> ScanRunErrors => Set<ScanRunError>();
 
   protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
   {
