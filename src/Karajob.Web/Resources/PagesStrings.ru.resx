@@ -147,4 +147,5 @@
   <data name="Pages.ScanManual" xml:space="preserve"><value>Вручную</value></data>
   <data name="Pages.ScanScheduled" xml:space="preserve"><value>По расписанию</value></data>
   <data name="Pages.ScanAlreadyRunning" xml:space="preserve"><value>Скан уже выполняется.</value></data>
+  <data name="Pages.ScanFailed" xml:space="preserve"><value>Скан завершился ошибкой. Подробности в логе сервера.</value></data>
 </root>

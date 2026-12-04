@@ -55,4 +55,35 @@ public class ScanServiceFailureTests : ScanFixture
     Assert.Equal(2, run.PostingsFound);
     Assert.Equal(1, run.CardsAdded);
   }
+
+  [Fact]
+  public async Task RunAsync_ClientThrows_IsRecordedAsErrorAndOtherBoardsAreStillProcessed()
+  {
+    await AddCompanyAsync("broken", "Broken Co", "broken", AtsProvider.Lever);
+    await AddCompanyAsync("acme", "Acme", "acme");
+    await AddTrackAsync(OwnerId, ["Unity"]);
+    Lever.Throws("broken");
+    Greenhouse.Returns("acme", AtsBoardResult.Ok([Posting("gh-1", "Unity Developer")]));
+
+    await RunAsync();
+
+    var run = Assert.Single(await LogFor(OwnerId).ListRecentAsync(10));
+    Assert.Equal("Broken Co", Assert.Single(run.Errors).CompanyName);
+    Assert.Single(await LoadVacanciesAsync(OwnerId));
+  }
+
+  [Fact]
+  public async Task IsDueAsync_NoRuns_IsDue()
+  {
+    Assert.True(await Service.IsDueAsync(TimeSpan.FromHours(6)));
+  }
+
+  [Fact]
+  public async Task IsDueAsync_RecentRunOfAnyProfile_IsNotDueUntilIntervalPasses()
+  {
+    await RunAsync();
+
+    Assert.False(await Service.IsDueAsync(TimeSpan.FromHours(6)));
+    Assert.True(await Service.IsDueAsync(TimeSpan.Zero));
+  }
 }

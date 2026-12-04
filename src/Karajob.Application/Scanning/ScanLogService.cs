@@ -5,7 +5,6 @@ namespace Karajob.Application.Scanning;
 
 public class ScanLogService(IKarajobDbContextFactory dbContextFactory)
 {
-  // Newest first, current profile only.
   public async Task<IReadOnlyList<ScanRunItem>> ListRecentAsync(int count, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);

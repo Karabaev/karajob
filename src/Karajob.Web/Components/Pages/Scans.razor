@@ -77,7 +77,6 @@ else
 
   protected override async Task OnInitializedAsync()
   {
-    _scanning = Coordinator.IsRunning;
     await LoadAsync();
   }
 
@@ -95,6 +94,10 @@ else
       {
         Snackbar.Add(L["Pages.ScanAlreadyRunning"], Severity.Info);
       }
+    }
+    catch (Exception exception) when (exception is not OperationCanceledException)
+    {
+      Snackbar.Add(L["Pages.ScanFailed"], Severity.Error);
     }
     finally
     {

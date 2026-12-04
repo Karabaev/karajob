@@ -9,7 +9,6 @@ public class ScanCoordinator(IScanExecutor executor)
 
   public bool IsRunning => gate.CurrentCount == 0;
 
-  // False when a scan is already running; the caller was not run.
   public async Task<bool> TryRunAsync(ScanTrigger trigger, CancellationToken cancellationToken = default)
   {
     if (!await gate.WaitAsync(0, cancellationToken)) return false;

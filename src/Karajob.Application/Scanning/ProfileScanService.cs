@@ -21,7 +21,7 @@ public class ProfileScanService(
   public async Task ApplyAsync(ScanBatch batch, ScanTrigger trigger, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-    var tracks = (await db.Tracks.AsNoTracking().ToListAsync(cancellationToken))
+    var tracks = (await db.Tracks.AsNoTracking().OrderBy(t => t.CreatedAt).ThenBy(t => t.Id).ToListAsync(cancellationToken))
       .Where(t => ActiveTracksRule.IsActive(t.Status) && t.TitleKeywords.Count > 0)
       .ToList();
 

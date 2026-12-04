@@ -147,4 +147,5 @@
   <data name="Pages.ScanManual" xml:space="preserve"><value>Manual</value></data>
   <data name="Pages.ScanScheduled" xml:space="preserve"><value>Scheduled</value></data>
   <data name="Pages.ScanAlreadyRunning" xml:space="preserve"><value>A scan is already running.</value></data>
+  <data name="Pages.ScanFailed" xml:space="preserve"><value>The scan failed. See the server log.</value></data>
 </root>

@@ -1,4 +1,5 @@
 using Karajob.Application.Persistence;
+using Karajob.Domain.Companies;
 using Karajob.Domain.Scanning;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -13,10 +14,20 @@ public class ScanService(
   TimeProvider timeProvider,
   ILogger<ScanService> logger)
 {
+  public async Task<bool> IsDueAsync(TimeSpan interval, CancellationToken cancellationToken = default)
+  {
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var last = await db.ScanRuns.IgnoreQueryFilters().AsNoTracking()
+      .OrderByDescending(r => r.StartedAt)
+      .Select(r => (DateTime?)r.StartedAt)
+      .FirstOrDefaultAsync(cancellationToken);
+    return last is null || timeProvider.GetUtcNow().UtcDateTime - last.Value >= interval;
+  }
+
   public async Task RunAsync(ScanTrigger trigger, CancellationToken cancellationToken = default)
   {
     var startedAt = timeProvider.GetUtcNow().UtcDateTime;
-    List<(Guid Id, string Name, Domain.Companies.AtsBoard Board)> companies;
+    List<(Guid Id, string Name, AtsBoard Board)> companies;
     List<Guid> userIds;
     await using (var db = await dbContextFactory.CreateDbContextAsync(cancellationToken))
     {
@@ -29,7 +40,7 @@ public class ScanService(
     var boards = new List<BoardScan>();
     foreach (var (id, name, board) in companies)
     {
-      var result = await atsClients.For(board.Provider).FetchPostingsAsync(board, cancellationToken);
+      var result = await FetchAsync(board, cancellationToken);
       if (!result.IsSuccess)
       {
         logger.LogWarning("Scan of {Company} ({Provider}) failed: {Error} {Detail}", name, board.Provider, result.Error, result.ErrorDetail);
@@ -50,6 +61,19 @@ public class ScanService(
         // One profile's failure must not stop the others from getting their cards.
         logger.LogError(exception, "Scan of profile {UserId} failed", userId);
       }
+    }
+  }
+
+  // A client bug or a bad payload on one board must not stop every other board and every profile.
+  private async Task<AtsBoardResult> FetchAsync(AtsBoard board, CancellationToken cancellationToken)
+  {
+    try
+    {
+      return await atsClients.For(board.Provider).FetchPostingsAsync(board, cancellationToken);
+    }
+    catch (Exception exception) when (exception is not OperationCanceledException)
+    {
+      return AtsBoardResult.Failed(AtsFetchError.InvalidResponse, exception.Message);
     }
   }
 }
