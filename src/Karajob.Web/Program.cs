@@ -8,6 +8,7 @@ using Karajob.Application.Tracks;
 using Karajob.Application.Transfer;
 using Karajob.Application.MasterProfiles;
 using Karajob.Application.Metrics;
+using Karajob.Application.Notifications;
 using Karajob.Application.Scanning;
 using Karajob.Application.Users;
 using Karajob.Application.Vacancies;
@@ -16,6 +17,7 @@ using Karajob.Domain.Common;
 using Karajob.Infrastructure.Files;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Infrastructure.Scanning;
+using Karajob.Infrastructure.Telegram;
 using Karajob.Infrastructure.Vacancies;
 using Karajob.Web.Components;
 using Karajob.Web.Components.Common;
@@ -98,6 +100,19 @@ if (scanOptions.IntervalHours <= 0)
 
 builder.Services.AddSingleton(scanOptions);
 builder.Services.AddScoped<ScanService>();
+var telegramOptions = builder.Configuration.GetSection(TelegramOptions.SectionName).Get<TelegramOptions>() ?? new TelegramOptions();
+var telegramEnabled = !string.IsNullOrWhiteSpace(telegramOptions.BotToken);
+var baseUrl = builder.Configuration[$"{NotificationOptions.SectionName}:{nameof(NotificationOptions.BaseUrl)}"];
+var baseUrlValid = Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri) && baseUri.Scheme is "http" or "https";
+if (telegramEnabled && !baseUrlValid)
+{
+  throw new InvalidOperationException($"{NotificationOptions.SectionName}:{nameof(NotificationOptions.BaseUrl)} must be an absolute http(s) URL when {TelegramOptions.SectionName}:{nameof(TelegramOptions.BotToken)} is set.");
+}
+
+builder.Services.AddSingleton(new NotificationOptions { BaseUrl = baseUrl ?? string.Empty });
+builder.Services.AddKarajobTelegram(telegramOptions);
+builder.Services.AddSingleton(new TelegramBotStatus(telegramEnabled));
+builder.Services.AddScoped<TelegramLinkService>();
 builder.Services.AddScoped<ProfileScanService>();
 builder.Services.AddScoped<ScanLogService>();
 builder.Services.AddSingleton<IProfileScanRunner, ProfileScanRunner>();

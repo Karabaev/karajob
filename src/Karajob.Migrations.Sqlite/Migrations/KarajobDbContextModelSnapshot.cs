@@ -1234,6 +1234,19 @@ namespace Karajob.Migrations.Sqlite.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("TelegramChatId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("TelegramLinkCodeExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TelegramLinkCodeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("TelegramLinkedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("TimeZoneId")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1244,6 +1257,9 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ApiTokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("TelegramLinkCodeHash")
                         .IsUnique();
 
                     b.ToTable("Users");
