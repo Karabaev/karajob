@@ -8,6 +8,7 @@ using Karajob.Application.Tracks;
 using Karajob.Application.Transfer;
 using Karajob.Application.MasterProfiles;
 using Karajob.Application.Metrics;
+using Karajob.Application.Scanning;
 using Karajob.Application.Users;
 using Karajob.Application.Vacancies;
 using Karajob.Application.WeeklyReviews;
@@ -20,6 +21,7 @@ using Karajob.Web.Components;
 using Karajob.Web.Components.Common;
 using Karajob.Web.Cvs;
 using Karajob.Web.Persistence;
+using Karajob.Web.Scanning;
 using Karajob.Web.Transfer;
 using Karajob.Web.Users;
 using Karajob.Web.Vacancies;
@@ -87,6 +89,25 @@ builder.Services.AddHttpClient<IPageTitleReader, HttpPageTitleReader>(client =>
   client.DefaultRequestHeaders.Accept.ParseAdd("text/html");
 });
 builder.Services.AddKarajobAtsClients();
+var scanOptions = builder.Configuration.GetRequiredSection(ScanOptions.SectionName).Get<ScanOptions>()
+  ?? throw new InvalidOperationException($"Configuration section '{ScanOptions.SectionName}' is empty.");
+if (scanOptions.IntervalHours <= 0)
+{
+  throw new InvalidOperationException($"{ScanOptions.SectionName}:{nameof(ScanOptions.IntervalHours)} must be positive.");
+}
+
+builder.Services.AddSingleton(scanOptions);
+builder.Services.AddScoped<ScanService>();
+builder.Services.AddScoped<ProfileScanService>();
+builder.Services.AddScoped<ScanLogService>();
+builder.Services.AddSingleton<IProfileScanRunner, ProfileScanRunner>();
+builder.Services.AddSingleton<IScanExecutor, ScopedScanExecutor>();
+builder.Services.AddSingleton<ScanCoordinator>();
+if (scanOptions.Enabled)
+{
+  builder.Services.AddHostedService<ScanHostedService>();
+}
+
 builder.Services.AddScoped<TrackMetricsService>();
 builder.Services.AddScoped<TrackDecisionService>();
 builder.Services.AddScoped<WeeklyReviewService>();

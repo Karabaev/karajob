@@ -135,4 +135,16 @@
   <data name="Pages.TransferFailure.InvalidData" xml:space="preserve"><value>Архив содержит некорректные данные.</value></data>
   <data name="Pages.TransferFailure.CvFileMissing" xml:space="preserve"><value>Не хватает файла CV, на который ссылаются данные.</value></data>
   <data name="Pages.Ats" xml:space="preserve"><value>ATS</value></data>
+  <data name="Pages.Scans" xml:space="preserve"><value>Сканы</value></data>
+  <data name="Pages.ScanNow" xml:space="preserve"><value>Сканировать сейчас</value></data>
+  <data name="Pages.NoScans" xml:space="preserve"><value>Сканов пока нет.</value></data>
+  <data name="Pages.ScanStarted" xml:space="preserve"><value>Начало</value></data>
+  <data name="Pages.ScanTrigger" xml:space="preserve"><value>Запуск</value></data>
+  <data name="Pages.ScanBoards" xml:space="preserve"><value>Доски</value></data>
+  <data name="Pages.ScanPostings" xml:space="preserve"><value>Вакансии</value></data>
+  <data name="Pages.ScanCards" xml:space="preserve"><value>Новые карточки</value></data>
+  <data name="Pages.ScanErrors" xml:space="preserve"><value>Ошибки</value></data>
+  <data name="Pages.ScanManual" xml:space="preserve"><value>Вручную</value></data>
+  <data name="Pages.ScanScheduled" xml:space="preserve"><value>По расписанию</value></data>
+  <data name="Pages.ScanAlreadyRunning" xml:space="preserve"><value>Скан уже выполняется.</value></data>
 </root>

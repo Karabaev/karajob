@@ -217,7 +217,7 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 - [x] #159 ATS board on a company: provider + board slug detected from the careers page URL, editable on the company card; `ExternalId` on a vacancy for deduplication.
 - [x] #160 ATS clients: `IAtsClient` in Application, one implementation per provider over the public APIs, normalized postings; tests on recorded JSON. Lever EU boards keep their region on the company (`api.eu.lever.co`); Greenhouse EU boards are served by the global API.
 - [x] #161 Title filter on a track: keywords and stop words, a pure Domain matcher (case-insensitive, "A + B", word boundaries for short words).
-- [ ] #162 Scheduled scan into Inbox: one fetch per board, per-profile title filters of active tracks, `VacancySource.AiScan` + a match for each matched track, deduplication by `ExternalId` and URL including Dismissed, a "Scan now" button and a scan log.
+- [x] #162 Scheduled scan into Inbox: one fetch per board, per-profile title filters of active tracks, `VacancySource.AiScan` + a match for each matched track, deduplication by `ExternalId` and URL including Dismissed, a "Scan now" button and a scan log.
 - [ ] #163 Telegram notifications: one bot (token in `.env`), a profile links its chat with a `/start` code from Profile Settings, a digest of new cards after each scan; outbound requests only.
 - [ ] #164 Import companies with careers pages from YAML/CSV, ATS board detected on import; `karajob-company-research` fills the careers URL.
 

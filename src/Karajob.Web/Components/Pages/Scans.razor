@@ -1,0 +1,111 @@
+@page "/scans"
+@using Karajob.Application.Scanning
+@using Karajob.Domain.Scanning
+@using Karajob.Web.Components.Common
+@inject ScanLogService ScanLog
+@inject ScanCoordinator Coordinator
+@inject UserDates Dates
+@inject ISnackbar Snackbar
+
+<AppTitle Text="@L["Pages.Scans"]" />
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
+  <MudText Typo="Typo.h4" HtmlTag="h1">@L["Pages.Scans"]</MudText>
+  <MudButton Class="scan-now" Variant="Variant.Filled" Color="Color.Primary" Disabled="@_scanning"
+             StartIcon="@Icons.Material.Filled.Radar" OnClick="ScanNowAsync">@L["Pages.ScanNow"]</MudButton>
+</MudStack>
+
+@if (_scanning)
+{
+  <MudProgressLinear Indeterminate="true" Class="mb-4" />
+}
+
+@if (_runs is null)
+{
+  <MudProgressLinear Indeterminate="true" />
+}
+else if (_runs.Count == 0)
+{
+  <MudText Class="mud-text-secondary">@L["Pages.NoScans"]</MudText>
+}
+else
+{
+  <MudTable Items="_runs" Breakpoint="Breakpoint.Sm" Hover="true" Dense="true" RowClass="scan-row">
+    <HeaderContent>
+      <MudTh>@L["Pages.ScanStarted"]</MudTh>
+      <MudTh>@L["Pages.ScanTrigger"]</MudTh>
+      <MudTh>@L["Pages.ScanBoards"]</MudTh>
+      <MudTh>@L["Pages.ScanPostings"]</MudTh>
+      <MudTh>@L["Pages.ScanCards"]</MudTh>
+      <MudTh>@L["Pages.ScanErrors"]</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+      <MudTd DataLabel="@L["Pages.ScanStarted"]">@Dates.FormatDateTime(context.StartedAt)</MudTd>
+      <MudTd DataLabel="@L["Pages.ScanTrigger"]">@TriggerText(context.Trigger)</MudTd>
+      <MudTd DataLabel="@L["Pages.ScanBoards"]">@context.BoardsScanned</MudTd>
+      <MudTd DataLabel="@L["Pages.ScanPostings"]">@context.PostingsFound</MudTd>
+      <MudTd DataLabel="@L["Pages.ScanCards"]">@context.CardsAdded</MudTd>
+      <MudTd DataLabel="@L["Pages.ScanErrors"]">
+        @if (context.Errors.Count == 0)
+        {
+          <span>0</span>
+        }
+        else
+        {
+          <MudTooltip>
+            <ChildContent>
+              <MudChip T="string" Class="scan-errors" Size="Size.Small" Color="Color.Error">@context.Errors.Count</MudChip>
+            </ChildContent>
+            <TooltipContent>
+              @foreach (var error in context.Errors)
+              {
+                <div>@error.CompanyName (@error.Provider): @error.Message</div>
+              }
+            </TooltipContent>
+          </MudTooltip>
+        }
+      </MudTd>
+    </RowTemplate>
+  </MudTable>
+}
+
+@code {
+  private const int RunsShown = 20;
+
+  private IReadOnlyList<ScanRunItem>? _runs;
+  private bool _scanning;
+
+  protected override async Task OnInitializedAsync()
+  {
+    _scanning = Coordinator.IsRunning;
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync()
+  {
+    _runs = await ScanLog.ListRecentAsync(RunsShown);
+  }
+
+  private async Task ScanNowAsync()
+  {
+    _scanning = true;
+    try
+    {
+      if (!await Coordinator.TryRunAsync(ScanTrigger.Manual))
+      {
+        Snackbar.Add(L["Pages.ScanAlreadyRunning"], Severity.Info);
+      }
+    }
+    finally
+    {
+      _scanning = false;
+    }
+
+    await LoadAsync();
+  }
+
+  private string TriggerText(ScanTrigger trigger)
+  {
+    return trigger == ScanTrigger.Manual ? L["Pages.ScanManual"] : L["Pages.ScanScheduled"];
+  }
+}

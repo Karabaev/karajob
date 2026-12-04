@@ -135,4 +135,16 @@
   <data name="Pages.TransferFailure.InvalidData" xml:space="preserve"><value>The archive contains invalid data.</value></data>
   <data name="Pages.TransferFailure.CvFileMissing" xml:space="preserve"><value>A CV file referenced by the data is missing.</value></data>
   <data name="Pages.Ats" xml:space="preserve"><value>ATS</value></data>
+  <data name="Pages.Scans" xml:space="preserve"><value>Scans</value></data>
+  <data name="Pages.ScanNow" xml:space="preserve"><value>Scan now</value></data>
+  <data name="Pages.NoScans" xml:space="preserve"><value>No scans yet.</value></data>
+  <data name="Pages.ScanStarted" xml:space="preserve"><value>Started</value></data>
+  <data name="Pages.ScanTrigger" xml:space="preserve"><value>Trigger</value></data>
+  <data name="Pages.ScanBoards" xml:space="preserve"><value>Boards</value></data>
+  <data name="Pages.ScanPostings" xml:space="preserve"><value>Postings</value></data>
+  <data name="Pages.ScanCards" xml:space="preserve"><value>New cards</value></data>
+  <data name="Pages.ScanErrors" xml:space="preserve"><value>Errors</value></data>
+  <data name="Pages.ScanManual" xml:space="preserve"><value>Manual</value></data>
+  <data name="Pages.ScanScheduled" xml:space="preserve"><value>Scheduled</value></data>
+  <data name="Pages.ScanAlreadyRunning" xml:space="preserve"><value>A scan is already running.</value></data>
 </root>

@@ -16,6 +16,11 @@ public class ProfileCurrentUser : ICurrentUser
     _userId = ProfileAuthentication.GetUserId(user);
   }
 
+  public void SetUserId(Guid userId)
+  {
+    _userId = Require.NotEmpty(userId);
+  }
+
   public void SetTimeZone(TimeZoneInfo timeZone)
   {
     TimeZone = timeZone;
