@@ -53,9 +53,17 @@ public class TelegramBotClient(HttpClient http, TelegramOptions options)
       return new TelegramUpdate(updateId, null, null);
     }
 
-    var chatId = message.GetProperty("chat").GetProperty("id").GetInt64();
-    var text = message.TryGetProperty("text", out var textElement) ? textElement.GetString() : null;
-    return new TelegramUpdate(updateId, chatId, text);
+    // A message of an unexpected shape must not fail the whole batch: the offset has to move past it, or polling replays it forever.
+    try
+    {
+      var chatId = message.GetProperty("chat").GetProperty("id").GetInt64();
+      var text = message.TryGetProperty("text", out var textElement) ? textElement.GetString() : null;
+      return new TelegramUpdate(updateId, chatId, text);
+    }
+    catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or FormatException)
+    {
+      return new TelegramUpdate(updateId, null, null);
+    }
   }
 
   private static T Parse<T>(Func<T> parse)

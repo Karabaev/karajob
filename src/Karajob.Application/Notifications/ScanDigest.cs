@@ -9,6 +9,9 @@ public static class ScanDigest
   public const int MaxMessageLength = 4096;
 
   private const string Separator = "\n\n";
+  private const int MaxCompanyLength = 100;
+  private const int MaxTitleLength = 200;
+  private const int MaxCardLength = 3000;
 
   // One entry per Telegram message: split on card boundaries so no message exceeds MaxMessageLength.
   public static IReadOnlyList<string> Build(IReadOnlyList<DigestCard> cards, string baseUrl, IStringLocalizer<NotificationMessages> localizer)
@@ -41,11 +44,19 @@ public static class ScanDigest
     return messages;
   }
 
+  // Free text and URLs come from third-party boards. Long names are cut, and a posting link too long to fit is dropped:
+  // Telegram rejects a whole message over the limit, which would lose every other card of the digest.
   private static string RenderCard(DigestCard card, string root, string openLabel, string postingLabel)
   {
     var cardUrl = EscapeAttribute($"{root}/vacancies/{card.VacancyId}");
-    var postingUrl = EscapeAttribute(card.Url);
-    return $"<b>{EscapeText(card.CompanyName)}</b>\n{EscapeText(card.Title)}\n<a href=\"{cardUrl}\">{openLabel}</a> | <a href=\"{postingUrl}\">{postingLabel}</a>";
+    var head = $"<b>{EscapeText(Truncate(card.CompanyName, MaxCompanyLength))}</b>\n{EscapeText(Truncate(card.Title, MaxTitleLength))}\n<a href=\"{cardUrl}\">{openLabel}</a>";
+    var withPosting = $"{head} | <a href=\"{EscapeAttribute(card.Url)}\">{postingLabel}</a>";
+    return withPosting.Length <= MaxCardLength ? withPosting : head;
+  }
+
+  private static string Truncate(string value, int maxLength)
+  {
+    return value.Length <= maxLength ? value : value[..(maxLength - 1)] + "…";
   }
 
   private static string EscapeText(string value)
