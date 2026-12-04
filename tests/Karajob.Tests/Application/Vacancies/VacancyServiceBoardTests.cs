@@ -278,61 +278,97 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   }
 
   [Fact]
-  public async Task GetApplyOptionsAsync_TrackWithPrimaryCv_DefaultsToNewestVersion()
+  public async Task GetApplyOptionsAsync_TrackWithPrimaryCv_ListsCvNameAndVersionsNewestFirst()
   {
     var trackId = await CreateTrackAsync();
-    var (documentId, _) = await CreateCvAsync("Primary", "v1.pdf");
+    var (documentId, oldest) = await CreateCvAsync("Primary", "v1.pdf");
     Clock.UtcNow = Now.AddDays(1);
-    var newest = await AddCvVersionAsync(documentId, "v2.pdf");
+    var middle = await AddCvVersionAsync(documentId, "v2.pdf");
+    Clock.UtcNow = Now.AddDays(2);
+    var newest = await AddCvVersionAsync(documentId, "v3.pdf");
     await MutateTrackAsync(trackId, h => h.PrimaryCvDocumentId = documentId);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
 
-    var options = await Service.GetApplyOptionsAsync(id);
+    var option = Assert.Single((await Service.GetApplyOptionsAsync(id)).Tracks);
 
-    Assert.Equal(newest, Assert.Single(options.Tracks).DefaultCvVersionId);
+    Assert.Equal("Primary", option.CvName);
+    Assert.Equal([newest, middle, oldest], option.CvVersions.Select(v => v.Id));
+    Assert.Equal([Now.AddDays(2), Now.AddDays(1), Now], option.CvVersions.Select(v => v.CreatedAt));
   }
 
   [Fact]
-  public async Task GetApplyOptionsAsync_TrackWithoutPrimaryCv_HasNoDefault()
+  public async Task GetApplyOptionsAsync_OtherCvs_VersionsAreNotListed()
   {
     var trackId = await CreateTrackAsync();
+    var (primary, primaryVersion) = await CreateCvAsync("Primary", "primary.pdf");
+    var (other, _) = await CreateCvAsync("Other", "other-1.pdf");
+    await AddCvVersionAsync(other, "other-2.pdf");
+    await MutateTrackAsync(trackId, h => h.PrimaryCvDocumentId = primary);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
 
-    var options = await Service.GetApplyOptionsAsync(id);
+    var option = Assert.Single((await Service.GetApplyOptionsAsync(id)).Tracks);
 
-    Assert.Null(Assert.Single(options.Tracks).DefaultCvVersionId);
+    Assert.Equal(primaryVersion, Assert.Single(option.CvVersions).Id);
   }
 
   [Fact]
-  public async Task GetApplyOptionsAsync_CvVersions_OrderedByCvNameThenNewestFirst()
+  public async Task GetApplyOptionsAsync_TrackWithoutPrimaryCv_HasNoCvData()
   {
-    var (beta, _) = await CreateCvAsync("Beta", "beta-1.pdf");
-    var (alpha, _) = await CreateCvAsync("Alpha", "alpha-1.pdf");
-    Clock.UtcNow = Now.AddDays(1);
-    await AddCvVersionAsync(alpha, "alpha-2.pdf");
-    await AddCvVersionAsync(beta, "beta-2.pdf");
     var trackId = await CreateTrackAsync();
+    await CreateCvAsync("Unrelated", "cv.pdf", tags: ["unity"]);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
 
-    var options = await Service.GetApplyOptionsAsync(id);
+    var option = Assert.Single((await Service.GetApplyOptionsAsync(id)).Tracks);
 
-    Assert.Equal(
-      ["alpha-2.pdf", "alpha-1.pdf", "beta-2.pdf", "beta-1.pdf"],
-      options.CvVersions.Select(v => v.FileName));
-    Assert.Equal(["Alpha", "Alpha", "Beta", "Beta"], options.CvVersions.Select(v => v.CvName));
+    Assert.Null(option.CvName);
+    Assert.Empty(option.CvTags);
+    Assert.Empty(option.CvVersions);
   }
 
   [Fact]
-  public async Task GetApplyOptionsAsync_OtherUsersCv_IsNotListed()
+  public async Task GetApplyOptionsAsync_PrimaryCvWithTags_ReturnsTagsSortedByNameWithColors()
+  {
+    var trackId = await CreateTrackAsync();
+    var (documentId, _) = await CreateCvAsync("Primary", "cv.pdf", tags: ["unity", "backend", "csharp"]);
+    await SetTagColorAsync("csharp", "#112233");
+    await SetTagColorAsync("unity", "#aabbcc");
+    await MutateTrackAsync(trackId, h => h.PrimaryCvDocumentId = documentId);
+    var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
+
+    var option = Assert.Single((await Service.GetApplyOptionsAsync(id)).Tracks);
+
+    Assert.Equal(["backend", "csharp", "unity"], option.CvTags.Select(t => t.Name));
+    Assert.Equal([null, "#112233", "#aabbcc"], option.CvTags.Select(t => t.Color));
+  }
+
+  [Fact]
+  public async Task GetApplyOptionsAsync_PrimaryCvWithoutTags_ReturnsEmptyTags()
+  {
+    var trackId = await CreateTrackAsync();
+    var (documentId, _) = await CreateCvAsync("Primary", "cv.pdf");
+    await CreateCvAsync("Tagged", "tagged.pdf", tags: ["unity"]);
+    await MutateTrackAsync(trackId, h => h.PrimaryCvDocumentId = documentId);
+    var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
+
+    var option = Assert.Single((await Service.GetApplyOptionsAsync(id)).Tracks);
+
+    Assert.Empty(option.CvTags);
+  }
+
+  [Fact]
+  public async Task GetApplyOptionsAsync_OtherUsersCvAsPrimary_IsNotExposed()
   {
     var otherUserId = (await PersistenceFixtures.AddUserAsync(Database)).Id;
-    await CreateCvAsync("Theirs", "theirs.pdf", otherUserId);
+    var (theirs, _) = await CreateCvAsync("Theirs", "theirs.pdf", otherUserId, ["secret"]);
     var trackId = await CreateTrackAsync();
+    await MutateTrackAsync(trackId, h => h.PrimaryCvDocumentId = theirs);
     var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
 
-    var options = await Service.GetApplyOptionsAsync(id);
+    var option = Assert.Single((await Service.GetApplyOptionsAsync(id)).Tracks);
 
-    Assert.Empty(options.CvVersions);
+    Assert.Null(option.CvName);
+    Assert.Empty(option.CvTags);
+    Assert.Empty(option.CvVersions);
   }
 
   [Fact]

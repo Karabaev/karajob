@@ -18,9 +18,9 @@
         {
           <MudAlert Severity="Severity.Warning">@L["Apply.NoTracks"]</MudAlert>
         }
-        @if (_options.CvVersions.Count == 0)
+        @if (SelectedTrack is { CvVersions.Count: 0 })
         {
-          <MudAlert Severity="Severity.Warning">@L["Apply.NoCv"]</MudAlert>
+          <MudAlert Severity="Severity.Warning">@L["Apply.TrackNoCv"]</MudAlert>
         }
         <MudSelect T="Guid" Class="apply-track" Label="@L["Apply.Track"]" Value="_trackId" ValueChanged="OnTrackChanged"
                    Error="HasError(nameof(ApplyInput.TrackId))" ErrorText="@ErrorOf(nameof(ApplyInput.TrackId))">
@@ -29,11 +29,20 @@
             <MudSelectItem T="Guid" Value="track.Id">@track.Name</MudSelectItem>
           }
         </MudSelect>
-        <MudSelect T="Guid?" Class="apply-cv" Label="CV" @bind-Value="_cvVersionId"
+        <MudSelect T="Guid?" Class="apply-cv" Label="CV" @bind-Value="_cvVersionId" ToStringFunc="CvVersionText"
                    Error="HasError(nameof(ApplyInput.CvVersionId))" ErrorText="@ErrorOf(nameof(ApplyInput.CvVersionId))">
-          @foreach (var cv in _options.CvVersions)
+          @foreach (var cv in SelectedTrack?.CvVersions ?? [])
           {
-            <MudSelectItem T="Guid?" Value="@((Guid?)cv.Id)">@($"{cv.CvName} · {cv.FileName} · {Dates.Format(cv.CreatedAt)}")</MudSelectItem>
+            <MudSelectItem T="Guid?" Value="@((Guid?)cv.Id)">
+              <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                <span>@SelectedTrack!.CvName</span>
+                @foreach (var tag in SelectedTrack.CvTags)
+                {
+                  <MudChip T="string" Class="cv-tag-chip" Size="Size.Small" Style="@TagStyle.ChipStyle(tag.Color)">@tag.Name</MudChip>
+                }
+                <span>· @Dates.Format(cv.CreatedAt)</span>
+              </MudStack>
+            </MudSelectItem>
           }
         </MudSelect>
         <MudSelect T="ApplicationChannel" Class="apply-channel" Label="@L["Apply.Channel"]" @bind-Value="_channel"
@@ -91,7 +100,9 @@
   [Parameter]
   public Guid? PreferredTrackId { get; set; }
 
-  private bool CanSubmit => _options is { Tracks.Count: > 0, CvVersions.Count: > 0 } && _cvVersionId is not null;
+  private ApplyTrackOption? SelectedTrack => _options?.Tracks.FirstOrDefault(t => t.Id == _trackId);
+
+  private bool CanSubmit => SelectedTrack is { CvVersions.Count: > 0 } && _cvVersionId is not null;
 
   protected override async Task OnInitializedAsync()
   {
@@ -107,7 +118,20 @@
   private void OnTrackChanged(Guid trackId)
   {
     _trackId = trackId;
-    _cvVersionId = _options!.Tracks.Single(h => h.Id == trackId).DefaultCvVersionId;
+    _cvVersionId = SelectedTrack!.CvVersions.FirstOrDefault()?.Id;
+  }
+
+  private string? CvVersionText(Guid? versionId)
+  {
+    var track = SelectedTrack;
+    var version = track?.CvVersions.FirstOrDefault(v => v.Id == versionId);
+    if (track is null || version is null)
+    {
+      return null;
+    }
+
+    var tags = track.CvTags.Count == 0 ? "" : $" [{string.Join(", ", track.CvTags.Select(t => t.Name))}]";
+    return $"{track.CvName}{tags} · {Dates.Format(version.CreatedAt)}";
   }
 
   private bool HasError(string key)

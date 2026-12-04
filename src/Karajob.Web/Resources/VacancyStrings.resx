@@ -47,7 +47,7 @@
   <data name="Event.Date" xml:space="preserve"><value>Date</value></data>
   <data name="Event.Note" xml:space="preserve"><value>Note</value></data>
   <data name="Apply.NoTracks" xml:space="preserve"><value>The vacancy has no matching tracks. Link the vacancy to a track to apply.</value></data>
-  <data name="Apply.NoCv" xml:space="preserve"><value>No CVs uploaded. Upload a CV to apply.</value></data>
+  <data name="Apply.TrackNoCv" xml:space="preserve"><value>The track has no primary CV. Set one on the track page.</value></data>
   <data name="Apply.Track" xml:space="preserve"><value>Track</value></data>
   <data name="Apply.Channel" xml:space="preserve"><value>Channel</value></data>
   <data name="Apply.Date" xml:space="preserve"><value>Application date</value></data>

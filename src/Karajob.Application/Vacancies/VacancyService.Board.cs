@@ -1,3 +1,4 @@
+using Karajob.Application.Cvs;
 using Karajob.Application.Common;
 using Karajob.Domain.Applications;
 using Karajob.Domain.Common;
@@ -89,18 +90,25 @@ public partial class VacancyService
       .Select(h => new { h.Id, h.Name, h.PrimaryCvDocumentId })
       .ToListAsync(cancellationToken);
     var documents = await db.CvDocuments.AsNoTracking().Include(d => d.Versions).ToListAsync(cancellationToken);
+    var tagItems = await CvTagItems.LoadAsync(db, cancellationToken);
 
-    var versions = documents
-      .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
-      .SelectMany(d => d.Versions.OrderByDescending(v => v.CreatedAt).Select(v => new CvVersionOption(v.Id, d.Name, v.FileName, v.CreatedAt)))
-      .ToList();
     var options = tracks
-      .Select(h => new ApplyTrackOption(
-        h.Id,
-        h.Name,
-        documents.FirstOrDefault(d => d.Id == h.PrimaryCvDocumentId)?.Versions.MaxBy(v => v.CreatedAt)?.Id))
+      .Select(h =>
+      {
+        var document = documents.FirstOrDefault(d => d.Id == h.PrimaryCvDocumentId);
+        if (document is null)
+        {
+          return new ApplyTrackOption(h.Id, h.Name, null, [], []);
+        }
+
+        var versions = document.Versions
+          .OrderByDescending(v => v.CreatedAt)
+          .Select(v => new CvVersionOption(v.Id, v.CreatedAt))
+          .ToList();
+        return new ApplyTrackOption(h.Id, h.Name, document.Name, CvTagItems.From(document.Tags, tagItems), versions);
+      })
       .ToList();
-    return new ApplyOptions(options, versions);
+    return new ApplyOptions(options);
   }
 
   public async Task ApplyAsync(Guid vacancyId, VacancyStage expectedStage, ApplyInput input, CancellationToken cancellationToken = default)

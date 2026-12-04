@@ -149,11 +149,19 @@ public abstract class VacancyServiceFixture : IAsyncLifetime
   protected async Task<(Guid DocumentId, Guid VersionId)> CreateCvAsync(
     string name = "Main CV",
     string fileName = "cv.pdf",
-    Guid? userId = null)
+    Guid? userId = null,
+    IReadOnlyList<string>? tags = null)
   {
     var service = userId is null ? Cvs : CvsFor(userId.Value);
-    var details = await service.CreateAsync(new CvInput(name, SeedData.RussianLanguageId, []), MakeUpload(fileName));
+    var details = await service.CreateAsync(new CvInput(name, SeedData.RussianLanguageId, tags ?? []), MakeUpload(fileName));
     return (details.Id, details.Versions[0].Id);
+  }
+
+  protected async Task SetTagColorAsync(string tagName, string color, Guid? userId = null)
+  {
+    var tagService = TestDbContextFactory.CreateTagService(Database, userId ?? SeedData.OwnerId);
+    var tag = (await tagService.SearchAsync(tagName, 100)).Single(t => t.Name == tagName);
+    await tagService.SetColorAsync(tag.Id, color);
   }
 
   protected async Task<Guid> AddCvVersionAsync(Guid documentId, string fileName)
