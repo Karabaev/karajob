@@ -82,6 +82,16 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     return await BuildDetailsAsync(db, company, cancellationToken);
   }
 
+  public Task<CompanyDetails> CreateAsync(CompanyInput input, bool needsReview, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
+  public Task<bool> FillCareersAsync(Guid companyId, string careersUrl, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
   public async Task<CompanyDetails> UpdateAsync(Guid companyId, CompanyInput input, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);

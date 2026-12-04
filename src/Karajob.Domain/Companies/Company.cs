@@ -18,6 +18,7 @@ public class Company
   public string? AtsBoardSlug { get; private set; }
   public AtsRegion AtsRegion { get; private set; }
   public AtsBoard? AtsBoard => AtsProvider is { } provider ? new AtsBoard(provider, AtsBoardSlug!, AtsRegion) : null;
+  public bool NeedsReview { get; set; }
   public string? Description { get; set; }
   public string? IconPath { get; set; }
   public IReadOnlyCollection<CompanyDomain> Domains => domains;
