@@ -4,6 +4,7 @@ using Karajob.Domain.Companies;
 using Karajob.Domain.Cvs;
 using Karajob.Domain.JobBoards;
 using Karajob.Domain.Goals;
+using Karajob.Domain.Scanning;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.MasterProfiles;
 using Karajob.Domain.Users;
@@ -50,6 +51,8 @@ public interface IKarajobDbContext : IAsyncDisposable
   DbSet<SearchGoalEngine> SearchGoalEngines { get; }
   DbSet<MasterProfile> MasterProfiles { get; }
   DbSet<MasterProfileVersion> MasterProfileVersions { get; }
+  DbSet<ScanRun> ScanRuns { get; }
+  DbSet<ScanRunError> ScanRunErrors { get; }
 
   Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
