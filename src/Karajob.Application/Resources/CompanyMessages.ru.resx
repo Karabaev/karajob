@@ -29,4 +29,5 @@
   <data name="Import.JsonRowNotObject" xml:space="preserve"><value>Каждый элемент JSON-массива должен быть объектом</value></data>
   <data name="Import.JsonValueNotText" xml:space="preserve"><value>Значение '{0}' должно быть текстом</value></data>
   <data name="Import.CsvNameColumnMissing" xml:space="preserve"><value>В CSV-файле нужна колонка 'name'</value></data>
+  <data name="Import.CsvUnterminatedQuote" xml:space="preserve"><value>В CSV-файле есть значение в кавычках без закрывающей кавычки</value></data>
 </root>

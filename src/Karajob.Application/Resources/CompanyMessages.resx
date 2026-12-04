@@ -29,4 +29,5 @@
   <data name="Import.JsonRowNotObject" xml:space="preserve"><value>Every item of the JSON array must be an object</value></data>
   <data name="Import.JsonValueNotText" xml:space="preserve"><value>The value of '{0}' must be text</value></data>
   <data name="Import.CsvNameColumnMissing" xml:space="preserve"><value>The CSV file needs a 'name' column</value></data>
+  <data name="Import.CsvUnterminatedQuote" xml:space="preserve"><value>The CSV file has a quoted value that is never closed</value></data>
 </root>

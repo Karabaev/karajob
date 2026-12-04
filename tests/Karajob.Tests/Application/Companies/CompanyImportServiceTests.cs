@@ -319,4 +319,16 @@ public class CompanyImportServiceTests : CompanyServiceFixture
     Assert.Empty(result.Rows);
     Assert.Equal(0, result.Created + result.Updated + result.Unchanged + result.Failed);
   }
+
+  [Theory]
+  [InlineData("https://localhost")]
+  [InlineData("https://intranet")]
+  [InlineData("https://10.0.0.1")]
+  public async Task ImportAsync_WebsiteWithoutPublicDomain_FailsRowAndContinues(string website)
+  {
+    var result = await Importer.ImportAsync([Row("Local Studio", website), Row("Acme Games", "https://acme.com")]);
+
+    Assert.Equal(CompanyImportOutcome.Failed, result.Rows[0].Outcome);
+    Assert.Equal(CompanyImportOutcome.Created, result.Rows[1].Outcome);
+  }
 }

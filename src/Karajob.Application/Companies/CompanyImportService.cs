@@ -41,7 +41,7 @@ public class CompanyImportService(CompanyService companies, IStringLocalizer<Com
 
     var website = Normalized(row.Website, Normalize.WebUrl, nameof(CompanyImportRow.Website), localizer["Error.WebsiteInvalid"]);
     var careersUrl = Normalized(row.CareersUrl, Normalize.WebUrl, nameof(CompanyImportRow.CareersUrl), localizer["Error.CareersUrlInvalid"]);
-    var domain = website is null ? null : Normalize.Domain(new Uri(website).Host);
+    var domain = Normalized(website, (w, _) => Normalize.Domain(new Uri(w).Host), nameof(CompanyImportRow.Website), localizer["Error.WebsiteInvalid"]);
     var slug = Normalize.Slugify(name);
     if (slug.Length == 0)
     {

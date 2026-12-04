@@ -155,4 +155,18 @@ public class CompanyImportParserTests
   {
     Assert.Throws<ValidationFailedException>(() => _parser.Parse(content, format));
   }
+
+  [Theory]
+  [InlineData(",,,")]
+  [InlineData("name,website\n,\n")]
+  public void Parse_CsvWithOnlyEmptyCells_Throws(string content)
+  {
+    Assert.Throws<ValidationFailedException>(() => _parser.Parse(content, CompanyImportFormat.Csv));
+  }
+
+  [Fact]
+  public void Parse_CsvWithUnterminatedQuote_Throws()
+  {
+    Assert.Throws<ValidationFailedException>(() => _parser.Parse("name\n\"Acme\nOther", CompanyImportFormat.Csv));
+  }
 }

@@ -78,6 +78,11 @@ public class CompanyImportParser(IStringLocalizer<CompanyMessages> localizer)
   private List<CompanyImportRow> ParseCsv(string content)
   {
     var records = ReadCsvRecords(content).Where(r => r.Any(c => !string.IsNullOrWhiteSpace(c))).ToList();
+    if (records.Count == 0)
+    {
+      throw Failure(localizer["Import.FileEmpty"]);
+    }
+
     var header = records[0].Select(h => h.Trim().ToLowerInvariant()).ToList();
     var nameColumn = header.IndexOf("name");
     if (nameColumn < 0)
@@ -97,7 +102,7 @@ public class CompanyImportParser(IStringLocalizer<CompanyMessages> localizer)
     return column >= 0 && column < record.Count ? Blank(record[column]) : null;
   }
 
-  private static IEnumerable<List<string>> ReadCsvRecords(string content)
+  private IEnumerable<List<string>> ReadCsvRecords(string content)
   {
     var record = new List<string>();
     var cell = new StringBuilder();
@@ -145,6 +150,11 @@ public class CompanyImportParser(IStringLocalizer<CompanyMessages> localizer)
           cell.Append(ch);
           break;
       }
+    }
+
+    if (quoted)
+    {
+      throw Failure(localizer["Import.CsvUnterminatedQuote"]);
     }
 
     record.Add(cell.ToString());
