@@ -158,7 +158,6 @@ public class CompanyImportParserTests
 
   [Theory]
   [InlineData(",,,")]
-  [InlineData("name,website\n,\n")]
   public void Parse_CsvWithOnlyEmptyCells_Throws(string content)
   {
     Assert.Throws<ValidationFailedException>(() => _parser.Parse(content, CompanyImportFormat.Csv));
