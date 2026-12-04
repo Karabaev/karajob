@@ -88,7 +88,7 @@ public class CompanyServiceNeedsReviewTests : CompanyServiceFixture
   }
 
   [Fact]
-  public async Task FillCareersAsync_ExistingCareersUrl_IsNotOverwrittenButBoardIsFilled()
+  public async Task FillCareersAsync_ExistingCareersUrl_IsNotOverwrittenAndBoardStaysEmpty()
   {
     var created = await Service.CreateAsync(CareersInput(careersUrl: "https://pixelforge.example/jobs"));
 
