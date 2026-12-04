@@ -1,5 +1,6 @@
 using System.Text.Encodings.Web;
 using Karajob.Application.Users;
+using Karajob.Domain.Common;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.Extensions.Options;
@@ -31,6 +32,8 @@ public class ApiTokenAuthenticationHandler(
       return AuthenticateResult.Fail("Invalid API token.");
     }
 
+    // Runs after the cookie scheme, so the token owner's zone replaces a cookie profile's zone sent with the same request.
+    Context.RequestServices.GetRequiredService<ProfileCurrentUser>().SetTimeZone(UserTime.Find(user.TimeZoneId));
     var principal = ProfileAuthentication.CreatePrincipal(user.Id, user.Name);
     return AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme));
   }
