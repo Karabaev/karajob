@@ -8,6 +8,7 @@
   <data name="Error.MoveInvalid" xml:space="preserve"><value>This transition is not allowed</value></data>
   <data name="Error.TrackMismatch" xml:space="preserve"><value>The track does not match the vacancy</value></data>
   <data name="Error.CvVersionNotFound" xml:space="preserve"><value>CV version not found</value></data>
+  <data name="Error.CvVersionNotOfTrack" xml:space="preserve"><value>The CV version is not a version of the track's primary CV</value></data>
   <data name="Error.AppliedAtInFuture" xml:space="preserve"><value>The application date is in the future</value></data>
   <data name="Error.AppliedAtBeforeStage" xml:space="preserve"><value>The application date is earlier than the last stage change</value></data>
   <data name="Error.CannotApplyAtStage" xml:space="preserve"><value>You cannot apply to a vacancy at this stage</value></data>

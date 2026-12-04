@@ -157,6 +157,13 @@ public abstract class VacancyServiceFixture : IAsyncLifetime
     return (details.Id, details.Versions[0].Id);
   }
 
+  protected async Task<Guid> CreatePrimaryCvVersionAsync(Guid trackId)
+  {
+    var (documentId, versionId) = await CreateCvAsync();
+    await MutateTrackAsync(trackId, t => t.PrimaryCvDocumentId = documentId);
+    return versionId;
+  }
+
   protected async Task SetTagColorAsync(string tagName, string color, Guid? userId = null)
   {
     var tagService = TestDbContextFactory.CreateTagService(Database, userId ?? SeedData.OwnerId);

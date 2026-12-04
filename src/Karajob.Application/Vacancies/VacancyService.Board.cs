@@ -127,9 +127,18 @@ public partial class VacancyService
       errors[nameof(ApplyInput.TrackId)] = localizer["Error.TrackMismatch"];
     }
 
-    if (!await db.CvVersions.AnyAsync(v => v.Id == input.CvVersionId, cancellationToken))
+    var cvDocumentId = await db.CvVersions
+      .Where(v => v.Id == input.CvVersionId)
+      .Select(v => (Guid?)v.CvDocumentId)
+      .SingleOrDefaultAsync(cancellationToken);
+    if (cvDocumentId is null)
     {
       errors[nameof(ApplyInput.CvVersionId)] = localizer["Error.CvVersionNotFound"];
+    }
+    else if (!await db.Tracks.AnyAsync(t => t.Id == input.TrackId && t.PrimaryCvDocumentId == cvDocumentId, cancellationToken)
+      && !errors.ContainsKey(nameof(ApplyInput.TrackId)))
+    {
+      errors[nameof(ApplyInput.CvVersionId)] = localizer["Error.CvVersionNotOfTrack"];
     }
 
     var now = timeProvider.GetUtcNow().UtcDateTime;

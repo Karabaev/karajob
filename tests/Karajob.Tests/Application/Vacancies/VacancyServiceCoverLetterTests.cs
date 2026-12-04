@@ -78,7 +78,7 @@ public class VacancyServiceCoverLetterTests : VacancyServiceFixture
   private async Task<Guid> CreateAppliedAsync(string? coverLetter)
   {
     var trackId = await CreateTrackAsync();
-    var (_, cvVersionId) = await CreateCvAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
     var id = await CreateOnBoardAsync(VacancyStage.Targeted, trackId);
     await Service.ApplyAsync(
       id,
