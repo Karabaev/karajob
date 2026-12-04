@@ -1,4 +1,6 @@
+using Karajob.Application.Notifications;
 using Karajob.Application.Persistence;
+using Karajob.Application.Resources;
 using Karajob.Application.Users;
 using Karajob.Domain.Companies;
 using Karajob.Domain.Normalization;
@@ -6,6 +8,8 @@ using Karajob.Domain.Scanning;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.Vacancies;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 
 namespace Karajob.Application.Scanning;
 
@@ -14,7 +18,11 @@ public class ProfileScanService(
   IKarajobDbContextFactory dbContextFactory,
   ICurrentUser currentUser,
   IEnumerable<IAtsDescriptionReader> descriptionReaders,
-  TimeProvider timeProvider)
+  TimeProvider timeProvider,
+  INotifier notifier,
+  NotificationOptions notificationOptions,
+  IStringLocalizer<NotificationMessages> notificationLocalizer,
+  ILogger<ProfileScanService> logger)
 {
   public const int LogRetention = 50;
 
