@@ -1,11 +1,16 @@
 @page "/companies"
 @inject CompanyService CompanyService
+@inject IDialogService DialogService
+@inject IStringLocalizer<CompanyStrings> C
 
 <AppTitle Text="@L["Pages.Companies"]" />
 
 <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
   <MudText Typo="Typo.h4" HtmlTag="h1">@L["Pages.Companies"]</MudText>
-  <MudButton Href="/companies/new" Variant="Variant.Filled" Color="Color.Primary">@L["Pages.AddCompany"]</MudButton>
+  <MudStack Row="true" Spacing="2">
+    <MudButton Class="company-import" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Upload" OnClick="OpenImportDialogAsync">@C["Import.Button"]</MudButton>
+    <MudButton Href="/companies/new" Variant="Variant.Filled" Color="Color.Primary">@L["Pages.AddCompany"]</MudButton>
+  </MudStack>
 </MudStack>
 
 <MudTextField T="string"
@@ -43,6 +48,10 @@ else
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
           <CompanyIcon Name="@context.Name" IconUrl="@context.IconUrl" Size="Size.Small" />
           <MudLink Href="@($"/companies/{context.Slug}")">@context.Name</MudLink>
+          @if (context.NeedsReview)
+          {
+            <MudChip T="string" Class="company-needs-review" Size="Size.Small" Color="Color.Warning">@C["Page.NeedsReview"]</MudChip>
+          }
         </MudStack>
       </MudTd>
       <MudTd DataLabel="Slug">@context.Slug</MudTd>
@@ -82,6 +91,20 @@ else
   {
     _query = query;
     await LoadAsync();
+  }
+
+  private async Task OpenImportDialogAsync()
+  {
+    var parameters = new DialogParameters<ImportCompaniesDialog>
+    {
+      { dialog => dialog.Imported, EventCallback.Factory.Create(this, LoadAsync) }
+    };
+
+    var reference = await DialogService.ShowAsync<ImportCompaniesDialog>(
+      C["Import.Title"].Value,
+      parameters,
+      new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
+    await reference.Result;
   }
 
   private async Task LoadAsync()

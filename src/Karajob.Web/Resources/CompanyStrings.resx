@@ -51,4 +51,22 @@
   <data name="Page.AtsRegion" xml:space="preserve"><value>Region</value></data>
   <data name="AtsRegion.Global" xml:space="preserve"><value>Global</value></data>
   <data name="AtsRegion.Eu" xml:space="preserve"><value>EU</value></data>
+  <data name="Import.Button" xml:space="preserve"><value>Import</value></data>
+  <data name="Import.Title" xml:space="preserve"><value>Import companies</value></data>
+  <data name="Import.Hint" xml:space="preserve"><value>JSON: an array of objects with name, website and careersUrl. CSV: a header row with the columns name,website,careersUrl. Up to 1 MB.</value></data>
+  <data name="Import.ChooseFile" xml:space="preserve"><value>Choose file</value></data>
+  <data name="Import.Run" xml:space="preserve"><value>Import</value></data>
+  <data name="Import.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Import.File" xml:space="preserve"><value>File: {0}</value></data>
+  <data name="Import.Summary" xml:space="preserve"><value>Created: {0}, updated: {1}, unchanged: {2}, failed: {3}</value></data>
+  <data name="Import.Row" xml:space="preserve"><value>Row</value></data>
+  <data name="Import.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Import.Outcome" xml:space="preserve"><value>Result</value></data>
+  <data name="Import.Message" xml:space="preserve"><value>Message</value></data>
+  <data name="Import.Outcome.Created" xml:space="preserve"><value>Created</value></data>
+  <data name="Import.Outcome.Updated" xml:space="preserve"><value>Updated</value></data>
+  <data name="Import.Outcome.Unchanged" xml:space="preserve"><value>Unchanged</value></data>
+  <data name="Import.Outcome.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Import.ReadFailed" xml:space="preserve"><value>Could not read the file: {0}</value></data>
+  <data name="Page.NeedsReview" xml:space="preserve"><value>Needs review</value></data>
 </root>
