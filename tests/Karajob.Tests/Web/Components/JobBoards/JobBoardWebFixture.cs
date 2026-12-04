@@ -5,6 +5,7 @@ using Karajob.Application.Users;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Infrastructure.Users;
 using Karajob.Tests.Application;
+using Karajob.Tests.Application.Vacancies;
 using Karajob.Tests.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Services;
@@ -16,6 +17,7 @@ public abstract class JobBoardWebFixture : IAsyncLifetime
   protected BunitContext Context { get; } = new();
   protected SqliteTestDatabase Database { get; private set; } = null!;
   protected JobBoardService Service { get; private set; } = null!;
+  internal StubPageTitleReader TitleReader { get; } = new();
 
   protected static JobBoardInput Input(string name, string url, string? description = null)
   {
@@ -25,7 +27,7 @@ public abstract class JobBoardWebFixture : IAsyncLifetime
   public async Task InitializeAsync()
   {
     Database = await SqliteTestDatabase.CreateAsync();
-    Service = TestDbContextFactory.CreateJobBoardService(Database, SeedData.OwnerId);
+    Service = TestDbContextFactory.CreateJobBoardService(Database, SeedData.OwnerId, TitleReader);
     Context.Services.AddSingleton<IKarajobDbContextFactory>(new TestDbContextFactory(Database, SeedData.OwnerId));
     Context.Services.AddSingleton<ICurrentUser>(new FixedCurrentUser(SeedData.OwnerId));
     Context.Services.AddSingleton(Service);

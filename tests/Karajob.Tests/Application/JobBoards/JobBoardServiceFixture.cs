@@ -1,5 +1,6 @@
 using Karajob.Application.JobBoards;
 using Karajob.Infrastructure.Persistence;
+using Karajob.Tests.Application.Vacancies;
 using Karajob.Tests.Infrastructure.Persistence;
 
 namespace Karajob.Tests.Application.JobBoards;
@@ -8,6 +9,7 @@ public abstract class JobBoardServiceFixture : IAsyncLifetime
 {
   protected SqliteTestDatabase Database { get; private set; } = null!;
   protected JobBoardService Service { get; private set; } = null!;
+  internal StubPageTitleReader TitleReader { get; } = new();
 
   protected static JobBoardInput Input(
     string name = "LinkedIn",
@@ -19,7 +21,7 @@ public abstract class JobBoardServiceFixture : IAsyncLifetime
 
   protected JobBoardService ServiceFor(Guid userId)
   {
-    return TestDbContextFactory.CreateJobBoardService(Database, userId);
+    return TestDbContextFactory.CreateJobBoardService(Database, userId, TitleReader);
   }
 
   public async Task InitializeAsync()

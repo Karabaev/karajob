@@ -1,6 +1,7 @@
 using Karajob.Application.Common;
 using Karajob.Application.Persistence;
 using Karajob.Application.Resources;
+using Karajob.Application.Vacancies;
 using Karajob.Domain.JobBoards;
 using Karajob.Domain.Normalization;
 using Microsoft.EntityFrameworkCore;
@@ -8,8 +9,16 @@ using Microsoft.Extensions.Localization;
 
 namespace Karajob.Application.JobBoards;
 
-public class JobBoardService(IKarajobDbContextFactory dbContextFactory, IStringLocalizer<JobBoardMessages> localizer)
+public class JobBoardService(
+  IKarajobDbContextFactory dbContextFactory,
+  IPageTitleReader titleReader,
+  IStringLocalizer<JobBoardMessages> localizer)
 {
+  public Task<string?> FetchNameAsync(string url, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
   public async Task<IReadOnlyList<JobBoardListItem>> ListAsync(string? query, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
