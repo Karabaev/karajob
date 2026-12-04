@@ -2,6 +2,7 @@ using Karajob.Web.Users;
 using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol.AspNetCore;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 
 namespace Karajob.Web.Mcp;
 
@@ -31,7 +32,7 @@ public static class McpEndpoints
   }
 
   // CurrentUserMiddleware runs before authorization and sees only the profile cookie; here HttpContext.User is the token owner.
-  private static Task SetCurrentUserAsync(HttpContext httpContext, ModelContextProtocol.Server.McpServerOptions options, CancellationToken cancellationToken)
+  private static Task SetCurrentUserAsync(HttpContext httpContext, McpServerOptions options, CancellationToken cancellationToken)
   {
     httpContext.RequestServices.GetRequiredService<ProfileCurrentUser>().SetUser(httpContext.User);
     return Task.CompletedTask;

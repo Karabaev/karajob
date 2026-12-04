@@ -60,6 +60,18 @@ public class McpEndpointTests : IDisposable
     Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
   }
 
+  [Theory]
+  [InlineData("GET")]
+  [InlineData("DELETE")]
+  public async Task NonPostWithoutAuthorization_IsNotServed(string method)
+  {
+    var client = ProfileClient.CreateClient(factory);
+
+    var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), McpPath));
+
+    Assert.Contains(response.StatusCode, new[] { HttpStatusCode.Unauthorized, HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
+  }
+
   [Fact]
   public async Task Post_InitializeWithValidToken_ReturnsOk()
   {

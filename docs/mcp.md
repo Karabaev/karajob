@@ -1,6 +1,6 @@
 # MCP: connecting Claude to Karajob
 
-Karajob serves an MCP server at `/mcp` (Streamable HTTP, stateless) in the same process as the UI and the REST API. Claude Code and Claude Desktop call its tools to read and change your tracker data; the tools are thin wrappers over the same services the UI uses.
+Karajob serves an MCP server at `/mcp` (Streamable HTTP, stateless) in the same process as the UI and the REST API. Claude Code and Claude Desktop call its tools to read your tracker data (tools that change it come later in Phase 1); the tools are thin wrappers over the same services the UI uses.
 
 ## 1. Get a token
 
@@ -53,6 +53,16 @@ Claude Desktop's local config starts stdio servers, so the HTTP endpoint is brid
 
 ## Check from a terminal
 
+Windows PowerShell 5.1 (inner quotes escaped for the native argument parser):
+
 ```powershell
 curl.exe -X POST http://<karajob-host>:<port>/mcp -H "Authorization: Bearer kj_..." -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}'
 ```
+
+PowerShell 7.3+ and bash pass the JSON as written:
+
+```powershell
+curl.exe -X POST http://<karajob-host>:<port>/mcp -H "Authorization: Bearer kj_..." -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+Without a token, or with a wrong or revoked one, the answer is `401`.
