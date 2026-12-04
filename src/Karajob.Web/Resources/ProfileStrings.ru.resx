@@ -31,4 +31,34 @@
   <data name="ApiToken.RegenerateText" xml:space="preserve"><value>Текущий токен сразу перестанет работать. Приложения, которые его используют, нужно обновить.</value></data>
   <data name="ApiToken.RevokeTitle" xml:space="preserve"><value>Отозвать токен?</value></data>
   <data name="ApiToken.RevokeText" xml:space="preserve"><value>Текущий токен сразу перестанет работать.</value></data>
+  <data name="Profile.TabTelegram" xml:space="preserve"><value>Telegram</value></data>
+  <data name="Telegram.Title" xml:space="preserve"><value>Уведомления в Telegram</value></data>
+  <data name="Telegram.Description" xml:space="preserve"><value>Получайте новые вакансии из сканирований в Telegram: одно сообщение на сканирование.</value></data>
+  <data name="Telegram.Disabled" xml:space="preserve"><value>Уведомления выключены: Telegram-бот не настроен. Владелец сервера может настроить его по шагам ниже.</value></data>
+  <data name="Telegram.BotName" xml:space="preserve"><value>Бот: {0}</value></data>
+  <data name="Telegram.Polling" xml:space="preserve"><value>Статус: {0}</value></data>
+  <data name="Telegram.StateActive" xml:space="preserve"><value>Работает</value></data>
+  <data name="Telegram.StateStarting" xml:space="preserve"><value>Запускается</value></data>
+  <data name="Telegram.StateFailed" xml:space="preserve"><value>Ошибка</value></data>
+  <data name="Telegram.StateDisabled" xml:space="preserve"><value>Выключен</value></data>
+  <data name="Telegram.Link" xml:space="preserve"><value>Привязать Telegram</value></data>
+  <data name="Telegram.Open" xml:space="preserve"><value>Открыть в Telegram</value></data>
+  <data name="Telegram.PendingHint" xml:space="preserve"><value>Откройте бота и нажмите Start. Страница обновится сама, когда привязка подтвердится.</value></data>
+  <data name="Telegram.ExpiresAt" xml:space="preserve"><value>Код действует до {0}</value></data>
+  <data name="Telegram.Linked" xml:space="preserve"><value>Привязан {0}</value></data>
+  <data name="Telegram.LinkedNow" xml:space="preserve"><value>Telegram привязан</value></data>
+  <data name="Telegram.Unlink" xml:space="preserve"><value>Отвязать</value></data>
+  <data name="Telegram.Unlinked" xml:space="preserve"><value>Telegram отвязан</value></data>
+  <data name="Telegram.UnlinkTitle" xml:space="preserve"><value>Отвязать Telegram?</value></data>
+  <data name="Telegram.UnlinkText" xml:space="preserve"><value>Вы перестанете получать уведомления. Привязать снова можно в любой момент.</value></data>
+  <data name="Telegram.HowTo" xml:space="preserve"><value>Как настроить</value></data>
+  <data name="Telegram.ForYou" xml:space="preserve"><value>Для вас</value></data>
+  <data name="Telegram.User1" xml:space="preserve"><value>Нажмите «Привязать Telegram».</value></data>
+  <data name="Telegram.User2" xml:space="preserve"><value>Откройте бота и нажмите Start.</value></data>
+  <data name="Telegram.User3" xml:space="preserve"><value>Вы получите сообщение с подтверждением.</value></data>
+  <data name="Telegram.User4" xml:space="preserve"><value>Новые вакансии из сканирований приходят одним сообщением на сканирование. Отвязать можно в любой момент.</value></data>
+  <data name="Telegram.ForOwner" xml:space="preserve"><value>Для владельца сервера</value></data>
+  <data name="Telegram.Owner1" xml:space="preserve"><value>Откройте @BotFather в Telegram, отправьте /newbot, следуйте подсказкам и скопируйте токен.</value></data>
+  <data name="Telegram.Owner2" xml:space="preserve"><value>В файле .env Karajob задайте TELEGRAM__BOTTOKEN=&lt;токен&gt; и KARAJOB__BASEURL=https://your-karajob-host (адрес, по которому вы открываете Karajob; он используется для ссылок в сообщениях).</value></data>
+  <data name="Telegram.Owner3" xml:space="preserve"><value>Выполните `docker compose up -d` для перезапуска. Публичный адрес не нужен: бот сам опрашивает Telegram.</value></data>
 </root>
