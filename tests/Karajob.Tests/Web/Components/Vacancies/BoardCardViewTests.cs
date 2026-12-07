@@ -83,6 +83,61 @@ public class BoardCardViewTests : VacancyWebFixture
     Assert.Single(cut.FindAll("a"), a => a.GetAttribute("href") == $"/vacancies/{CardId}");
   }
 
+  [Fact]
+  public void Render_StageDaysZero_ShowsToday()
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1", stageDays: 0));
+
+    Assert.Equal("today", cut.Find(".board-stage-age").TextContent.Trim());
+  }
+
+  [Theory]
+  [InlineData(1)]
+  [InlineData(3)]
+  [InlineData(7)]
+  public void Render_StageDaysUpToWeek_ShowsDaysAgo(int days)
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1", stageDays: days));
+
+    Assert.Equal($"{days} d ago", cut.Find(".board-stage-age").TextContent.Trim());
+  }
+
+  [Fact]
+  public void Render_StageDaysOverWeek_ShowsLocalDate()
+  {
+    var enteredAt = new DateTime(2026, 3, 5, 12, 30, 0, DateTimeKind.Utc);
+
+    var cut = RenderCard(Card("https://example.com/jobs/1", stageEnteredAt: enteredAt, stageDays: 8));
+
+    Assert.Equal("05.03.2026", cut.Find(".board-stage-age").TextContent.Trim());
+  }
+
+  [Fact]
+  public void Render_StageAge_ExposesLocalDateTimeAsEnteredAttribute()
+  {
+    var enteredAt = new DateTime(2026, 3, 5, 12, 30, 0, DateTimeKind.Utc);
+
+    var cut = RenderCard(Card("https://example.com/jobs/1", stageEnteredAt: enteredAt, stageDays: 2));
+
+    Assert.Equal("05.03.2026 12:30", cut.Find(".board-stage-age").GetAttribute("data-entered"));
+  }
+
+  [Fact]
+  public void Render_Stale_AddsStaleClassToCard()
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1", VacancyStage.Applied, isStale: true));
+
+    Assert.Contains("board-card-stale", cut.Find(".board-card").ClassList);
+  }
+
+  [Fact]
+  public void Render_NotStale_DoesNotAddStaleClass()
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1", VacancyStage.Applied, isStale: false));
+
+    Assert.DoesNotContain("board-card-stale", cut.Find(".board-card").ClassList);
+  }
+
   private IRenderedComponent<BoardCardView> RenderCard(BoardCard card)
   {
     Context.Render<MudPopoverProvider>();
@@ -93,8 +148,12 @@ public class BoardCardViewTests : VacancyWebFixture
     string url,
     VacancyStage stage = VacancyStage.Targeted,
     ApplicationOutcome? outcome = null,
-    string? title = null)
+    string? title = null,
+    DateTime? stageEnteredAt = null,
+    int stageDays = 0,
+    bool isStale = false)
   {
-    return new BoardCard(CardId, url, title, null, null, stage, outcome, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+    var entered = stageEnteredAt ?? new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    return new BoardCard(CardId, url, title, null, null, stage, outcome, entered, stageDays, isStale);
   }
 }

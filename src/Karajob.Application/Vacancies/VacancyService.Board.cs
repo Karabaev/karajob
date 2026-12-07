@@ -39,7 +39,9 @@ public partial class VacancyService
         v.RoleId is { } roleId ? roleNames[roleId] : null,
         v.Stage,
         v.Application?.Outcome,
-        v.DiscoveredAt))
+        v.DiscoveredAt,
+        0,
+        false))
       .ToList();
 
     var closedOutcomes = Enum.GetValues<ApplicationOutcome>()

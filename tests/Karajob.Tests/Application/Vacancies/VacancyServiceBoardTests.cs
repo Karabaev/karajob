@@ -160,6 +160,182 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   }
 
   [Fact]
+  public async Task GetBoardAsync_VacancyWithSingleStageChange_StageEnteredAtIsThatEvent()
+  {
+    var trackId = await CreateTrackAsync();
+    var id = await CreateOnBoardAsync(VacancyStage.Targeted, trackId);
+    Clock.UtcNow = Now.AddDays(2);
+
+    var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
+
+    Assert.Equal(id, card.Id);
+    Assert.Equal(LastStageChange(await LoadAsync(id)), card.StageEnteredAt);
+  }
+
+  [Fact]
+  public async Task GetBoardAsync_MovedToPreparingLater_StageEnteredAtIsLatestStageChange()
+  {
+    var trackId = await CreateTrackAsync();
+    var id = await CreateOnBoardAsync(VacancyStage.Targeted, trackId);
+    Clock.UtcNow = Now.AddDays(3);
+    await Service.MoveAsync(id, VacancyStage.Targeted, VacancyStage.Preparing);
+    Clock.UtcNow = Now.AddDays(5);
+
+    var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
+
+    Assert.Equal(Now.AddDays(3), card.StageEnteredAt);
+    Assert.Equal(2, card.StageDays);
+  }
+
+  [Fact]
+  public async Task GetBoardAsync_BackDatedApplied_StageEnteredAtIsAppliedAt()
+  {
+    var trackId = await CreateTrackAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
+    var id = await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
+    Clock.UtcNow = Now.AddDays(10);
+    var appliedAt = Now.AddDays(5);
+    await Service.ApplyAsync(id, VacancyStage.Preparing, Valid(trackId, cvVersionId, appliedAt));
+
+    var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
+
+    Assert.Equal(appliedAt, card.StageEnteredAt);
+    Assert.Equal(5, card.StageDays);
+  }
+
+  [Fact]
+  public async Task GetBoardAsync_StageEnteredOnSameLocalDay_StageDaysIsZero()
+  {
+    var trackId = await CreateTrackAsync();
+    await CreateOnBoardAsync(VacancyStage.Targeted, trackId);
+    Clock.UtcNow = Now.AddHours(5);
+
+    var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
+
+    Assert.Equal(0, card.StageDays);
+  }
+
+  [Fact]
+  public async Task GetBoardAsync_StageEnteredDaysAgo_StageDaysIsCalendarDifference()
+  {
+    var trackId = await CreateTrackAsync();
+    await CreateOnBoardAsync(VacancyStage.Preparing, trackId);
+    Clock.UtcNow = Now.AddHours(1).AddDays(3);
+
+    var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
+
+    Assert.Equal(3, card.StageDays);
+  }
+
+  [Fact]
+  public async Task GetBoardAsync_MoscowUser_StageDaysCountsLocalCalendarDays()
+  {
+    var moscow = TimeZoneInfo.FindSystemTimeZoneById("Europe/Moscow");
+    var trackId = await CreateTrackAsync();
+    await CreateOnBoardAsync(VacancyStage.Targeted, trackId);
+    Clock.UtcNow = new DateTime(2026, 11, 12, 21, 30, 0, DateTimeKind.Utc);
+
+    var card = Assert.Single((await ServiceFor(SeedData.OwnerId, moscow).GetBoardAsync(null)).Cards);
+
+    Assert.Equal(1, card.StageDays);
+  }
+
+  [Fact]
+  public async Task GetBoardAsync_AppliedIdleForMaturationDays_IsStale()
+  {
+    var trackId = await CreateTrackAsync();
+    await CreateOnBoardAsync(VacancyStage.Applied, trackId);
+    Clock.UtcNow = Now.AddHours(1).AddDays(14);
+
+    var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
+
+    Assert.True(card.IsStale);
+    Assert.Equal(14, card.StageDays);
+  }
+
+  [Fact]
+  public async Task GetBoardAsync_AppliedIdleOneDayBelowMaturation_IsNotStale()
+  {
+    var trackId = await CreateTrackAsync();
+    await CreateOnBoardAsync(VacancyStage.Applied, trackId);
+    Clock.UtcNow = Now.AddHours(1).AddDays(13);
+
+    var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
+
+    Assert.False(card.IsStale);
+  }
+
+  [Fact]
+  public async Task GetBoardAsync_AppliedWithRecentNote_IsNotStaleButKeepsStageDays()
+  {
+    var trackId = await CreateTrackAsync();
+    var id = await CreateOnBoardAsync(VacancyStage.Applied, trackId);
+    await Service.AddEventAsync(id, new VacancyEventInput(ApplicationEventType.Note, Now.AddDays(20), "pinged"));
+    Clock.UtcNow = Now.AddDays(30);
+
+    var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
+
+    Assert.False(card.IsStale);
+    Assert.Equal(30, card.StageDays);
+  }
+
+  [Fact]
+  public async Task GetBoardAsync_AppliedWithOldNote_IsStaleFromNoteDate()
+  {
+    var trackId = await CreateTrackAsync();
+    var id = await CreateOnBoardAsync(VacancyStage.Applied, trackId);
+    await Service.AddEventAsync(id, new VacancyEventInput(ApplicationEventType.Note, Now.AddDays(20), "pinged"));
+    Clock.UtcNow = Now.AddDays(34);
+
+    var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
+
+    Assert.True(card.IsStale);
+  }
+
+  [Fact]
+  public async Task GetBoardAsync_ShortenedMaturationDays_StaleThresholdFollowsGoal()
+  {
+    var trackId = await CreateTrackAsync();
+    await CreateOnBoardAsync(VacancyStage.Applied, trackId);
+    Clock.UtcNow = Now.AddHours(1).AddDays(8);
+    Assert.False(Assert.Single((await Service.GetBoardAsync(null)).Cards).IsStale);
+
+    await SetMaturationDaysAsync(7);
+
+    Assert.True(Assert.Single((await Service.GetBoardAsync(null)).Cards).IsStale);
+  }
+
+  [Fact]
+  public async Task GetBoardAsync_ExtendedMaturationDays_StaleThresholdFollowsGoal()
+  {
+    var trackId = await CreateTrackAsync();
+    await CreateOnBoardAsync(VacancyStage.Applied, trackId);
+    Clock.UtcNow = Now.AddHours(1).AddDays(14);
+    await SetMaturationDaysAsync(30);
+
+    var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
+
+    Assert.False(card.IsStale);
+  }
+
+  [Theory]
+  [InlineData(VacancyStage.Targeted)]
+  [InlineData(VacancyStage.Preparing)]
+  [InlineData(VacancyStage.Interviewing)]
+  [InlineData(VacancyStage.Closed)]
+  public async Task GetBoardAsync_NonAppliedStageIdleForLong_IsNeverStale(VacancyStage stage)
+  {
+    var trackId = await CreateTrackAsync();
+    await CreateOnBoardAsync(stage, trackId);
+    Clock.UtcNow = Now.AddDays(60);
+
+    var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
+
+    Assert.False(card.IsStale);
+    Assert.Equal(60, card.StageDays);
+  }
+
+  [Fact]
   public async Task MoveAsync_TargetedToPreparing_ChangesStageAndAddsStageEvent()
   {
     var trackId = await CreateTrackAsync();
@@ -655,6 +831,14 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   private static DateTime LastStageChange(Vacancy vacancy)
   {
     return vacancy.Events.Where(e => e.Type == ApplicationEventType.StageChanged).Max(e => e.OccurredAt);
+  }
+
+  private async Task SetMaturationDaysAsync(int days)
+  {
+    await using var context = Database.CreateContext(SeedData.OwnerId);
+    var goal = await context.SearchGoals.SingleAsync();
+    goal.MaturationDays = days;
+    await context.SaveChangesAsync();
   }
 
   private static ApplyInput Valid(Guid trackId, Guid cvVersionId, DateTime? appliedAt = null, string? coverLetter = null)
