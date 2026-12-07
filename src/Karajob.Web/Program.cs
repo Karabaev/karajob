@@ -85,6 +85,7 @@ builder.Services.AddScoped<MasterProfileService>();
 builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<CompanyImportParser>();
 builder.Services.AddScoped<CompanyImportService>();
+builder.Services.AddScoped<CompanyUpsertService>();
 builder.Services.AddScoped<JobBoardService>();
 builder.Services.AddScoped<TrackService>();
 builder.Services.AddScoped<CatalogService>();
