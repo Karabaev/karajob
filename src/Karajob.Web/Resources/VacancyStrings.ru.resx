@@ -54,6 +54,8 @@
   <data name="Apply.CoverLetter" xml:space="preserve"><value>Сопроводительное письмо</value></data>
   <data name="Apply.Submit" xml:space="preserve"><value>Откликнуться</value></data>
   <data name="BoardCard.Actions" xml:space="preserve"><value>Действия</value></data>
+  <data name="BoardCard.DaysAgo" xml:space="preserve"><value>{0} дн. назад</value></data>
+  <data name="BoardCard.Today" xml:space="preserve"><value>сегодня</value></data>
   <data name="Close.Outcome" xml:space="preserve"><value>Исход</value></data>
   <data name="Close.Submit" xml:space="preserve"><value>Закрыть</value></data>
   <data name="CreateCompany.Name" xml:space="preserve"><value>Название</value></data>

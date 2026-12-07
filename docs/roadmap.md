@@ -223,6 +223,10 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 - [x] #163 Telegram notifications: one bot (token in `.env`), a profile links its chat with a `/start` code from Profile Settings, a digest of new cards after each scan; outbound requests only.
 - [x] #164 Import companies with careers pages from JSON/CSV on the companies page: matched by domain, slug or alias, only empty careers URL / ATS board filled, new companies get the "needs review" mark (built here as `Company.NeedsReview`, cleared on a UI save). `karajob-company-research` filling the careers URL goes with #154.
 
+### I. Board
+
+- [x] #182 Board card shows the time in the current stage (relative up to 7 days, then the transition date; exact time in a tooltip) and highlights stale Applied cards in orange with the Weekly Review rule.
+
 ### Not in Phase 1
 
 `ILlmClient` and the `claude -p` worker, parsing a link with a button from the UI, CV adaptation with a button, LLM scoring of scanned postings, location and format filters in the scanner, hh.ru and job board feeds, the Contact entity, native Google Calendar sync from the app, a remote MCP connector with OAuth, form auto-filling, interview preparation. If you feel like adding something from this list along the way, write it into the backlog and move on.

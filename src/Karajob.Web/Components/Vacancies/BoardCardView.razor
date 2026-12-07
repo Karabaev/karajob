@@ -1,5 +1,5 @@
 @inject UserDates Dates
-<div class="board-card" data-id="@Card.Id">
+<div class="@(Card.IsStale ? "board-card board-card-stale" : "board-card")" data-id="@Card.Id">
   <MudPaper Elevation="1" Class="pa-2">
     <MudStack Spacing="1">
       <MudLink Href="@($"/vacancies/{Card.Id}")" Style="overflow-wrap: anywhere;">
@@ -22,7 +22,10 @@
         <MudText Typo="Typo.body2">@(Card.CompanyName ?? "—") · @(Card.RoleName ?? "—")</MudText>
       }
       <MudStack Row="true" Spacing="1" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
-        <MudText Typo="Typo.caption" Class="mud-text-secondary">@Dates.Format(Card.DiscoveredAt)</MudText>
+        <MudTooltip Text="@_enteredAt">
+          <MudText Typo="Typo.caption" Class="@(Card.IsStale ? "board-stage-age mud-warning-text" : "board-stage-age mud-text-secondary")"
+                   data-entered="@_enteredAt">@StageAge()</MudText>
+        </MudTooltip>
         @if (_openUrl is { } openUrl)
         {
           <MudTooltip Text="@L["Page.OpenLink"]">
@@ -56,8 +59,11 @@
 </div>
 
 @code {
+  private const int RelativeDaysLimit = 7;
+
   private VacancyStage? _next;
   private string? _openUrl;
+  private string _enteredAt = string.Empty;
 
   [Parameter, EditorRequired]
   public BoardCard Card { get; set; } = null!;
@@ -74,5 +80,16 @@
   {
     _next = BoardMoves.Next(Card.Stage);
     _openUrl = VacancyText.OpenableUrl(Card.Url);
+    _enteredAt = Dates.FormatDateTime(Card.StageEnteredAt);
+  }
+
+  private string StageAge()
+  {
+    return Card.StageDays switch
+    {
+      0 => L["BoardCard.Today"],
+      <= RelativeDaysLimit => L["BoardCard.DaysAgo", Card.StageDays],
+      _ => Dates.FormatDate(Card.StageEnteredAt),
+    };
   }
 }

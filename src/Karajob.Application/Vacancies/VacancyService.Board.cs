@@ -29,19 +29,38 @@ public partial class VacancyService
       .Where(r => roleIds.Contains(r.Id))
       .ToDictionaryAsync(r => r.Id, r => r.Name, cancellationToken);
 
+    var vacancyIds = vacancies.Select(v => v.Id).ToList();
+    var activity = await db.ApplicationEvents.AsNoTracking()
+      .Where(e => vacancyIds.Contains(e.VacancyId))
+      .GroupBy(e => e.VacancyId)
+      .Select(g => new
+      {
+        VacancyId = g.Key,
+        StageEnteredAt = g.Where(e => e.Type == ApplicationEventType.StageChanged).Max(e => e.OccurredAt),
+        LastActivity = g.Max(e => e.OccurredAt),
+      })
+      .ToDictionaryAsync(a => a.VacancyId, cancellationToken);
+    var maturationDays = await db.SearchGoals.AsNoTracking().Select(g => g.MaturationDays).SingleAsync(cancellationToken);
+    var now = timeProvider.GetUtcNow().UtcDateTime;
+    var zone = currentUser.TimeZone;
+
     var cards = vacancies
       .OrderByDescending(v => v.DiscoveredAt)
-      .Select(v => new BoardCard(
-        v.Id,
-        v.Url,
-        v.Title,
-        v.CompanyId is { } companyId ? companyNames[companyId] : null,
-        v.RoleId is { } roleId ? roleNames[roleId] : null,
-        v.Stage,
-        v.Application?.Outcome,
-        v.DiscoveredAt,
-        0,
-        false))
+      .Select(v =>
+      {
+        var events = activity[v.Id];
+        return new BoardCard(
+          v.Id,
+          v.Url,
+          v.Title,
+          v.CompanyId is { } companyId ? companyNames[companyId] : null,
+          v.RoleId is { } roleId ? roleNames[roleId] : null,
+          v.Stage,
+          v.Application?.Outcome,
+          events.StageEnteredAt,
+          StaleApplicationRule.IdleDays(events.StageEnteredAt, now, zone),
+          v.Stage == VacancyStage.Applied && StaleApplicationRule.IsStale(events.LastActivity, now, maturationDays, zone));
+      })
       .ToList();
 
     var closedOutcomes = Enum.GetValues<ApplicationOutcome>()
