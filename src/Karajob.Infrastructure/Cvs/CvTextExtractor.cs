@@ -1,3 +1,5 @@
+using System.Text;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using Karajob.Application.Cvs;
@@ -10,15 +12,12 @@ namespace Karajob.Infrastructure.Cvs;
 
 public class CvTextExtractor(ILogger<CvTextExtractor> logger) : ICvTextExtractor
 {
-  public const string PdfContentType = "application/pdf";
-  public const string DocxContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-
   public string? Extract(Stream content, string contentType)
   {
     Func<Stream, string> read = contentType switch
     {
-      PdfContentType => ReadPdf,
-      DocxContentType => ReadDocx,
+      CvContentTypes.Pdf => ReadPdf,
+      CvContentTypes.Docx => ReadDocx,
       _ => throw new ArgumentException($"Unsupported CV content type '{contentType}'.", nameof(contentType)),
     };
 
@@ -27,7 +26,7 @@ public class CvTextExtractor(ILogger<CvTextExtractor> logger) : ICvTextExtractor
       var text = Normalize.LineEndings(read(content)).Trim();
       return text.Length == 0 ? null : text;
     }
-    catch (Exception exception) when (exception is not OperationCanceledException)
+    catch (Exception exception)
     {
       // Third-party parsers throw many unrelated exception types for corrupt input; a bad file must not fail the upload.
       logger.LogWarning(exception, "Could not extract text from a CV file of type {ContentType}", contentType);
@@ -47,7 +46,36 @@ public class CvTextExtractor(ILogger<CvTextExtractor> logger) : ICvTextExtractor
   private static string ReadDocx(Stream content)
   {
     using var document = WordprocessingDocument.Open(content, false);
-    var paragraphs = document.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>();
-    return string.Join("\n", paragraphs.Select(p => p.InnerText));
+    var paragraphs = document.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>()
+      .Where(p => !p.Ancestors<Paragraph>().Any() && !IsFallback(p));
+    return string.Join("\n", paragraphs.Select(ParagraphText));
+  }
+
+  // InnerText drops tabs and line breaks, and Word stores a text box twice (AlternateContent Choice and Fallback).
+  private static string ParagraphText(Paragraph paragraph)
+  {
+    var text = new StringBuilder();
+    foreach (var element in paragraph.Descendants().Where(e => !IsFallback(e)))
+    {
+      switch (element)
+      {
+        case Text run:
+          text.Append(run.Text);
+          break;
+        case TabChar:
+          text.Append('\t');
+          break;
+        case Break or CarriageReturn or Paragraph:
+          text.Append('\n');
+          break;
+      }
+    }
+
+    return text.ToString();
+  }
+
+  private static bool IsFallback(OpenXmlElement element)
+  {
+    return element.Ancestors<AlternateContentFallback>().Any();
   }
 }

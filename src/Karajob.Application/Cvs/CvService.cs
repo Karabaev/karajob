@@ -22,8 +22,6 @@ public class CvService(
 {
   public const string FileErrorKey = "File";
 
-  private const string PdfContentType = "application/pdf";
-  private const string DocxContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
   public async Task<IReadOnlyList<CvListItem>> ListAsync(CancellationToken cancellationToken = default)
   {
@@ -297,8 +295,8 @@ public class CvService(
     var extension = Path.GetExtension(fileName).ToLowerInvariant();
     var contentType = extension switch
     {
-      ".pdf" => PdfContentType,
-      ".docx" => DocxContentType,
+      ".pdf" => CvContentTypes.Pdf,
+      ".docx" => CvContentTypes.Docx,
       _ => null,
     };
 

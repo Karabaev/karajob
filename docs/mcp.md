@@ -50,7 +50,7 @@ Claude Desktop's local config starts stdio servers, so the HTTP endpoint is brid
 | Tool | What it returns |
 | --- | --- |
 | `get_search_context` | The search goal, the active tracks (status Active or Expanded) in brief: id, name, role, locations, work formats, language, positioning, primary CV; and the CV list with versions (newest first). Call it first in any scenario. |
-| `get_cv_text` | The plain text of a CV version, by a version id or by a CV id (the CV's newest version): CV id and name, version id, file name, upload time, and the text. The text is extracted on upload (PDF, DOCX); it is `null` when the file has no text layer, such as a scanned PDF. |
+| `get_cv_text` | The plain text of a CV version, by a version id or by a CV id (the CV's newest version): CV id and name, version id, file name, upload time, and the text. The text is extracted on upload (PDF, DOCX); it is `null` when no text could be extracted, such as from a scanned PDF or an unreadable file. |
 | `get_master_profile` | The current master profile Markdown with its version id and save time; `exists` is `false` when the profile has none yet. |
 
 ## Check from a terminal

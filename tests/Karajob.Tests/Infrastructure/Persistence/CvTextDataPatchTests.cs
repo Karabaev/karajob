@@ -1,3 +1,4 @@
+using Karajob.Application.Cvs;
 using Karajob.Domain.Cvs;
 using Karajob.Infrastructure.Cvs;
 using Karajob.Infrastructure.Persistence;
@@ -54,7 +55,7 @@ public class CvTextDataPatchTests : IAsyncLifetime
       SeedData.OwnerId,
       "cv.docx",
       CvFixtureFiles.Docx(["Docx resume"]),
-      CvTextExtractor.DocxContentType);
+      CvContentTypes.Docx);
 
     await ApplyAsync();
 
@@ -115,7 +116,7 @@ public class CvTextDataPatchTests : IAsyncLifetime
     Guid userId,
     string fileName,
     byte[]? content,
-    string contentType = CvTextExtractor.PdfContentType,
+    string contentType = CvContentTypes.Pdf,
     string? extractedText = null)
   {
     var path = $"cv/{userId:N}/{Guid.NewGuid():N}-{fileName}";

@@ -19,7 +19,7 @@ public class CvTextDataPatch(IFileStorage fileStorage, ICvTextExtractor extracto
 
     var filled = 0;
     var withoutText = 0;
-    var missingFiles = 0;
+    var unreadableFiles = 0;
     foreach (var version in versions)
     {
       try
@@ -27,10 +27,10 @@ public class CvTextDataPatch(IFileStorage fileStorage, ICvTextExtractor extracto
         using var stream = fileStorage.OpenRead(version.StoragePath);
         version.ExtractedText = extractor.Extract(stream, version.ContentType);
       }
-      catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+      catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
       {
-        logger.LogWarning("CV version {VersionId} file '{StoragePath}' is missing, text left empty", version.Id, version.StoragePath);
-        missingFiles++;
+        logger.LogWarning(exception, "CV version {VersionId} file '{StoragePath}' could not be read, text left empty", version.Id, version.StoragePath);
+        unreadableFiles++;
         continue;
       }
 
@@ -45,9 +45,9 @@ public class CvTextDataPatch(IFileStorage fileStorage, ICvTextExtractor extracto
 
     await context.SaveChangesAsync(cancellationToken);
     logger.LogInformation(
-      "CV text extraction: {Filled} filled, {WithoutText} without text, {MissingFiles} missing files",
+      "CV text extraction: {Filled} filled, {WithoutText} without text, {UnreadableFiles} unreadable files",
       filled,
       withoutText,
-      missingFiles);
+      unreadableFiles);
   }
 }

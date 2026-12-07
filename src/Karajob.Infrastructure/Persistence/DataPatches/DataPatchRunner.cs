@@ -44,6 +44,7 @@ public class DataPatchRunner(IEnumerable<IDataPatch> patches, TimeProvider timeP
     catch
     {
       context.ChangeTracker.Clear();
+      logger.LogError("Data patch {Number} {Name} failed and was rolled back", patch.Number, patch.Name);
       throw;
     }
   }

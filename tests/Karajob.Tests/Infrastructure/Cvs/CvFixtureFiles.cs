@@ -61,6 +61,19 @@ internal static class CvFixtureFiles
     return stream.ToArray();
   }
 
+  public static byte[] DocxBody(params OpenXmlElement[] elements)
+  {
+    using var stream = new MemoryStream();
+    using (var document = WordprocessingDocument.Create(stream, WordprocessingDocumentType.Document))
+    {
+      var main = document.AddMainDocumentPart();
+      main.Document = new Document(new Body(elements));
+      main.Document.Save();
+    }
+
+    return stream.ToArray();
+  }
+
   private static Paragraph NewParagraph(string text)
   {
     return new Paragraph(new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve }));

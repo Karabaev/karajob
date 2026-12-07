@@ -28,14 +28,13 @@ public class DatabaseInitializer(
 
     await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
     var pending = (await context.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
-    string? backupPath = null;
     if (pending.Count == 0)
     {
       logger.LogInformation("Database is up to date, no pending migrations");
     }
     else
     {
-      backupPath = databaseExisted ? Backup(databasePath!, pending[^1]) : null;
+      var backupPath = databaseExisted ? Backup(databasePath!, pending[^1]) : null;
       logger.LogInformation("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
       try
       {
@@ -57,10 +56,7 @@ public class DatabaseInitializer(
     }
     catch (Exception exception)
     {
-      var message = backupPath is null
-        ? "Data patch failed."
-        : $"Data patch failed. Restore the backup from '{backupPath}'.";
-      logger.LogCritical(exception, "{Message}", message);
+      logger.LogCritical(exception, "A data patch failed and was rolled back; it runs again on the next start");
       throw;
     }
 

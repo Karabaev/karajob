@@ -1,3 +1,4 @@
+using Karajob.Application.Cvs;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Tests.Infrastructure.Cvs;
 using Karajob.Tests.Infrastructure.Persistence;
@@ -144,5 +145,40 @@ public class CvServiceTextTests : CvServiceFixture
   {
     await using var context = Database.CreateContext(SeedData.OwnerId);
     return await context.CvVersions.Where(v => v.Id == versionId).Select(v => v.ExtractedText).SingleAsync();
+  }
+
+  [Fact]
+  public async Task CreateAsync_ExtractorThrows_DeletesStoredFileAndSavesNothing()
+  {
+    var failure = new InvalidOperationException("extractor broke");
+    var service = TestDbContextFactory.CreateCvService(Database, SeedData.OwnerId, Storage, Clock, Options, new ThrowingExtractor(failure));
+
+    var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateAsync(Input(), Upload()));
+
+    Assert.Same(failure, thrown);
+    Assert.Empty(Storage.Paths);
+    Assert.Equal(0, await CountDocumentsAsync());
+  }
+
+  [Fact]
+  public async Task AddVersionAsync_ExtractorThrows_DeletesStoredFileAndKeepsOneVersion()
+  {
+    var created = await Service.CreateAsync(Input(), Upload());
+    var failure = new InvalidOperationException("extractor broke");
+    var service = TestDbContextFactory.CreateCvService(Database, SeedData.OwnerId, Storage, Clock, Options, new ThrowingExtractor(failure));
+
+    var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => service.AddVersionAsync(created.Id, Upload()));
+
+    Assert.Same(failure, thrown);
+    Assert.Single(Storage.Paths);
+    Assert.Equal(1, await CountVersionsAsync());
+  }
+
+  private class ThrowingExtractor(Exception failure) : ICvTextExtractor
+  {
+    public string? Extract(Stream content, string contentType)
+    {
+      throw failure;
+    }
   }
 }

@@ -57,9 +57,10 @@ internal class TestDbContextFactory(SqliteTestDatabase database, Guid userId) : 
     Guid userId,
     IFileStorage fileStorage,
     TimeProvider timeProvider,
-    CvOptions options)
+    CvOptions options,
+    ICvTextExtractor? textExtractor = null)
   {
-    return new CvService(new TestDbContextFactory(database, userId), new FixedCurrentUser(userId), fileStorage, new CvTextExtractor(NullLogger<CvTextExtractor>.Instance), timeProvider, options, NullLogger<CvService>.Instance, TestLocalizer.For<CvMessages>());
+    return new CvService(new TestDbContextFactory(database, userId), new FixedCurrentUser(userId), fileStorage, textExtractor ?? new CvTextExtractor(NullLogger<CvTextExtractor>.Instance), timeProvider, options, NullLogger<CvService>.Instance, TestLocalizer.For<CvMessages>());
   }
 
   public static TagService CreateTagService(SqliteTestDatabase database, Guid userId)

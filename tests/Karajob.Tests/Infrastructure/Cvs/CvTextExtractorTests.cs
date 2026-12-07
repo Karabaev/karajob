@@ -1,3 +1,7 @@
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Wordprocessing;
+using Vml = DocumentFormat.OpenXml.Vml;
+using Karajob.Application.Cvs;
 using Karajob.Infrastructure.Cvs;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -12,7 +16,7 @@ public class CvTextExtractorTests
   {
     var bytes = CvFixtureFiles.Pdf("Jane Doe", "Senior Unity Developer", "Belgrade");
 
-    var text = Extract(bytes, CvTextExtractor.PdfContentType);
+    var text = Extract(bytes, CvContentTypes.Pdf);
 
     Assert.NotNull(text);
     Assert.Contains("Jane Doe", text);
@@ -25,7 +29,7 @@ public class CvTextExtractorTests
   {
     var bytes = CvFixtureFiles.Pdf("Jane Doe", "Belgrade");
 
-    var text = Extract(bytes, CvTextExtractor.PdfContentType);
+    var text = Extract(bytes, CvContentTypes.Pdf);
 
     Assert.NotNull(text);
     Assert.Equal(text.Trim(), text);
@@ -37,7 +41,7 @@ public class CvTextExtractorTests
   {
     var bytes = CvFixtureFiles.Pdf();
 
-    Assert.Null(Extract(bytes, CvTextExtractor.PdfContentType));
+    Assert.Null(Extract(bytes, CvContentTypes.Pdf));
   }
 
   [Fact]
@@ -45,7 +49,7 @@ public class CvTextExtractorTests
   {
     byte[] garbage = [0x25, 0x50, 0x44, 0x46, 1, 2, 3, 4, 5];
 
-    Assert.Null(Extract(garbage, CvTextExtractor.PdfContentType));
+    Assert.Null(Extract(garbage, CvContentTypes.Pdf));
   }
 
   [Fact]
@@ -53,7 +57,7 @@ public class CvTextExtractorTests
   {
     var bytes = CvFixtureFiles.Docx(["Jane Doe", "Senior Unity Developer"]);
 
-    var text = Extract(bytes, CvTextExtractor.DocxContentType);
+    var text = Extract(bytes, CvContentTypes.Docx);
 
     Assert.NotNull(text);
     Assert.Equal(["Jane Doe", "Senior Unity Developer"], text.Split('\n'));
@@ -64,7 +68,7 @@ public class CvTextExtractorTests
   {
     var bytes = CvFixtureFiles.Docx(["Skills"], [["Unity", "C#"], ["Godot", "GDScript"]]);
 
-    var text = Extract(bytes, CvTextExtractor.DocxContentType);
+    var text = Extract(bytes, CvContentTypes.Docx);
 
     Assert.NotNull(text);
     Assert.Contains("Skills", text);
@@ -79,7 +83,41 @@ public class CvTextExtractorTests
   {
     byte[] garbage = [0x50, 0x4B, 0x03, 0x04, 9, 9, 9, 9];
 
-    Assert.Null(Extract(garbage, CvTextExtractor.DocxContentType));
+    Assert.Null(Extract(garbage, CvContentTypes.Docx));
+  }
+
+  [Fact]
+  public void Extract_DocxTabsAndBreaks_KeepsSeparators()
+  {
+    var bytes = CvFixtureFiles.DocxBody(new Paragraph(new Run(
+      new Text("Senior Developer"),
+      new TabChar(),
+      new Text("2021 - 2024"),
+      new Break(),
+      new Text("Unity, C#"))));
+
+    var text = Extract(bytes, CvContentTypes.Docx);
+
+    Assert.Equal("Senior Developer\t2021 - 2024\nUnity, C#", text);
+  }
+
+  [Fact]
+  public void Extract_DocxTextBox_ReadsItOnce()
+  {
+    var bytes = CvFixtureFiles.DocxBody(
+      new Paragraph(new Run(new Text("Jane Doe"))),
+      new Paragraph(new Run(new AlternateContent(
+        new AlternateContentChoice(TextBox("Sidebar skills")) { Requires = "wps" },
+        new AlternateContentFallback(TextBox("Sidebar skills"))))));
+
+    var text = Extract(bytes, CvContentTypes.Docx);
+
+    Assert.Equal("Jane Doe\n\nSidebar skills", text);
+  }
+
+  private static Picture TextBox(string text)
+  {
+    return new Picture(new Vml.Shape(new Vml.TextBox(new TextBoxContent(new Paragraph(new Run(new Text(text)))))));
   }
 
   [Fact]
@@ -87,7 +125,7 @@ public class CvTextExtractorTests
   {
     var bytes = CvFixtureFiles.Docx(["   ", "", "\t"]);
 
-    Assert.Null(Extract(bytes, CvTextExtractor.DocxContentType));
+    Assert.Null(Extract(bytes, CvContentTypes.Docx));
   }
 
   [Fact]
