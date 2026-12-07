@@ -1,0 +1,4 @@
+.board-card-stale {
+  border-left: 4px solid var(--mud-palette-warning);
+  border-radius: var(--mud-default-borderradius);
+}

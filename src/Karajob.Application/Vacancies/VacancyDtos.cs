@@ -93,7 +93,9 @@ public record BoardCard(
   string? RoleName,
   VacancyStage Stage,
   ApplicationOutcome? Outcome,
-  DateTime DiscoveredAt);
+  DateTime StageEnteredAt,
+  int StageDays,
+  bool IsStale);
 
 public record BoardView(IReadOnlyList<BoardCard> Cards, IReadOnlyDictionary<ApplicationOutcome, int> ClosedOutcomes);
 
