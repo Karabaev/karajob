@@ -1,6 +1,6 @@
 # MCP: connecting Claude to Karajob
 
-Karajob serves an MCP server at `/mcp` (Streamable HTTP, stateless) in the same process as the UI and the REST API. Claude Code and Claude Desktop call its tools to read your tracker data (tools that change it come later in Phase 1); the tools are thin wrappers over the same services the UI uses.
+Karajob serves an MCP server at `/mcp` (Streamable HTTP, stateless) in the same process as the UI and the REST API. Claude Code and Claude Desktop call its tools to read your tracker data and add to it; the tools are thin wrappers over the same services the UI uses.
 
 ## 1. Get a token
 
@@ -52,6 +52,10 @@ Claude Desktop's local config starts stdio servers, so the HTTP endpoint is brid
 | `get_search_context` | The search goal, the active tracks (status Active or Expanded) in brief: id, name, role, locations, work formats, language, positioning, primary CV; and the CV list with versions (newest first). Call it first in any scenario. |
 | `get_cv_text` | The plain text of a CV version, by a version id or by a CV id (the CV's newest version): CV id and name, version id, file name, upload time, and the text. The text is extracted on upload (PDF, DOCX); it is `null` when no text could be extracted, such as from a scanned PDF or an unreadable file. |
 | `get_master_profile` | The current master profile Markdown with its version id and save time; `exists` is `false` when the profile has none yet. |
+| `upsert_company` | Finds a company (by slug, domain, name or alias) or creates it. A provided value replaces the stored one (a list is replaced whole), an omitted or empty one is kept. Locations are directory names; job board and ATS hosts never become the company's website or domain. Returns the slug, whether the company was created, updated or unchanged, and warnings about values that were not saved. A name shared with a company on another website is an error until the slug says which one is meant. |
+| `add_company_project` | Adds a project (name, status, engine, genre, URL) to a company by its slug. A project with the same name is updated, not duplicated. |
+
+Companies are shared by all profiles. A company created or changed by these tools is marked **needs review** until it is saved in the UI.
 
 ## Check from a terminal
 

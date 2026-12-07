@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Karajob.Application.Companies;
 using Karajob.Application.Users;
+using Karajob.Infrastructure.Persistence;
+using Karajob.Web.Users;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
@@ -65,21 +67,21 @@ public class McpCompanyToolsTests : IDisposable
     await using var client = await ConnectAsync();
     await client.CallToolAsync(UpsertTool, new Dictionary<string, object?>
     {
-      ["name"] = "Pixel Forge",
-      ["slug"] = "pf-slug",
-      ["website"] = "https://pixelforge.example",
+      ["name"] = "Conflict Studio",
+      ["slug"] = "cs-slug",
+      ["website"] = "https://conflict-studio.example",
     });
 
     var result = await client.CallToolAsync(UpsertTool, new Dictionary<string, object?>
     {
-      ["name"] = "Pixel Forge",
+      ["name"] = "Conflict Studio",
       ["website"] = "https://other.example",
     });
 
     Assert.True(result.IsError);
     var text = TextOf(result);
-    Assert.Contains("Pixel Forge", text);
-    Assert.Contains("pf-slug", text);
+    Assert.Contains("Conflict Studio", text);
+    Assert.Contains("cs-slug", text);
   }
 
   [Fact]
@@ -172,6 +174,7 @@ public class McpCompanyToolsTests : IDisposable
   private async Task<CompanyDetails> FindAsync(string slug)
   {
     using var scope = factory.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<ProfileCurrentUser>().SetUserId(SeedData.OwnerId);
     var company = await scope.ServiceProvider.GetRequiredService<CompanyService>().FindBySlugAsync(slug);
     Assert.NotNull(company);
     return company;

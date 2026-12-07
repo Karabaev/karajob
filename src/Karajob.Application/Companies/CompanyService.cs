@@ -155,7 +155,12 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     return changed;
   }
 
-  public async Task<CompanyDetails> UpdateAsync(Guid companyId, CompanyInput input, CancellationToken cancellationToken = default)
+  public Task<CompanyDetails> UpdateAsync(Guid companyId, CompanyInput input, CancellationToken cancellationToken = default)
+  {
+    return UpdateAsync(companyId, input, false, cancellationToken);
+  }
+
+  public async Task<CompanyDetails> UpdateAsync(Guid companyId, CompanyInput input, bool needsReview, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
     var company = await FindCompanyAsync(db, companyId, cancellationToken);
@@ -166,11 +171,19 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     company.Website = normalized.Website;
     company.CareersUrl = normalized.CareersUrl;
     company.Description = normalized.Description;
-    company.NeedsReview = false;
+    company.NeedsReview = needsReview;
     SyncValues(company, normalized);
 
     await db.SaveChangesAsync(cancellationToken);
     return await BuildDetailsAsync(db, company, cancellationToken);
+  }
+
+  public async Task MarkNeedsReviewAsync(Guid companyId, CancellationToken cancellationToken = default)
+  {
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var company = await FindCompanyAsync(db, companyId, cancellationToken);
+    company.NeedsReview = true;
+    await db.SaveChangesAsync(cancellationToken);
   }
 
   public async Task DeleteAsync(Guid companyId, CancellationToken cancellationToken = default)

@@ -30,4 +30,10 @@
   <data name="Import.JsonValueNotText" xml:space="preserve"><value>Значение '{0}' должно быть текстом</value></data>
   <data name="Import.CsvNameColumnMissing" xml:space="preserve"><value>В CSV-файле нужна колонка 'name'</value></data>
   <data name="Import.CsvUnterminatedQuote" xml:space="preserve"><value>В CSV-файле есть значение в кавычках без закрывающей кавычки</value></data>
+  <data name="Error.NamesakeCompany" xml:space="preserve"><value>Компания '{0}' (slug '{1}') уже носит это название, но у неё другой сайт. Если это та же компания, повторите со slug '{1}', иначе укажите новый slug</value></data>
+  <data name="Error.CompanyNotFound" xml:space="preserve"><value>Компания '{0}' не найдена</value></data>
+  <data name="Error.ProjectStatusRequired" xml:space="preserve"><value>Для нового проекта нужен статус: Announced, InDevelopment или Released</value></data>
+  <data name="Warning.JobBoardHost" xml:space="preserve"><value>'{0}' относится к джоб-борду или ATS, а не к компании: не сохранено</value></data>
+  <data name="Warning.UnknownLocation" xml:space="preserve"><value>Неизвестная локация '{0}': не сохранена. Известные локации: {1}</value></data>
+  <data name="Warning.UnknownEngine" xml:space="preserve"><value>Неизвестный движок '{0}': не сохранён. Известные движки: {1}</value></data>
 </root>

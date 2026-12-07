@@ -30,4 +30,10 @@
   <data name="Import.JsonValueNotText" xml:space="preserve"><value>The value of '{0}' must be text</value></data>
   <data name="Import.CsvNameColumnMissing" xml:space="preserve"><value>The CSV file needs a 'name' column</value></data>
   <data name="Import.CsvUnterminatedQuote" xml:space="preserve"><value>The CSV file has a quoted value that is never closed</value></data>
+  <data name="Error.NamesakeCompany" xml:space="preserve"><value>Company '{0}' (slug '{1}') already has this name but another website. If it is the same company, retry with slug '{1}'; otherwise retry with a new slug</value></data>
+  <data name="Error.CompanyNotFound" xml:space="preserve"><value>Company '{0}' was not found</value></data>
+  <data name="Error.ProjectStatusRequired" xml:space="preserve"><value>A new project needs a status: Announced, InDevelopment or Released</value></data>
+  <data name="Warning.JobBoardHost" xml:space="preserve"><value>'{0}' belongs to a job board or an ATS, not to the company: not saved</value></data>
+  <data name="Warning.UnknownLocation" xml:space="preserve"><value>Unknown location '{0}': not saved. Known locations: {1}</value></data>
+  <data name="Warning.UnknownEngine" xml:space="preserve"><value>Unknown engine '{0}': not saved. Known engines: {1}</value></data>
 </root>
