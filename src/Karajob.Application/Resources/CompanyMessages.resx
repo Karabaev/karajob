@@ -36,4 +36,5 @@
   <data name="Warning.JobBoardHost" xml:space="preserve"><value>'{0}' belongs to a job board or an ATS, not to the company: not saved</value></data>
   <data name="Warning.UnknownLocation" xml:space="preserve"><value>Unknown location '{0}': not saved. Known locations: {1}</value></data>
   <data name="Warning.UnknownEngine" xml:space="preserve"><value>Unknown engine '{0}': not saved. Known engines: {1}</value></data>
+  <data name="Warning.SlugNotUsed" xml:space="preserve"><value>Slug '{0}' was not used: this is the existing company '{1}' (slug '{2}')</value></data>
 </root>

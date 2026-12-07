@@ -36,4 +36,5 @@
   <data name="Warning.JobBoardHost" xml:space="preserve"><value>'{0}' относится к джоб-борду или ATS, а не к компании: не сохранено</value></data>
   <data name="Warning.UnknownLocation" xml:space="preserve"><value>Неизвестная локация '{0}': не сохранена. Известные локации: {1}</value></data>
   <data name="Warning.UnknownEngine" xml:space="preserve"><value>Неизвестный движок '{0}': не сохранён. Известные движки: {1}</value></data>
+  <data name="Warning.SlugNotUsed" xml:space="preserve"><value>Slug '{0}' не использован: это существующая компания '{1}' (slug '{2}')</value></data>
 </root>

@@ -178,14 +178,6 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     return await BuildDetailsAsync(db, company, cancellationToken);
   }
 
-  public async Task MarkNeedsReviewAsync(Guid companyId, CancellationToken cancellationToken = default)
-  {
-    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-    var company = await FindCompanyAsync(db, companyId, cancellationToken);
-    company.NeedsReview = true;
-    await db.SaveChangesAsync(cancellationToken);
-  }
-
   public async Task DeleteAsync(Guid companyId, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -207,10 +199,15 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     await db.SaveChangesAsync(cancellationToken);
   }
 
-  public async Task<ProjectItem> AddProjectAsync(Guid companyId, ProjectInput input, CancellationToken cancellationToken = default)
+  public Task<ProjectItem> AddProjectAsync(Guid companyId, ProjectInput input, CancellationToken cancellationToken = default)
+  {
+    return AddProjectAsync(companyId, input, false, cancellationToken);
+  }
+
+  public async Task<ProjectItem> AddProjectAsync(Guid companyId, ProjectInput input, bool markForReview, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-    await FindCompanyAsync(db, companyId, cancellationToken);
+    var company = await FindCompanyAsync(db, companyId, cancellationToken);
     var normalized = await ValidateProjectAsync(db, input, cancellationToken);
 
     var project = new Project(companyId, normalized.Name, input.Status)
@@ -220,11 +217,17 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       Url = normalized.Url,
     };
     db.Projects.Add(project);
+    company.NeedsReview |= markForReview;
     await db.SaveChangesAsync(cancellationToken);
     return ToItem(project, await FindEngineNameAsync(db, project.EngineId, cancellationToken));
   }
 
-  public async Task<ProjectItem> UpdateProjectAsync(Guid projectId, ProjectInput input, CancellationToken cancellationToken = default)
+  public Task<ProjectItem> UpdateProjectAsync(Guid projectId, ProjectInput input, CancellationToken cancellationToken = default)
+  {
+    return UpdateProjectAsync(projectId, input, false, cancellationToken);
+  }
+
+  public async Task<ProjectItem> UpdateProjectAsync(Guid projectId, ProjectInput input, bool markForReview, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
     var project = await FindProjectAsync(db, projectId, cancellationToken);
@@ -235,6 +238,12 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     project.EngineId = input.EngineId;
     project.Status = input.Status;
     project.Url = normalized.Url;
+    if (markForReview)
+    {
+      var company = await FindCompanyAsync(db, project.CompanyId, cancellationToken);
+      company.NeedsReview = true;
+    }
+
     await db.SaveChangesAsync(cancellationToken);
     return ToItem(project, await FindEngineNameAsync(db, project.EngineId, cancellationToken));
   }

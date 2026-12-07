@@ -19,8 +19,11 @@ public class CompanyUpsertService(
     var warnings = new List<string>();
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
+    // A board URL may point at an IP or a single-label host, which no company domain can equal.
     var boardHosts = (await db.JobBoards.AsNoTracking().Select(b => b.Url).ToListAsync(cancellationToken))
-      .Select(url => Normalize.Domain(url))
+      .Select(url => new Uri(url))
+      .Where(url => url.HostNameType == UriHostNameType.Dns && url.Host.Contains('.'))
+      .Select(url => Normalize.Domain(url.Host))
       .ToList();
 
     var website = NormalizeUrl(input.Website, nameof(CompanyUpsertInput.Website), "Error.WebsiteInvalid");
@@ -50,9 +53,14 @@ public class CompanyUpsertService(
     }
 
     var aliases = Provided(input.Aliases).Select(a => Normalize.Alias(a)).Distinct().ToList();
-    var existing = await FindAsync(db, input.Slug, name, DistinctWith(domains, websiteDomain), aliases, cancellationToken);
+    var slug = BlankToNull(input.Slug) is { } rawSlug ? NormalizeSlug(rawSlug) : null;
+    var existing = await FindAsync(db, slug, name, DistinctWith(domains, websiteDomain), aliases, cancellationToken);
     var current = existing is null ? null : await companies.FindBySlugAsync(existing.Slug, cancellationToken);
     var targetId = current?.Id ?? Guid.Empty;
+    if (current is not null && slug is not null && current.Slug != slug)
+    {
+      warnings.Add(localizer["Warning.SlugNotUsed", slug, current.Name, current.Slug]);
+    }
 
     var takenDomains = await (
         from d in db.CompanyDomains
@@ -84,6 +92,7 @@ public class CompanyUpsertService(
     aliases = aliases.Where(a => takenAliases.All(t => t.Value != a)).ToList();
     if (websiteDomain is not null && takenDomains.ContainsKey(websiteDomain))
     {
+      website = null;
       websiteDomain = null;
     }
 
@@ -107,7 +116,7 @@ public class CompanyUpsertService(
 
     var isKnownAlias = current is not null && current.Aliases.Contains(Normalize.Alias(name));
     var merged = new CompanyInput(
-      current?.Slug ?? NewSlug(input.Slug, name),
+      current?.Slug ?? slug ?? NormalizeSlug(Normalize.Slugify(name)),
       isKnownAlias ? current!.Name : name,
       website ?? current?.Website,
       BlankToNull(input.Description) ?? current?.Description,
@@ -151,8 +160,7 @@ public class CompanyUpsertService(
     {
       var newStatus = input.Status
         ?? throw Failure(nameof(CompanyProjectInput.Status), localizer["Error.ProjectStatusRequired"]);
-      var added = await companies.AddProjectAsync(company.Id, new ProjectInput(name, genre, engineId, newStatus, url), cancellationToken);
-      await companies.MarkNeedsReviewAsync(company.Id, cancellationToken);
+      var added = await companies.AddProjectAsync(company.Id, new ProjectInput(name, genre, engineId, newStatus, url), true, cancellationToken);
       return new CompanyProjectResult(added.Id, company.Slug, added.Name, UpsertOutcome.Created, warnings);
     }
 
@@ -168,8 +176,7 @@ public class CompanyUpsertService(
       return new CompanyProjectResult(existing.Id, company.Slug, existing.Name, UpsertOutcome.Unchanged, warnings);
     }
 
-    await companies.UpdateProjectAsync(existing.Id, merged, cancellationToken);
-    await companies.MarkNeedsReviewAsync(company.Id, cancellationToken);
+    await companies.UpdateProjectAsync(existing.Id, merged, true, cancellationToken);
     return new CompanyProjectResult(existing.Id, company.Slug, existing.Name, UpsertOutcome.Updated, warnings);
   }
 
@@ -183,9 +190,8 @@ public class CompanyUpsertService(
   {
     // SQLite does not fold case for Cyrillic, so names are compared in memory.
     var all = await db.Companies.AsNoTracking().ToListAsync(cancellationToken);
-    var requestedSlug = BlankToNull(slug)?.ToLowerInvariant();
 
-    if (all.FirstOrDefault(c => c.Slug == requestedSlug) is { } bySlug) return bySlug;
+    if (all.FirstOrDefault(c => c.Slug == slug) is { } bySlug) return bySlug;
 
     foreach (var domain in domains)
     {
@@ -204,18 +210,17 @@ public class CompanyUpsertService(
     var match = namesakes.FirstOrDefault(c => domains.Count == 0 || c.Domains.Count == 0);
     if (match is not null) return match;
 
-    // A new explicit slug is the caller's statement that this is another company.
-    if (namesakes.Count == 0 || requestedSlug is not null) return null;
+    // Only here does a new explicit slug mean "another company": the namesake cannot be told apart by its site.
+    if (namesakes.Count == 0 || slug is not null) return null;
 
     throw Failure(nameof(CompanyUpsertInput.Name), localizer["Error.NamesakeCompany", namesakes[0].Name, namesakes[0].Slug]);
   }
 
-  private string NewSlug(string? slug, string name)
+  private string NormalizeSlug(string slug)
   {
-    var requested = BlankToNull(slug) ?? Normalize.Slugify(name);
     try
     {
-      return Normalize.Slug(requested);
+      return Normalize.Slug(slug);
     }
     catch (ArgumentException)
     {

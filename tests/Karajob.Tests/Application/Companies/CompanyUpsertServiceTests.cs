@@ -521,6 +521,54 @@ public class CompanyUpsertServiceTests : CompanyServiceFixture
     Assert.Equal(SeedData.UnityEngineId, Assert.Single((await FindAsync("pixel-forge")).Projects).EngineId);
   }
 
+  [Theory]
+  [InlineData("http://localhost:8080/jobs")]
+  [InlineData("http://192.168.1.10/jobs")]
+  public async Task UpsertAsync_JobBoardWithoutDomainHost_IsIgnored(string boardUrl)
+  {
+    await AddJobBoardAsync("Intranet", boardUrl);
+
+    var result = await Upserter.UpsertAsync(new CompanyUpsertInput("Acme Games", Website: "https://acme.com"));
+
+    Assert.Equal(UpsertOutcome.Created, result.Outcome);
+    Assert.Empty(result.Warnings);
+  }
+
+  [Fact]
+  public async Task UpsertAsync_WebsiteDomainOwnedByAnotherCompany_KeepsStoredWebsite()
+  {
+    await Service.CreateAsync(Input(slug: "owner", name: "Owner", domains: ["taken.example"]));
+    await Service.CreateAsync(Input(website: "https://pixelforge.example", domains: ["pixelforge.example"]));
+
+    var result = await Upserter.UpsertAsync(new CompanyUpsertInput(
+      "Pixel Forge", Slug: "pixel-forge", Website: "https://taken.example"));
+
+    Assert.Contains(result.Warnings, w => w.Contains("taken.example"));
+    Assert.Equal("https://pixelforge.example", (await FindAsync("pixel-forge")).Website);
+  }
+
+  [Fact]
+  public async Task UpsertAsync_NewSlugMatchingNamesake_WarnsThatSlugIsNotUsed()
+  {
+    await Service.CreateAsync(Input());
+
+    var result = await Upserter.UpsertAsync(new CompanyUpsertInput("Pixel Forge", Slug: "pixel-forge-games"));
+
+    Assert.Equal("pixel-forge", result.Slug);
+    Assert.Contains(result.Warnings, w => w.Contains("pixel-forge-games"));
+  }
+
+  [Fact]
+  public async Task UpsertAsync_InvalidSlug_ThrowsEvenWhenNameMatches()
+  {
+    await Service.CreateAsync(Input());
+
+    await Assert.ThrowsAsync<ValidationFailedException>(
+      () => Upserter.UpsertAsync(new CompanyUpsertInput("Pixel Forge", Slug: "Foo Bar", Description: "New")));
+
+    Assert.Null((await FindAsync("pixel-forge")).Description);
+  }
+
   private CompanyUpsertService UpserterFor(Guid userId)
   {
     return new CompanyUpsertService(
