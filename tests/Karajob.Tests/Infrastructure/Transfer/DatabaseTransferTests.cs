@@ -58,6 +58,38 @@ public class DatabaseTransferTests : IAsyncLifetime
   }
 
   [Fact]
+  public async Task Roundtrip_CvVersionWithExtractedText_KeepsTheText()
+  {
+    await SeedBothProfilesAsync();
+    const string text = "Jane Doe\nSenior Unity Developer\n\nBelgrade";
+    await using (var context = source.CreateContext(SeedData.OwnerId))
+    {
+      var version = await context.CvVersions.SingleAsync();
+      version.ExtractedText = text;
+      await context.SaveChangesAsync();
+    }
+
+    var exported = await ExportAsync(source, sourceStorage);
+    await CreateService(target, targetStorage).ImportAsync(new MemoryStream(exported));
+
+    await using var verify = target.CreateContext(SeedData.OwnerId);
+    var imported = await verify.CvVersions.SingleAsync();
+    Assert.Equal(text, imported.ExtractedText);
+  }
+
+  [Fact]
+  public async Task Roundtrip_CvVersionWithoutExtractedText_StaysNull()
+  {
+    await SeedBothProfilesAsync();
+    var exported = await ExportAsync(source, sourceStorage);
+
+    await CreateService(target, targetStorage).ImportAsync(new MemoryStream(exported));
+
+    await using var verify = target.CreateContext(SeedData.OwnerId);
+    Assert.Null((await verify.CvVersions.SingleAsync()).ExtractedText);
+  }
+
+  [Fact]
   public async Task Export_Always_ContainsDataFileAndCvFilesInArchive()
   {
     await SeedBothProfilesAsync();
