@@ -176,7 +176,7 @@ Order: A → the rest. B, C, D, E are independent after #142; the skills in F co
 ### A. Foundation
 
 - [x] #142 MCP endpoint: `ModelContextProtocol.AspNetCore`, Streamable HTTP at `/mcp` in the same process, authorization by the existing profile token (`ApiTokenAuthenticationHandler`), the current user from the request. Tools live in `Karajob.Web/Mcp` as thin wrappers over the application services. First tool `get_search_context` (search goal, active tracks in brief, CV list). An integration test through an MCP client; `docs/mcp.md` on connecting Claude Code and Claude Desktop.
-- [ ] #143 Source texts for AI: CV text extraction on upload (PdfPig for PDF, OpenXML for DOCX) stored on `CvVersion`, an `IDataPatch` for existing versions; tools `get_cv_text` and `get_master_profile`.
+- [x] #143 Source texts for AI: CV text extraction on upload (PdfPig for PDF, OpenXML for DOCX) stored on `CvVersion`, an `IDataPatch` for existing versions; tools `get_cv_text` and `get_master_profile`.
 
 ### B. Companies
 

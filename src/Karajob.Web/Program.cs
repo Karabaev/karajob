@@ -15,6 +15,7 @@ using Karajob.Application.Users;
 using Karajob.Application.Vacancies;
 using Karajob.Application.WeeklyReviews;
 using Karajob.Domain.Common;
+using Karajob.Infrastructure.Cvs;
 using Karajob.Infrastructure.Files;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Infrastructure.Scanning;
@@ -159,6 +160,7 @@ if (transferOptions.MaxImportSizeMb <= 0)
   throw new InvalidOperationException($"{TransferOptions.SectionName}:{nameof(TransferOptions.MaxImportSizeMb)} must be positive.");
 }
 builder.Services.AddSingleton(transferOptions);
+builder.Services.AddKarajobCvText();
 builder.Services.AddScoped<CvService>();
 builder.Services.AddScoped<TagService>();
 builder.Services.AddScoped<SearchContextService>();

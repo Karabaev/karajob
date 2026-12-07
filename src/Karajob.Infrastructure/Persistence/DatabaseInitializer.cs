@@ -1,3 +1,4 @@
+using Karajob.Infrastructure.Persistence.DataPatches;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -6,6 +7,7 @@ namespace Karajob.Infrastructure.Persistence;
 
 public class DatabaseInitializer(
   IDbContextFactory<KarajobDbContext> contextFactory,
+  DataPatchRunner dataPatchRunner,
   DatabaseOptions options,
   TimeProvider timeProvider,
   ILogger<DatabaseInitializer> logger)
@@ -29,22 +31,33 @@ public class DatabaseInitializer(
     if (pending.Count == 0)
     {
       logger.LogInformation("Database is up to date, no pending migrations");
-      return;
+    }
+    else
+    {
+      var backupPath = databaseExisted ? Backup(databasePath!, pending[^1]) : null;
+      logger.LogInformation("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
+      try
+      {
+        await context.Database.MigrateAsync(cancellationToken);
+      }
+      catch (Exception exception)
+      {
+        var message = backupPath is null
+          ? "Database migration failed. No backup was taken because the database is new."
+          : $"Database migration failed. Restore the backup from '{backupPath}'.";
+        logger.LogCritical(exception, "{Message}", message);
+        throw new DatabaseMigrationException(message, backupPath, exception);
+      }
     }
 
-    var backupPath = databaseExisted ? Backup(databasePath!, pending[^1]) : null;
-    logger.LogInformation("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
     try
     {
-      await context.Database.MigrateAsync(cancellationToken);
+      await dataPatchRunner.RunAsync(context, cancellationToken);
     }
     catch (Exception exception)
     {
-      var message = backupPath is null
-        ? "Database migration failed. No backup was taken because the database is new."
-        : $"Database migration failed. Restore the backup from '{backupPath}'.";
-      logger.LogCritical(exception, "{Message}", message);
-      throw new DatabaseMigrationException(message, backupPath, exception);
+      logger.LogCritical(exception, "A data patch failed and was rolled back; it runs again on the next start");
+      throw;
     }
 
     if (options.Provider == DatabaseOptions.SqliteInMemoryProvider)

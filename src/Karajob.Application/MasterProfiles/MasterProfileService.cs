@@ -23,6 +23,20 @@ public class MasterProfileService(
     return ToDetails(profile);
   }
 
+  /// <summary>Read-only: unlike GetAsync, never creates the profile from the template.</summary>
+  public async Task<MasterProfileText> GetCurrentTextAsync(CancellationToken cancellationToken = default)
+  {
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var profile = await db.MasterProfiles.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
+    if (profile is null)
+    {
+      return new MasterProfileText(false, null, null, null);
+    }
+
+    var current = profile.CurrentVersion;
+    return new MasterProfileText(true, current.Id, current.Markdown, current.CreatedAt);
+  }
+
   public async Task<MasterProfileDetails> SaveAsync(MasterProfileInput input, CancellationToken cancellationToken = default)
   {
     if (string.IsNullOrWhiteSpace(input.Markdown))

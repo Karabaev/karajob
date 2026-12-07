@@ -627,6 +627,9 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.Property<Guid>("CvDocumentId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ExtractedText")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -1459,6 +1462,23 @@ namespace Karajob.Migrations.Sqlite.Migrations
                         .IsUnique();
 
                     b.ToTable("VacancyPlatforms");
+                });
+
+            modelBuilder.Entity("Karajob.Infrastructure.Persistence.DataPatches.AppliedDataPatch", b =>
+                {
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AppliedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Number");
+
+                    b.ToTable("__DataPatches", (string)null);
                 });
 
             modelBuilder.Entity("Karajob.Domain.Applications.ApplicationEvent", b =>

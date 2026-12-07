@@ -2,6 +2,7 @@ using Karajob.Application.Users;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.Vacancies;
 using Karajob.Infrastructure.Persistence;
+using Karajob.Infrastructure.Persistence.DataPatches;
 using Karajob.Infrastructure.Users;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -146,7 +147,66 @@ public class DatabaseInitializerTests : IAsyncLifetime
     Assert.Equal(4, await firstContext.Tracks.CountAsync());
   }
 
-  private ServiceProvider BuildFileProvider()
+  [Fact]
+  public async Task NewDatabaseFile_RunsRegisteredDataPatchOnceAndRecordsIt()
+  {
+    var patch = new CountingPatch(100, "Counting");
+    await using var provider = BuildFileProvider(patch);
+
+    await provider.InitializeKarajobDatabaseAsync();
+
+    Assert.Equal(1, patch.Runs);
+    var row = Assert.Single(await GetAppliedPatchesAsync(provider));
+    Assert.Equal(100, row.Number);
+    Assert.Equal("Counting", row.Name);
+    Assert.Equal(Now.UtcDateTime, row.AppliedAt);
+  }
+
+  [Fact]
+  public async Task UpToDateDatabase_InitializedAgain_DoesNotRunDataPatchAgain()
+  {
+    var patch = new CountingPatch(100, "Counting");
+    await using var provider = BuildFileProvider(patch);
+    await provider.InitializeKarajobDatabaseAsync();
+
+    await provider.InitializeKarajobDatabaseAsync();
+
+    Assert.Equal(1, patch.Runs);
+    Assert.Single(await GetAppliedPatchesAsync(provider));
+  }
+
+  [Fact]
+  public async Task UpToDateDatabase_PatchRegisteredOnlyOnSecondStart_RunsItWithoutPendingMigrations()
+  {
+    await using (var first = BuildFileProvider())
+    {
+      await first.InitializeKarajobDatabaseAsync();
+    }
+
+    var patch = new CountingPatch(100, "Counting");
+    await using var second = BuildFileProvider(patch);
+    Assert.Empty(await GetPendingMigrationsAsync(second));
+
+    await second.InitializeKarajobDatabaseAsync();
+
+    Assert.Equal(1, patch.Runs);
+    Assert.Single(await GetAppliedPatchesAsync(second));
+  }
+
+  [Fact]
+  public async Task InMemoryProvider_RunsRegisteredDataPatchBeforeSeeding()
+  {
+    var patch = new CountingPatch(100, "Counting");
+    await using var provider = Build(
+      new DatabaseOptions { Provider = DatabaseOptions.SqliteInMemoryProvider },
+      null,
+      patch);
+
+    await provider.InitializeKarajobDatabaseAsync();
+
+    Assert.Equal(1, patch.Runs);
+  }
+  private ServiceProvider BuildFileProvider(params IDataPatch[] patches)
   {
     return Build(
       new DatabaseOptions
@@ -154,7 +214,8 @@ public class DatabaseInitializerTests : IAsyncLifetime
         Provider = DatabaseOptions.SqliteProvider,
         ConnectionString = $"Data Source={DatabasePath}",
       },
-      logs);
+      logs,
+      patches);
   }
 
   private static ServiceProvider BuildInMemoryProvider()
@@ -162,7 +223,7 @@ public class DatabaseInitializerTests : IAsyncLifetime
     return Build(new DatabaseOptions { Provider = DatabaseOptions.SqliteInMemoryProvider }, null);
   }
 
-  private static ServiceProvider Build(DatabaseOptions options, ILoggerProvider? loggerProvider)
+  private static ServiceProvider Build(DatabaseOptions options, ILoggerProvider? loggerProvider, params IDataPatch[] patches)
   {
     var services = new ServiceCollection();
     services.AddLogging(logging =>
@@ -174,6 +235,11 @@ public class DatabaseInitializerTests : IAsyncLifetime
     });
     services.AddSingleton<ICurrentUser>(new FixedCurrentUser(SeedData.OwnerId));
     services.AddSingleton<TimeProvider>(new FixedTimeProvider(Now));
+    foreach (var patch in patches)
+    {
+      services.AddSingleton(patch);
+    }
+
     services.AddKarajobPersistence(options);
     return services.BuildServiceProvider();
   }
@@ -201,6 +267,13 @@ public class DatabaseInitializerTests : IAsyncLifetime
     var factory = provider.GetRequiredService<IDbContextFactory<KarajobDbContext>>();
     await using var context = await factory.CreateDbContextAsync();
     return context.Database.GetMigrations().Last();
+  }
+
+  private static async Task<List<AppliedDataPatch>> GetAppliedPatchesAsync(ServiceProvider provider)
+  {
+    var factory = provider.GetRequiredService<IDbContextFactory<KarajobDbContext>>();
+    await using var context = await factory.CreateDbContextAsync();
+    return await context.AppliedDataPatches.OrderBy(p => p.Number).ToListAsync();
   }
 
   private static async Task<IReadOnlyList<string>> GetPendingMigrationsAsync(ServiceProvider provider)
@@ -245,6 +318,19 @@ public class DatabaseInitializerTests : IAsyncLifetime
 
     public void Dispose()
     {
+    }
+  }
+
+  private class CountingPatch(int number, string name) : IDataPatch
+  {
+    public int Runs { get; private set; }
+    public int Number => number;
+    public string Name => name;
+
+    public Task ApplyAsync(KarajobDbContext context, CancellationToken cancellationToken)
+    {
+      Runs++;
+      return Task.CompletedTask;
     }
   }
 

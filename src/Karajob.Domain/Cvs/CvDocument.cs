@@ -31,9 +31,10 @@ public class CvDocument : IUserOwned
     string contentType,
     long sizeBytes,
     string? comment,
-    DateTime createdAt)
+    DateTime createdAt,
+    string? extractedText = null)
   {
-    var version = new CvVersion(UserId, Id, fileName, storagePath, contentType, sizeBytes, comment, createdAt);
+    var version = new CvVersion(UserId, Id, fileName, storagePath, contentType, sizeBytes, comment, createdAt, extractedText);
     versions.Add(version);
     return version;
   }

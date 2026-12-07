@@ -19,7 +19,9 @@ public static class McpEndpoints
         options.SessionMode = HttpServerSessionMode.Stateless;
         options.ConfigureSessionOptions = SetCurrentUserAsync;
       })
-      .WithTools<SearchContextTools>();
+      .WithTools<SearchContextTools>()
+      .WithTools<CvTools>()
+      .WithTools<MasterProfileTools>();
     return services;
   }
 
