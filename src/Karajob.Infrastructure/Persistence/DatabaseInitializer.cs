@@ -28,25 +28,40 @@ public class DatabaseInitializer(
 
     await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
     var pending = (await context.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
+    string? backupPath = null;
     if (pending.Count == 0)
     {
       logger.LogInformation("Database is up to date, no pending migrations");
-      return;
+    }
+    else
+    {
+      backupPath = databaseExisted ? Backup(databasePath!, pending[^1]) : null;
+      logger.LogInformation("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
+      try
+      {
+        await context.Database.MigrateAsync(cancellationToken);
+      }
+      catch (Exception exception)
+      {
+        var message = backupPath is null
+          ? "Database migration failed. No backup was taken because the database is new."
+          : $"Database migration failed. Restore the backup from '{backupPath}'.";
+        logger.LogCritical(exception, "{Message}", message);
+        throw new DatabaseMigrationException(message, backupPath, exception);
+      }
     }
 
-    var backupPath = databaseExisted ? Backup(databasePath!, pending[^1]) : null;
-    logger.LogInformation("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
     try
     {
-      await context.Database.MigrateAsync(cancellationToken);
+      await dataPatchRunner.RunAsync(context, cancellationToken);
     }
     catch (Exception exception)
     {
       var message = backupPath is null
-        ? "Database migration failed. No backup was taken because the database is new."
-        : $"Database migration failed. Restore the backup from '{backupPath}'.";
+        ? "Data patch failed."
+        : $"Data patch failed. Restore the backup from '{backupPath}'.";
       logger.LogCritical(exception, "{Message}", message);
-      throw new DatabaseMigrationException(message, backupPath, exception);
+      throw;
     }
 
     if (options.Provider == DatabaseOptions.SqliteInMemoryProvider)
