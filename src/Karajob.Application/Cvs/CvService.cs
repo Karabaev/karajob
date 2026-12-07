@@ -76,7 +76,8 @@ public class CvService(
     document.SetTags(tags.Select(t => t.Id));
 
     var storagePath = await StoreAsync(upload!, file!, cancellationToken);
-    document.AddVersion(file!.FileName, storagePath, file.ContentType, upload!.SizeBytes, BlankToNull(upload.Comment), now);
+    var extractedText = ExtractStoredText(storagePath, file!.ContentType);
+    document.AddVersion(file.FileName, storagePath, file.ContentType, upload!.SizeBytes, BlankToNull(upload.Comment), now, extractedText);
     db.CvDocuments.Add(document);
     try
     {
@@ -125,7 +126,8 @@ public class CvService(
 
     var now = timeProvider.GetUtcNow().UtcDateTime;
     var storagePath = await StoreAsync(upload!, file!, cancellationToken);
-    document.AddVersion(file!.FileName, storagePath, file.ContentType, upload!.SizeBytes, BlankToNull(upload.Comment), now);
+    var extractedText = ExtractStoredText(storagePath, file!.ContentType);
+    document.AddVersion(file.FileName, storagePath, file.ContentType, upload!.SizeBytes, BlankToNull(upload.Comment), now, extractedText);
     await SaveOrDiscardFileAsync(db, [storagePath], cancellationToken);
     return ToDetails(document, await CvTagItems.LoadAsync(db, cancellationToken));
   }
@@ -176,9 +178,22 @@ public class CvService(
   }
 
   /// <summary>The text of a CV version, or of the newest version when <paramref name="id"/> is a CV id; null when neither exists.</summary>
-  public Task<CvText?> GetTextAsync(Guid id, CancellationToken cancellationToken = default)
+  public async Task<CvText?> GetTextAsync(Guid id, CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var version = await db.CvVersions.AsNoTracking().FirstOrDefaultAsync(v => v.Id == id, cancellationToken)
+      ?? await db.CvVersions.AsNoTracking()
+        .Where(v => v.CvDocumentId == id)
+        .OrderByDescending(v => v.CreatedAt)
+        .ThenByDescending(v => v.Id)
+        .FirstOrDefaultAsync(cancellationToken);
+    if (version is null)
+    {
+      return null;
+    }
+
+    var document = await db.CvDocuments.AsNoTracking().FirstAsync(d => d.Id == version.CvDocumentId, cancellationToken);
+    return new CvText(document.Id, document.Name, version.Id, version.FileName, version.CreatedAt, version.ExtractedText);
   }
 
   public async Task<CvFile?> OpenVersionAsync(Guid cvVersionId, CancellationToken cancellationToken = default)
@@ -194,6 +209,20 @@ public class CvService(
     await using var stream = upload.OpenRead();
     await fileStorage.SaveAsync(storagePath, stream, cancellationToken);
     return storagePath;
+  }
+
+  private string? ExtractStoredText(string storagePath, string contentType)
+  {
+    try
+    {
+      using var stream = fileStorage.OpenRead(storagePath);
+      return textExtractor.Extract(stream, contentType);
+    }
+    catch
+    {
+      fileStorage.Delete(storagePath);
+      throw;
+    }
   }
 
   private async Task SaveOrDiscardFileAsync(IKarajobDbContext db, IReadOnlyList<string> storedPaths, CancellationToken cancellationToken)
