@@ -23,6 +23,12 @@ public class MasterProfileService(
     return ToDetails(profile);
   }
 
+  /// <summary>Read-only: unlike GetAsync, never creates the profile from the template.</summary>
+  public Task<MasterProfileText> GetCurrentTextAsync(CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
   public async Task<MasterProfileDetails> SaveAsync(MasterProfileInput input, CancellationToken cancellationToken = default)
   {
     if (string.IsNullOrWhiteSpace(input.Markdown))

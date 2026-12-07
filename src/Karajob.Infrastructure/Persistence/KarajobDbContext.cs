@@ -13,6 +13,7 @@ using Karajob.Domain.Tracks;
 using Karajob.Domain.MasterProfiles;
 using Karajob.Domain.Users;
 using Karajob.Domain.Vacancies;
+using Karajob.Infrastructure.Persistence.DataPatches;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -66,6 +67,7 @@ public class KarajobDbContext(DbContextOptions<KarajobDbContext> options, ICurre
   public DbSet<MasterProfileVersion> MasterProfileVersions => Set<MasterProfileVersion>();
   public DbSet<ScanRun> ScanRuns => Set<ScanRun>();
   public DbSet<ScanRunError> ScanRunErrors => Set<ScanRunError>();
+  public DbSet<AppliedDataPatch> AppliedDataPatches => Set<AppliedDataPatch>();
 
   protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
   {

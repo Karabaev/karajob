@@ -22,6 +22,8 @@ public record CvDetails(
 
 public record CvVersionItem(Guid Id, string FileName, long SizeBytes, string? Comment, DateTime CreatedAt);
 
+public record CvText(Guid CvDocumentId, string CvName, Guid CvVersionId, string FileName, DateTime CreatedAt, string? Text);
+
 public record CvFile(Stream Content, string FileName, string ContentType);
 
 public record TagItem(Guid Id, string Name, string? Color);

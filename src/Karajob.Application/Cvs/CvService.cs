@@ -14,6 +14,7 @@ public class CvService(
   IKarajobDbContextFactory dbContextFactory,
   ICurrentUser currentUser,
   IFileStorage fileStorage,
+  ICvTextExtractor textExtractor,
   TimeProvider timeProvider,
   CvOptions options,
   ILogger<CvService> logger,
@@ -172,6 +173,12 @@ public class CvService(
     db.CvDocuments.Remove(document);
     await db.SaveChangesAsync(cancellationToken);
     DeleteCommittedFiles(paths);
+  }
+
+  /// <summary>The text of a CV version, or of the newest version when <paramref name="id"/> is a CV id; null when neither exists.</summary>
+  public Task<CvText?> GetTextAsync(Guid id, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
   }
 
   public async Task<CvFile?> OpenVersionAsync(Guid cvVersionId, CancellationToken cancellationToken = default)

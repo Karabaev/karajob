@@ -1,3 +1,4 @@
+using Karajob.Infrastructure.Persistence.DataPatches;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -6,6 +7,7 @@ namespace Karajob.Infrastructure.Persistence;
 
 public class DatabaseInitializer(
   IDbContextFactory<KarajobDbContext> contextFactory,
+  DataPatchRunner dataPatchRunner,
   DatabaseOptions options,
   TimeProvider timeProvider,
   ILogger<DatabaseInitializer> logger)

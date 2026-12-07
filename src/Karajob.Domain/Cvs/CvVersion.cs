@@ -12,6 +12,7 @@ public class CvVersion : IUserOwned
   public string ContentType { get; private set; }
   public long SizeBytes { get; private set; }
   public string? Comment { get; set; }
+  public string? ExtractedText { get; set; }
   public DateTime CreatedAt { get; private set; }
 
   internal CvVersion(
@@ -22,7 +23,8 @@ public class CvVersion : IUserOwned
     string contentType,
     long sizeBytes,
     string? comment,
-    DateTime createdAt)
+    DateTime createdAt,
+    string? extractedText)
   {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sizeBytes);
     Id = Guid.CreateVersion7();
@@ -34,5 +36,6 @@ public class CvVersion : IUserOwned
     SizeBytes = sizeBytes;
     Comment = comment;
     CreatedAt = UtcGuard.Ensure(createdAt);
+    ExtractedText = extractedText;
   }
 }

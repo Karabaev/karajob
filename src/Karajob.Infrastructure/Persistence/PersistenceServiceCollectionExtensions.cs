@@ -1,5 +1,6 @@
 using Karajob.Application.Persistence;
 using Karajob.Application.Transfer;
+using Karajob.Infrastructure.Persistence.DataPatches;
 using Karajob.Infrastructure.Transfer;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +40,7 @@ public static class PersistenceServiceCollectionExtensions
     services.AddSingleton(options);
     services.TryAddSingleton(TimeProvider.System);
     services.AddScoped<DatabaseInitializer>();
+    services.AddScoped<DataPatchRunner>();
     services.AddScoped<IDatabaseTransfer, DatabaseTransferService>();
     return services;
   }

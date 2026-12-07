@@ -13,6 +13,7 @@ using Karajob.Application.Resources;
 using Karajob.Application.SearchContexts;
 using Karajob.Application.Users;
 using Karajob.Application.Vacancies;
+using Karajob.Infrastructure.Cvs;
 using Karajob.Application.WeeklyReviews;
 using Karajob.Infrastructure.Users;
 using Karajob.Tests.Application.Vacancies;
@@ -58,7 +59,7 @@ internal class TestDbContextFactory(SqliteTestDatabase database, Guid userId) : 
     TimeProvider timeProvider,
     CvOptions options)
   {
-    return new CvService(new TestDbContextFactory(database, userId), new FixedCurrentUser(userId), fileStorage, timeProvider, options, NullLogger<CvService>.Instance, TestLocalizer.For<CvMessages>());
+    return new CvService(new TestDbContextFactory(database, userId), new FixedCurrentUser(userId), fileStorage, new CvTextExtractor(NullLogger<CvTextExtractor>.Instance), timeProvider, options, NullLogger<CvService>.Instance, TestLocalizer.For<CvMessages>());
   }
 
   public static TagService CreateTagService(SqliteTestDatabase database, Guid userId)

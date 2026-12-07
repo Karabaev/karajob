@@ -9,4 +9,6 @@ public record MasterProfileDetails(
 
 public record MasterProfileVersionSummary(Guid Id, DateTime CreatedAt, string? Comment, Guid? RestoredFromVersionId);
 
+public record MasterProfileText(bool Exists, Guid? VersionId, string? Markdown, DateTime? SavedAt);
+
 public record MasterProfileVersionDto(Guid Id, string Markdown, DateTime CreatedAt, string? Comment, Guid? RestoredFromVersionId);
