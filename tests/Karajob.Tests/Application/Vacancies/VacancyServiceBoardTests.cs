@@ -254,6 +254,26 @@ public class VacancyServiceBoardTests : VacancyServiceFixture
   }
 
   [Fact]
+  public async Task GetBoardAsync_SeveralApplied_EachCardGetsItsOwnAgeAndStaleness()
+  {
+    var trackId = await CreateTrackAsync();
+    Clock.UtcNow = Now;
+    var old = await CreateOnBoardAsync(VacancyStage.Applied, trackId, "https://example.com/jobs/old");
+    Clock.UtcNow = Now.AddDays(10);
+    var fresh = await CreateOnBoardAsync(VacancyStage.Applied, trackId, "https://example.com/jobs/fresh");
+    Clock.UtcNow = Now.AddHours(1).AddDays(14);
+
+    var cards = (await Service.GetBoardAsync(null)).Cards.ToDictionary(c => c.Id);
+
+    Assert.Equal(Now.AddHours(1), cards[old].StageEnteredAt);
+    Assert.Equal(14, cards[old].StageDays);
+    Assert.True(cards[old].IsStale);
+    Assert.Equal(Now.AddDays(10).AddHours(1), cards[fresh].StageEnteredAt);
+    Assert.Equal(4, cards[fresh].StageDays);
+    Assert.False(cards[fresh].IsStale);
+  }
+
+  [Fact]
   public async Task GetBoardAsync_AppliedIdleOneDayBelowMaturation_IsNotStale()
   {
     var trackId = await CreateTrackAsync();

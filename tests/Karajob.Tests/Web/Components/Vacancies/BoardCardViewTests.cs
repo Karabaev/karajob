@@ -138,6 +138,16 @@ public class BoardCardViewTests : VacancyWebFixture
     Assert.DoesNotContain("board-card-stale", cut.Find(".board-card").ClassList);
   }
 
+  [Theory]
+  [InlineData(true, "mud-warning-text")]
+  [InlineData(false, "mud-text-secondary")]
+  public void Render_StageAge_ColorFollowsStaleness(bool isStale, string expectedClass)
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1", VacancyStage.Applied, isStale: isStale));
+
+    Assert.Contains(expectedClass, cut.Find(".board-stage-age").ClassList);
+  }
+
   private IRenderedComponent<BoardCardView> RenderCard(BoardCard card)
   {
     Context.Render<MudPopoverProvider>();
