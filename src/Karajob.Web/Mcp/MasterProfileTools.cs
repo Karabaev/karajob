@@ -13,6 +13,6 @@ public class MasterProfileTools
     + "the source of truth for CVs and cover letters. exists is false when the profile has not written one yet.")]
   public static Task<MasterProfileText> GetMasterProfileAsync(MasterProfileService service, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException();
+    return service.GetCurrentTextAsync(cancellationToken);
   }
 }
