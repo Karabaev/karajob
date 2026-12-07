@@ -180,7 +180,7 @@ Order: A → the rest. B, C, D, E are independent after #142; the skills in F co
 
 ### B. Companies
 
-- [ ] #144 Companies via AI: tools `upsert_company` (match by slug, domains, aliases; the domain is taken from the company website, not the job board) and `add_company_project`. A company created or changed by AI gets the "needs review" mark (`Company.NeedsReview`, already added in #164; shown in the list and on the card, cleared on a UI save).
+- [x] #144 Companies via AI: tools `upsert_company` (match by slug, domains, aliases; provided values replace the stored ones; the domain is taken from the company website, not the job board) and `add_company_project`. A company created or changed by AI gets the "needs review" mark (`Company.NeedsReview`, already added in #164; shown in the list and on the card, cleared on a UI save).
 
 ### C. Vacancies
 

@@ -1,0 +1,187 @@
+using System.Text.Json;
+using Karajob.Application.Companies;
+using Karajob.Application.Users;
+using Karajob.Infrastructure.Persistence;
+using Karajob.Web.Users;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+namespace Karajob.Tests.Web.Mcp;
+
+public class McpCompanyToolsTests : IDisposable
+{
+  private const string UpsertTool = "upsert_company";
+  private const string AddProjectTool = "add_company_project";
+
+  private readonly string root = Path.Combine(Path.GetTempPath(), "karajob-web-mcp-companies-" + Guid.NewGuid().ToString("N"));
+  private readonly WebApplicationFactory<Program> factory;
+
+  [Fact]
+  public async Task ListTools_ValidToken_ContainsCompanyTools()
+  {
+    await using var client = await ConnectAsync();
+
+    var tools = await client.ListToolsAsync();
+
+    Assert.Contains(tools, t => t.Name == UpsertTool);
+    Assert.Contains(tools, t => t.Name == AddProjectTool);
+  }
+
+  [Fact]
+  public async Task UpsertCompany_NewCompany_ReturnsStructuredResultAndStoresIt()
+  {
+    await using var client = await ConnectAsync();
+
+    var result = await client.CallToolAsync(UpsertTool, new Dictionary<string, object?>
+    {
+      ["name"] = "Acme Games",
+      ["website"] = "https://acme.com",
+      ["description"] = "Makes games",
+      ["domains"] = new[] { "acme.io" },
+      ["aliases"] = new[] { "ACME" },
+      ["locations"] = new[] { "EU", "Narnia" },
+      ["careersUrl"] = "https://boards.greenhouse.io/acme",
+    });
+
+    var content = StructuredOf(result);
+    Assert.Equal("acme-games", content.GetProperty("slug").GetString());
+    Assert.Equal("Acme Games", content.GetProperty("name").GetString());
+    Assert.Equal("Created", content.GetProperty("outcome").GetString());
+    Assert.True(content.GetProperty("needsReview").GetBoolean());
+    var warning = Assert.Single(content.GetProperty("warnings").EnumerateArray());
+    Assert.Contains("Narnia", warning.GetString());
+    var company = await FindAsync("acme-games");
+    Assert.Equal(company.Id, content.GetProperty("companyId").GetGuid());
+    Assert.Equal("Makes games", company.Description);
+    Assert.Equal(["acme.com", "acme.io"], company.Domains);
+    Assert.Equal(["acme"], company.Aliases);
+    Assert.Single(company.LocationIds);
+    Assert.Equal("https://boards.greenhouse.io/acme", company.CareersUrl);
+  }
+
+  [Fact]
+  public async Task UpsertCompany_DomainConflict_ReturnsErrorNamingExistingCompany()
+  {
+    await using var client = await ConnectAsync();
+    await client.CallToolAsync(UpsertTool, new Dictionary<string, object?>
+    {
+      ["name"] = "Conflict Studio",
+      ["slug"] = "cs-slug",
+      ["website"] = "https://conflict-studio.example",
+    });
+
+    var result = await client.CallToolAsync(UpsertTool, new Dictionary<string, object?>
+    {
+      ["name"] = "Conflict Studio",
+      ["website"] = "https://other.example",
+    });
+
+    Assert.True(result.IsError);
+    var text = TextOf(result);
+    Assert.Contains("Conflict Studio", text);
+    Assert.Contains("cs-slug", text);
+  }
+
+  [Fact]
+  public async Task AddCompanyProject_ExistingCompany_ReturnsStructuredResultAndStoresIt()
+  {
+    await using var client = await ConnectAsync();
+    await client.CallToolAsync(UpsertTool, new Dictionary<string, object?> { ["name"] = "Acme Games" });
+
+    var result = await client.CallToolAsync(AddProjectTool, new Dictionary<string, object?>
+    {
+      ["companySlug"] = "acme-games",
+      ["name"] = "Dragon Quest",
+      ["status"] = "InDevelopment",
+      ["engine"] = "Frostbite",
+      ["genre"] = "RPG",
+      ["url"] = "https://dragon.example",
+    });
+
+    var content = StructuredOf(result);
+    Assert.Equal("acme-games", content.GetProperty("companySlug").GetString());
+    Assert.Equal("Dragon Quest", content.GetProperty("name").GetString());
+    Assert.Equal("Created", content.GetProperty("outcome").GetString());
+    var warning = Assert.Single(content.GetProperty("warnings").EnumerateArray());
+    Assert.Contains("Frostbite", warning.GetString());
+    var project = Assert.Single((await FindAsync("acme-games")).Projects);
+    Assert.Equal(project.Id, content.GetProperty("projectId").GetGuid());
+    Assert.Equal("RPG", project.Genre);
+    Assert.Equal("https://dragon.example", project.Url);
+  }
+
+  [Fact]
+  public async Task AddCompanyProject_UnknownCompany_ReturnsErrorWithMessage()
+  {
+    await using var client = await ConnectAsync();
+
+    var result = await client.CallToolAsync(AddProjectTool, new Dictionary<string, object?>
+    {
+      ["companySlug"] = "nobody-here",
+      ["name"] = "Dragon Quest",
+      ["status"] = "Released",
+    });
+
+    Assert.True(result.IsError);
+    Assert.Contains("nobody-here", TextOf(result));
+  }
+
+  public void Dispose()
+  {
+    factory.Dispose();
+    if (Directory.Exists(root))
+    {
+      Directory.Delete(root, recursive: true);
+    }
+  }
+
+  private static JsonElement StructuredOf(CallToolResult result)
+  {
+    Assert.NotEqual(true, result.IsError);
+    Assert.NotNull(result.StructuredContent);
+    return result.StructuredContent.Value;
+  }
+
+  private static string TextOf(CallToolResult result)
+  {
+    return string.Join(" ", result.Content.OfType<TextContentBlock>().Select(b => b.Text));
+  }
+
+  private async Task<McpClient> ConnectAsync()
+  {
+    string token;
+    using (var scope = factory.Services.CreateScope())
+    {
+      var users = scope.ServiceProvider.GetRequiredService<UserService>();
+      var profile = await users.CreateAsync(new UserInput("Companies", "#26a69a"));
+      token = await users.IssueApiTokenAsync(profile.Id);
+    }
+
+    var httpClient = ProfileClient.CreateClient(factory);
+    var transport = new HttpClientTransport(
+      new HttpClientTransportOptions
+      {
+        Endpoint = new Uri(httpClient.BaseAddress!, "/mcp"),
+        TransportMode = HttpTransportMode.StreamableHttp,
+        AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = "Bearer " + token },
+      },
+      httpClient);
+    return await McpClient.CreateAsync(transport);
+  }
+
+  private async Task<CompanyDetails> FindAsync(string slug)
+  {
+    using var scope = factory.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<ProfileCurrentUser>().SetUserId(SeedData.OwnerId);
+    var company = await scope.ServiceProvider.GetRequiredService<CompanyService>().FindBySlugAsync(slug);
+    Assert.NotNull(company);
+    return company;
+  }
+
+  public McpCompanyToolsTests()
+  {
+    factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.UseSetting("Files:RootDirectory", root));
+  }
+}
