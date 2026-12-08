@@ -46,7 +46,8 @@ public class ProfileScanService(
       .ToHashSet();
 
     var now = timeProvider.GetUtcNow().UtcDateTime;
-    var cards = new NewCards(db, currentUser.UserId, tracks, known.Select(v => v.Url).ToHashSet(), now);
+    var roleNames = await db.Roles.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r.Name, cancellationToken);
+    var cards = new NewCards(db, currentUser.UserId, tracks, roleNames, known.Select(v => v.Url).ToHashSet(), now);
     await AddBoardCardsAsync(cards, batch.Boards, knownPostings, cancellationToken);
     await AddFeedCardsAsync(cards, batch.Feeds, cancellationToken);
 
@@ -212,6 +213,7 @@ public class ProfileScanService(
     IKarajobDbContext db,
     Guid userId,
     IReadOnlyList<Track> tracks,
+    IReadOnlyDictionary<Guid, string> roleNames,
     HashSet<string> knownUrls,
     DateTime now)
   {
@@ -244,7 +246,7 @@ public class ProfileScanService(
     {
       var vacancy = new Vacancy(userId, url, VacancySource.AiScan, now)
       {
-        RoleId = matched[0].RoleId,
+        RoleId = matched[0].RoleForTitle(title, roleNames),
         Title = Truncate(title, Vacancy.TitleMaxLength),
         Description = BlankToNull(description),
         PublishedAt = publishedAt,

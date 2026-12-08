@@ -343,9 +343,8 @@ public partial class VacancyService(
     Guid? roleId,
     CancellationToken cancellationToken)
   {
-    var knownTracks = await db.Tracks
+    var knownTracks = await db.Tracks.AsNoTracking()
       .Where(h => trackIds.Contains(h.Id))
-      .Select(h => new { h.Id, h.Status, h.RoleId })
       .ToListAsync(cancellationToken);
     if (knownTracks.Count != trackIds.Count)
     {
@@ -354,7 +353,7 @@ public partial class VacancyService(
 
     // The applied track can't be unselected, so exempting it keeps a vacancy with an application editable.
     var appliedId = existing?.Application?.TrackId;
-    if (roleId is not null && knownTracks.Any(h => h.RoleId != roleId && h.Id != appliedId))
+    if (roleId is not null && knownTracks.Any(h => !h.HasRole(roleId.Value) && h.Id != appliedId))
     {
       return localizer["Error.TrackRoleMismatch"];
     }

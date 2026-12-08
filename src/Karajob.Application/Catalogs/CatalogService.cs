@@ -253,6 +253,7 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
     {
       case CatalogKind.Role:
         return await db.Tracks.IgnoreQueryFilters().AnyAsync(h => h.RoleId == id, cancellationToken)
+          || await db.TrackRoles.IgnoreQueryFilters().AnyAsync(r => r.RoleId == id, cancellationToken)
           || await db.SearchGoals.IgnoreQueryFilters().AnyAsync(g => g.RoleId == id, cancellationToken)
           || await db.Vacancies.IgnoreQueryFilters().AnyAsync(v => v.RoleId == id, cancellationToken);
       case CatalogKind.Location:

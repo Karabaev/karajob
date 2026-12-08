@@ -31,7 +31,7 @@ public record TrackListItem(
 {
   public bool HasRole(Guid roleId)
   {
-    throw new NotImplementedException();
+    return RoleId == roleId || AdditionalRoleIds.Contains(roleId);
   }
 }
 

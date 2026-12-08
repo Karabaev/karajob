@@ -1,3 +1,9 @@
+@* MaxItems="null": MudAutocomplete otherwise cuts the list at 10 entries. *@
+<MudAutocomplete T="Guid?" Class="@Class" Label="@Label" Required="Required"
+                 Value="Value" ValueChanged="ValueChanged" SearchFunc="SearchAsync" ToStringFunc="NameOf"
+                 Clearable="true" ResetValueOnEmptyText="true" MaxItems="null"
+                 HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" />
+
 @code {
   [Parameter, EditorRequired]
   public IReadOnlyList<CatalogListItem> Items { get; set; } = null!;
@@ -25,4 +31,14 @@
 
   [Parameter]
   public string? ErrorText { get; set; }
+
+  private Task<IEnumerable<Guid?>> SearchAsync(string? text, CancellationToken cancellationToken)
+  {
+    return Task.FromResult(CatalogSearch.Filter(Items, text).Select(i => (Guid?)i.Id));
+  }
+
+  private string NameOf(Guid? id)
+  {
+    return Items.FirstOrDefault(i => i.Id == id)?.Name ?? "";
+  }
 }

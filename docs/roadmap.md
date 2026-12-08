@@ -233,6 +233,10 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 
 - [x] #190 Description field layout: full-width Editor/Preview tabs and an expand button (the pane grows to 80% of the window height); the field and the Master profile page open on Preview.
 
+### K. Tracks
+
+- [x] #195 Primary role plus additional roles on a track: searchable reusable directory fields (`CatalogAutocomplete`, `CatalogMultiAutocomplete`), a vacancy fits a track by any of its roles, and the scanner takes the role named in the posting title (the `AddTrackAdditionalRoles` migration).
+
 ### Not in Phase 1
 
 `ILlmClient` and the `claude -p` worker, parsing a link with a button from the UI, CV adaptation with a button, LLM scoring of scanned postings, location and format filters in the scanner, hh.ru, the Contact entity, native Google Calendar sync from the app, a remote MCP connector with OAuth, form auto-filling, interview preparation. If you feel like adding something from this list along the way, write it into the backlog and move on.

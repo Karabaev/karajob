@@ -1,4 +1,19 @@
+<div>
+  <MudAutocomplete T="Guid?" @ref="_input" Class="@Class" Label="@Label"
+                   ValueChanged="OnPickedAsync" SearchFunc="SearchAsync" ToStringFunc="NameOf"
+                   ResetValueOnEmptyText="true" MaxItems="null"
+                   HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" />
+  <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" Class="mt-2">
+    @foreach (var id in Values)
+    {
+      <MudChip T="Guid" @key="id" Class="@ChipClass" Size="Size.Small" OnClose="() => RemoveAsync(id)">@NameOf(id)</MudChip>
+    }
+  </MudStack>
+</div>
+
 @code {
+  private MudAutocomplete<Guid?> _input = null!;
+
   [Parameter, EditorRequired]
   public IReadOnlyList<CatalogListItem> Items { get; set; } = null!;
 
@@ -28,4 +43,30 @@
 
   [Parameter]
   public string? ErrorText { get; set; }
+
+  private Task<IEnumerable<Guid?>> SearchAsync(string? text, CancellationToken cancellationToken)
+  {
+    return Task.FromResult(CatalogSearch.Filter(Items, text)
+      .Where(i => !Values.Contains(i.Id) && !ExcludedIds.Contains(i.Id))
+      .Select(i => (Guid?)i.Id));
+  }
+
+  // The input only picks; the picked values live in the chips, so it is emptied for the next pick.
+  private async Task OnPickedAsync(Guid? id)
+  {
+    if (id is not { } picked) return;
+
+    await ValuesChanged.InvokeAsync([.. Values, picked]);
+    await _input.ClearAsync();
+  }
+
+  private Task RemoveAsync(Guid id)
+  {
+    return ValuesChanged.InvokeAsync(Values.Where(v => v != id).ToList());
+  }
+
+  private string NameOf(Guid? id)
+  {
+    return Items.FirstOrDefault(i => i.Id == id)?.Name ?? "";
+  }
 }
