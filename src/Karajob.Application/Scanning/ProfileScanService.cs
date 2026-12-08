@@ -106,7 +106,7 @@ public class ProfileScanService(
         // The feed title filters first, so that pages are read only for postings a track may want.
         if (cards.MatchTracks(entry.Title).Count == 0) continue;
 
-        var page = await pageReader.ReadAsync(entry.Url, cancellationToken);
+        var page = await ReadPageAsync(entry.Url, cancellationToken);
         var title = BlankToNull(page?.Title) ?? entry.Title;
         var matched = cards.MatchTracks(title);
         if (matched.Count == 0) continue;
@@ -138,9 +138,23 @@ public class ProfileScanService(
     {
       return await MatchOrCreateCompanyAsync(name, null, cancellationToken);
     }
-    catch (ValidationFailedException exception)
+    catch (Exception exception) when (exception is not OperationCanceledException)
     {
       logger.LogWarning(exception, "Company {Company} of a feed posting was not linked", name);
+      return null;
+    }
+  }
+
+  // One odd third-party page must not cost the profile every card of the run.
+  private async Task<JobPostingPage?> ReadPageAsync(string url, CancellationToken cancellationToken)
+  {
+    try
+    {
+      return await pageReader.ReadAsync(url, cancellationToken);
+    }
+    catch (Exception exception) when (exception is not OperationCanceledException)
+    {
+      logger.LogWarning(exception, "Job page {Url} of a feed posting was not read", url);
       return null;
     }
   }

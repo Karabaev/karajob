@@ -59,7 +59,7 @@ else
             <TooltipContent>
               @foreach (var error in context.Errors)
               {
-                <div>@error.CompanyName (@(error.Provider?.ToString() ?? "RSS")): @error.Message</div>
+                <div>@error.CompanyName (@(error.Provider?.ToString() ?? L["Pages.ScanFeedSource"].Value)): @error.Message</div>
               }
             </TooltipContent>
           </MudTooltip>

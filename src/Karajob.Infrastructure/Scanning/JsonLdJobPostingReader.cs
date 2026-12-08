@@ -11,6 +11,13 @@ public class JsonLdJobPostingReader(HttpClient http, ILogger<JsonLdJobPostingRea
 {
   private const int MaxBodyBytes = 2 * 1024 * 1024;
 
+  // A company is matched by its domain, so a profile on a shared host would merge unrelated employers.
+  private static readonly string[] ProfileHosts =
+  [
+    "crunchbase.com", "discord.com", "discord.gg", "facebook.com", "github.com", "instagram.com", "linkedin.com",
+    "linktr.ee", "tiktok.com", "twitter.com", "wikipedia.org", "x.com", "youtube.com",
+  ];
+
   // Some frameworks write the "+" of the media type as a character reference. NonBacktracking keeps hostile pages linear.
   private static readonly Regex JsonLdScript = new(
     @"<script\b[^>]*\btype\s*=\s*[""']?application/ld(?:\+|&#x2B;|&#43;)json[^>]*>(.*?)</script\s*>",
@@ -86,7 +93,7 @@ public class JsonLdJobPostingReader(HttpClient http, ILogger<JsonLdJobPostingRea
   {
     var organization = First(Property(posting, "hiringOrganization"));
     var name = organization?.ValueKind == JsonValueKind.String ? Text(organization) : Text(Property(organization, "name"));
-    var website = Text(Property(organization, "sameAs")) ?? Text(Property(organization, "url"));
+    var website = Texts(Property(organization, "sameAs")).Concat(Texts(Property(organization, "url"))).FirstOrDefault(link => !IsProfile(link));
 
     return new JobPostingPage(
       Decode(Text(Property(posting, "title"))),
@@ -94,6 +101,22 @@ public class JsonLdJobPostingReader(HttpClient http, ILogger<JsonLdJobPostingRea
       website,
       Description(Text(Property(posting, "description"))),
       Contains(Property(posting, "jobLocationType"), "TELECOMMUTE"));
+  }
+
+  private static bool IsProfile(string link)
+  {
+    var address = link.Contains("://", StringComparison.Ordinal) ? link : $"https://{link}";
+    return Uri.TryCreate(address, UriKind.Absolute, out var uri)
+      && ProfileHosts.Any(host => uri.Host.Equals(host, StringComparison.OrdinalIgnoreCase)
+        || uri.Host.EndsWith($".{host}", StringComparison.OrdinalIgnoreCase));
+  }
+
+  private static IEnumerable<string> Texts(JsonElement? element)
+  {
+    IEnumerable<JsonElement?> items = element is { ValueKind: JsonValueKind.Array } array
+      ? array.EnumerateArray().Select(item => (JsonElement?)item)
+      : [element];
+    return items.Select(Text).OfType<string>();
   }
 
   private static string? Description(string? html)
