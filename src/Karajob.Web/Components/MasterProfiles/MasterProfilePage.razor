@@ -14,7 +14,7 @@
   <MudStack Spacing="4">
     <MudPaper Class="pa-4">
       <MudStack Spacing="2">
-        <MudTabs Elevation="0" Rounded="true" MinimumTabWidth="120px">
+        <MudTabs Elevation="0" Rounded="true" MinimumTabWidth="120px" KeepPanelsAlive="true" @bind-ActivePanelIndex="_activeTab">
           <MudTabPanel Text="@L["MasterProfile.EditorTab"]">
             <MudTextField T="string" Class="master-profile-editor" Variant="Variant.Outlined"
                           Lines="25" Immediate="true" @bind-Value="_markdown"
@@ -77,8 +77,11 @@
 
 @code {
   private const string MarkdownKey = nameof(MasterProfileInput.Markdown);
+  private const int EditorTabIndex = 0;
+  private const int PreviewTabIndex = 1;
 
   private MasterProfileDetails? _details;
+  private int _activeTab = PreviewTabIndex;
   private string _markdown = string.Empty;
   private string? _comment;
   private bool _saving;
@@ -120,6 +123,10 @@
     catch (ValidationFailedException exception)
     {
       _errors = exception.Errors;
+      if (_errors.ContainsKey(MarkdownKey))
+      {
+        _activeTab = EditorTabIndex;
+      }
     }
     finally
     {

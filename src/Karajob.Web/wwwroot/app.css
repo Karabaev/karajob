@@ -161,38 +161,37 @@ h1:focus {
 }
 
 .markdown-field {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  align-items: start;
+  --markdown-field-height: 16rem;
 }
 
-.markdown-field-toggle {
-  display: none;
+.markdown-field-expanded {
+  --markdown-field-height: 80vh;
+}
+
+.markdown-field-body {
+  position: relative;
+}
+
+/* The outlined textarea sits below an 18.5px top margin inside its border. */
+.markdown-field-editor textarea.mud-input-root {
+  height: calc(var(--markdown-field-height) - 18.5px);
+  overflow-y: auto;
+  resize: none;
 }
 
 .markdown-field-preview {
+  height: var(--markdown-field-height);
+  overflow-y: auto;
   border: 1px solid var(--mud-palette-lines-inputs);
   border-radius: 4px;
   padding: 0.75rem 1rem;
-  max-height: 32rem;
-  overflow-y: auto;
 }
 
-@media (max-width: 599.98px) {
-  .markdown-field {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
-  }
-
-  .markdown-field-toggle {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .markdown-field-pane-hidden {
-    display: none;
-  }
+/* Left of the pane's scrollbar. */
+.markdown-field-expand-anchor {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 0.25rem;
 }
 
 @media (max-width: 599.98px) {

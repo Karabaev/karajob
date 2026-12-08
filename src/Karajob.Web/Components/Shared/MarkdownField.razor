@@ -1,37 +1,45 @@
 @inject IStringLocalizer<SharedStrings> L
 
 <div class="@RootClass">
-  <div class="markdown-field-toggle">
-    <MudButton Class="markdown-field-tab-editor" Size="Size.Small" Variant="@(_showPreview ? Variant.Text : Variant.Filled)"
-               Color="Color.Primary" OnClick="ShowEditor">@L["MarkdownField.Editor"]</MudButton>
-    <MudButton Class="markdown-field-tab-preview" Size="Size.Small" Variant="@(_showPreview ? Variant.Filled : Variant.Text)"
-               Color="Color.Primary" OnClick="ShowPreview">@L["MarkdownField.Preview"]</MudButton>
+  <MudText Typo="Typo.subtitle2">@Label</MudText>
+  <div class="markdown-field-body">
+    @* Both panels stay in the DOM, so the textarea keeps its caret and scroll position while Preview is shown. *@
+    <MudTabs Elevation="0" Rounded="true" MinimumTabWidth="120px" PanelClass="pt-2" KeepPanelsAlive="true"
+             @bind-ActivePanelIndex="_activeTab">
+      <MudTabPanel Text="@L["MarkdownField.Editor"]">
+        <div class="markdown-field-editor">
+          <MudTextField T="string" Lines="8" Variant="Variant.Outlined" Immediate="true" aria-label="@Label"
+                        Value="Value" ValueChanged="OnValueChanged" />
+        </div>
+      </MudTabPanel>
+      <MudTabPanel Text="@L["MarkdownField.Preview"]">
+        <div class="markdown-field-preview markdown-body">@MarkdownHtml.Render(Value ?? string.Empty)</div>
+      </MudTabPanel>
+    </MudTabs>
+    <MudTooltip Text="@ExpandText" RootClass="markdown-field-expand-anchor">
+      <MudIconButton Class="markdown-field-expand" Size="Size.Small" aria-label="@ExpandText" OnClick="ToggleExpanded"
+                     Icon="@(_expanded ? Icons.Material.Filled.CloseFullscreen : Icons.Material.Filled.OpenInFull)" />
+    </MudTooltip>
   </div>
-  <div class="@PaneClass("markdown-field-editor", !_showPreview)">
-    <MudTextField T="string" Label="@Label" Lines="Lines" Variant="Variant.Outlined" Immediate="true"
-                  Value="Value" ValueChanged="OnValueChanged" />
-  </div>
-  <div class="@PaneClass("markdown-field-preview markdown-body", _showPreview)">@MarkdownHtml.Render(Value ?? string.Empty)</div>
 </div>
 
 @code {
-  private bool _showPreview;
+  private const int PreviewTabIndex = 1;
+
+  private int _activeTab = PreviewTabIndex;
+  private bool _expanded;
 
   [Parameter] public string? Label { get; set; }
   [Parameter] public string? Value { get; set; }
   [Parameter] public EventCallback<string?> ValueChanged { get; set; }
-  [Parameter] public int Lines { get; set; } = 8;
   [Parameter] public string? Class { get; set; }
 
-  private string RootClass => string.IsNullOrWhiteSpace(Class) ? "markdown-field" : $"markdown-field {Class}";
+  private string RootClass => string.Join(' ',
+    new[] { "markdown-field", _expanded ? "markdown-field-expanded" : null, Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
 
-  // The pane is hidden by CSS on phones only; on wider screens both panes are always shown side by side.
-  private static string PaneClass(string baseClass, bool active) =>
-    active ? baseClass : $"{baseClass} markdown-field-pane-hidden";
+  private string ExpandText => L[_expanded ? "MarkdownField.Collapse" : "MarkdownField.Expand"];
 
-  private void ShowEditor() => _showPreview = false;
-
-  private void ShowPreview() => _showPreview = true;
+  private void ToggleExpanded() => _expanded = !_expanded;
 
   private async Task OnValueChanged(string? value)
   {

@@ -6,4 +6,6 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="MarkdownField.Editor" xml:space="preserve"><value>Editor</value></data>
   <data name="MarkdownField.Preview" xml:space="preserve"><value>Preview</value></data>
+  <data name="MarkdownField.Expand" xml:space="preserve"><value>Expand</value></data>
+  <data name="MarkdownField.Collapse" xml:space="preserve"><value>Collapse</value></data>
 </root>
