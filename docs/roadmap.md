@@ -226,6 +226,7 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 ### I. Board
 
 - [x] #182 Board card shows the time in the current stage (relative up to 7 days, then the transition date; exact time in a tooltip) and highlights stale Applied cards in orange with the Weekly Review rule.
+- [x] #187 The "Source board" field on the vacancy page is searchable by name or URL.
 
 ### Not in Phase 1
 

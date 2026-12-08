@@ -108,14 +108,10 @@ else if (_loaded)
                 <MudSelectItem T="Guid?" Value="@((Guid?)location.Id)">@location.Name</MudSelectItem>
               }
             </MudSelect>
-            <MudSelect T="Guid?" Class="vacancy-job-board" Label="@L["Page.JobBoard"]" @bind-Value="_jobBoardId" ToStringFunc="JobBoardName"
-                       Error="HasError(nameof(VacancyInput.JobBoardId))" ErrorText="@ErrorOf(nameof(VacancyInput.JobBoardId))">
-              <MudSelectItem T="Guid?" Value="@((Guid?)null)">@L["Page.NotSelected"]</MudSelectItem>
-              @foreach (var board in _jobBoards)
-              {
-                <MudSelectItem T="Guid?" Value="@((Guid?)board.Id)">@board.Name</MudSelectItem>
-              }
-            </MudSelect>
+            <MudAutocomplete T="JobBoardListItem" Class="vacancy-job-board" Label="@L["Page.JobBoard"]" @bind-Value="_jobBoard"
+                             SearchFunc="SearchJobBoardsAsync" ToStringFunc="JobBoardText"
+                             Clearable="true" ResetValueOnEmptyText="true" DebounceInterval="200" Strict="false" MaxItems="null"
+                             Error="HasError(nameof(VacancyInput.JobBoardId))" ErrorText="@ErrorOf(nameof(VacancyInput.JobBoardId))" />
             <MudSelect T="Guid" Class="vacancy-platforms" Label="@L["Page.Platforms"]" MultiSelection="true"
                        SelectedValues="_platformIds" SelectedValuesChanged="OnPlatformsChanged"
                        ToStringFunc="PlatformName" MultiSelectionTextFunc="JoinNames"
@@ -228,7 +224,6 @@ else if (_loaded)
   private IReadOnlyDictionary<string, string> _errors = new Dictionary<string, string>();
   private IReadOnlyList<CatalogListItem> _roles = [];
   private IReadOnlyList<CatalogListItem> _locations = [];
-  private IReadOnlyList<JobBoardListItem> _jobBoards = [];
   private IReadOnlyList<CatalogListItem> _languages = [];
   private IReadOnlyList<CatalogListItem> _platforms = [];
   private IReadOnlyList<CatalogListItem> _engines = [];
@@ -248,7 +243,7 @@ else if (_loaded)
   private CompanyListItem? _company;
   private Guid? _roleId;
   private Guid? _locationId;
-  private Guid? _jobBoardId;
+  private JobBoardListItem? _jobBoard;
   private Guid? _languageId;
   private IReadOnlyCollection<Guid> _platformIds = [];
   private IReadOnlyCollection<Guid> _engineIds = [];
@@ -285,7 +280,6 @@ else if (_loaded)
     _currentId = Id;
     _roles = await CatalogService.ListAsync(CatalogKind.Role);
     _locations = await CatalogService.ListAsync(CatalogKind.Location);
-    _jobBoards = await JobBoardService.ListAsync(null);
     _languages = await CatalogService.ListAsync(CatalogKind.Language);
     _platforms = await CatalogService.ListAsync(CatalogKind.Platform);
     _engines = await CatalogService.ListAsync(CatalogKind.Engine);
@@ -315,7 +309,9 @@ else if (_loaded)
     _companyKey++;
     _roleId = _details?.RoleId;
     _locationId = _details?.LocationId;
-    _jobBoardId = _details?.JobBoardId;
+    _jobBoard = _details?.JobBoardId is { } jobBoardId
+      ? new JobBoardListItem(jobBoardId, _details.JobBoardName ?? "", "", null, "")
+      : null;
     _languageId = _details?.LanguageId;
     _platformIds = _details?.PlatformIds.ToList() ?? [];
     _engineIds = _details?.EngineIds.ToList() ?? [];
@@ -460,9 +456,14 @@ else if (_loaded)
     return _locations.FirstOrDefault(l => l.Id == id)?.Name ?? "";
   }
 
-  private string JobBoardName(Guid? id)
+  private async Task<IEnumerable<JobBoardListItem>> SearchJobBoardsAsync(string? text, CancellationToken cancellationToken)
   {
-    return _jobBoards.FirstOrDefault(b => b.Id == id)?.Name ?? "";
+    return await JobBoardService.ListAsync(text, cancellationToken);
+  }
+
+  private static string JobBoardText(JobBoardListItem? board)
+  {
+    return board?.Name ?? "";
   }
 
   private void OnPlatformsChanged(IReadOnlyCollection<Guid>? platformIds)
@@ -568,7 +569,7 @@ else if (_loaded)
       _company?.Id,
       _roleId,
       _locationId,
-      _jobBoardId,
+      _jobBoard?.Id,
       _platformIds.ToList(),
       _engineIds.ToList(),
       _languageId,
