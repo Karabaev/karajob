@@ -48,4 +48,5 @@
   <data name="Warning.CompanyNotLinked" xml:space="preserve"><value>Компания '{0}' не привязана: {1}</value></data>
   <data name="Warning.WorkFormatInvalid" xml:space="preserve"><value>Неизвестный формат работы {0}: не сохранён</value></data>
   <data name="Warning.CurrencyRequired" xml:space="preserve"><value>У зарплаты не указана валюта: не сохранена</value></data>
+  <data name="Error.SearchLimitInvalid" xml:space="preserve"><value>Лимит должен быть от {0} до {1}</value></data>
 </root>

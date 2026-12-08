@@ -121,10 +121,7 @@ public class McpVacancyToolsTests : IDisposable
     var result = await client.CallToolAsync(SearchTool, new Dictionary<string, object?> { ["limit"] = 0 });
 
     Assert.True(result.IsError);
-    var text = TextOf(result);
-    Assert.False(string.IsNullOrWhiteSpace(text));
-    // The SDK replaces the message of unexpected exceptions with this generic text.
-    Assert.DoesNotContain("An error occurred invoking", text);
+    Assert.Contains("from 1 to 200", TextOf(result));
   }
 
   [Fact]

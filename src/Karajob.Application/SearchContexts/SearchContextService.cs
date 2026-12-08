@@ -1,3 +1,4 @@
+using Karajob.Application.Common;
 using Karajob.Application.Persistence;
 using Karajob.Domain.Tracks;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,6 @@ namespace Karajob.Application.SearchContexts;
 public class SearchContextService(IKarajobDbContextFactory dbContextFactory)
 {
   private static readonly TrackStatus[] ActiveStatuses = [TrackStatus.Active, TrackStatus.Expanded];
-  private static readonly WorkFormat[] WorkFormatFlags = Enum.GetValues<WorkFormat>().Where(f => f != WorkFormat.None).ToArray();
 
   public async Task<SearchContext> GetAsync(CancellationToken cancellationToken = default)
   {
@@ -60,7 +60,7 @@ public class SearchContextService(IKarajobDbContextFactory dbContextFactory)
         t.Name,
         roles[t.RoleId],
         NamesOf(locationIdsByTrack[t.Id], locations),
-        WorkFormatFlags.Where(f => t.WorkFormat.HasFlag(f)).Select(f => f.ToString()).ToList(),
+        WorkFormatNames.Of(t.WorkFormat),
         languageCodes[t.LanguageId],
         t.Positioning,
         t.Status,
