@@ -127,6 +127,66 @@ public class JobBoardDialogTests : JobBoardWebFixture
     Assert.Equal("LinkedIn Jobs", board.Name);
   }
 
+  [Fact]
+  public async Task Save_Add_WithFeedUrl_CreatesBoardWithFeed()
+  {
+    var (provider, reference) = await ShowDialogAsync(new DialogParameters<JobBoardDialog>());
+    await InputAsync(provider, ".job-board-form-name input", "Remote Game Jobs");
+    await InputAsync(provider, ".job-board-form-url input", "https://remotegamejobs.com");
+    Assert.NotEmpty(provider.FindAll(".job-board-form-feed input"));
+    await InputAsync(provider, ".job-board-form-feed input", "https://remotegamejobs.com/rss");
+
+    await provider.InvokeAsync(() => provider.Find(".mud-dialog-actions .mud-button-filled").Click());
+
+    await reference.Result!.WaitAsync(FetchTimeout);
+    var board = Assert.Single(await Service.ListAsync(null));
+    Assert.Equal("https://remotegamejobs.com/rss", board.FeedUrl);
+  }
+
+  [Fact]
+  public async Task Render_Edit_PreFillsFeedUrl()
+  {
+    var existing = await Service.CreateAsync(
+      Input("Remote Game Jobs", "https://remotegamejobs.com", feedUrl: "https://remotegamejobs.com/rss"));
+
+    var (provider, _) = await ShowDialogAsync(new DialogParameters<JobBoardDialog> { { x => x.Item, existing } });
+
+    var field = Assert.Single(provider.FindAll(".job-board-form-feed input"));
+    Assert.Equal("https://remotegamejobs.com/rss", field.GetAttribute("value"));
+  }
+
+  [Fact]
+  public async Task Save_Edit_UntouchedFeedUrl_IsKept()
+  {
+    var existing = await Service.CreateAsync(
+      Input("Remote Game Jobs", "https://remotegamejobs.com", feedUrl: "https://remotegamejobs.com/rss"));
+    var (provider, reference) = await ShowDialogAsync(new DialogParameters<JobBoardDialog> { { x => x.Item, existing } });
+    await InputAsync(provider, ".job-board-form-name input", "Renamed");
+
+    await provider.InvokeAsync(() => provider.Find(".mud-dialog-actions .mud-button-filled").Click());
+
+    await reference.Result!.WaitAsync(FetchTimeout);
+    var board = Assert.Single(await Service.ListAsync(null));
+    Assert.Equal("Renamed", board.Name);
+    Assert.Equal("https://remotegamejobs.com/rss", board.FeedUrl);
+  }
+
+  [Fact]
+  public async Task Save_Add_InvalidFeedUrl_ShowsFeedErrorAndCreatesNothing()
+  {
+    var (provider, reference) = await ShowDialogAsync(new DialogParameters<JobBoardDialog>());
+    await InputAsync(provider, ".job-board-form-name input", "Remote Game Jobs");
+    await InputAsync(provider, ".job-board-form-url input", "https://remotegamejobs.com");
+    Assert.NotEmpty(provider.FindAll(".job-board-form-feed input"));
+    await InputAsync(provider, ".job-board-form-feed input", "not a url");
+
+    await provider.InvokeAsync(() => provider.Find(".mud-dialog-actions .mud-button-filled").Click());
+
+    provider.WaitForAssertion(() => Assert.NotEmpty(provider.FindAll(".job-board-form-feed .mud-input-error")), FetchTimeout);
+    Assert.False(reference.Result!.IsCompleted);
+    Assert.Empty(await Service.ListAsync(null));
+  }
+
   private async Task<(IRenderedComponent<MudDialogProvider> Provider, IDialogReference Reference)> ShowDialogAsync<TDialog>(
     DialogParameters<TDialog> parameters)
     where TDialog : ComponentBase

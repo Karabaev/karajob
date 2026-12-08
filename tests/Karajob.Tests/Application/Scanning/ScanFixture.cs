@@ -1,6 +1,7 @@
 using Karajob.Application.Notifications;
 using Karajob.Application.Scanning;
 using Karajob.Domain.Companies;
+using Karajob.Domain.JobBoards;
 using Karajob.Domain.Scanning;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.Users;
@@ -72,6 +73,23 @@ public abstract class ScanFixture : IAsyncLifetime
     context.Companies.Add(company);
     await context.SaveChangesAsync();
     return company.Id;
+  }
+
+  // The feed URL is written past JobBoard's own validation so that scan tests depend on the scan alone.
+  protected async Task<Guid> AddJobBoardAsync(string name, string url, string? feedUrl = null)
+  {
+    await using var context = Database.CreateContext(OwnerId);
+    var board = new JobBoard(name, url);
+    context.JobBoards.Add(board);
+    context.Entry(board).Property(b => b.FeedUrl).CurrentValue = feedUrl;
+    await context.SaveChangesAsync();
+    return board.Id;
+  }
+
+  protected async Task<List<Company>> LoadCompaniesAsync()
+  {
+    await using var context = Database.CreateContext(OwnerId);
+    return await context.Companies.OrderBy(c => c.Name).ToListAsync();
   }
 
   protected async Task<Guid> AddTrackAsync(

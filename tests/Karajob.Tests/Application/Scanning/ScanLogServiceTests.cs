@@ -47,6 +47,24 @@ public class ScanLogServiceTests : ScanFixture
   }
 
   [Fact]
+  public async Task ListRecentAsync_FeedError_HasNullProvider()
+  {
+    await using (var context = Database.CreateContext(OwnerId))
+    {
+      var run = new ScanRun(OwnerId, ScanTrigger.Scheduled, Now, Now.AddMinutes(1), 1, 0, 0);
+      run.AddError("Remote Game Jobs", null, "HTTP 500");
+      context.ScanRuns.Add(run);
+      await context.SaveChangesAsync();
+    }
+
+    var item = Assert.Single(await LogFor(OwnerId).ListRecentAsync(10));
+
+    var error = Assert.Single(item.Errors);
+    Assert.Equal("Remote Game Jobs", error.CompanyName);
+    Assert.Null(error.Provider);
+  }
+
+  [Fact]
   public async Task ListRecentAsync_OtherProfileRuns_AreNotReturned()
   {
     await SeedRunsAsync(SecondUserId, 2);

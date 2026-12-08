@@ -57,6 +57,33 @@ public class JobBoardsPageTests : JobBoardWebFixture
   }
 
   [Fact]
+  public async Task Render_BoardWithFeed_ShowsFeedMarker()
+  {
+    await Service.CreateAsync(Input("Remote Game Jobs", "https://remotegamejobs.com", feedUrl: "https://remotegamejobs.com/rss"));
+    await Service.CreateAsync(Input("LinkedIn", "https://linkedin.com"));
+
+    var cut = Context.Render<JobBoardsPage>();
+
+    cut.WaitForElement(".job-board-row");
+    cut.WaitForAssertion(() =>
+    {
+      var row = Assert.Single(cut.FindAll(".job-board-row"), r => r.QuerySelector(".job-board-feed") is not null);
+      Assert.Equal("Remote Game Jobs", row.QuerySelector(".job-board-name")!.TextContent.Trim());
+    });
+  }
+
+  [Fact]
+  public async Task Render_BoardWithoutFeed_ShowsNoFeedMarker()
+  {
+    await Service.CreateAsync(Input("LinkedIn", "https://linkedin.com"));
+
+    var cut = Context.Render<JobBoardsPage>();
+
+    cut.WaitForElement(".job-board-row");
+    Assert.Empty(cut.FindAll(".job-board-feed"));
+  }
+
+  [Fact]
   public void Render_NoBoards_ShowsNoRowsAndHasAddButton()
   {
     var cut = Context.Render<JobBoardsPage>();

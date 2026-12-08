@@ -35,6 +35,15 @@ public class AtsClientCompositionTests(WebApplicationFactory<Program> factory) :
   }
 
   [Fact]
+  public void Host_ResolvesJobFeedAndPostingPageReaders()
+  {
+    using var scope = factory.Services.CreateScope();
+
+    Assert.NotNull(scope.ServiceProvider.GetRequiredService<IJobFeedReader>());
+    Assert.NotNull(scope.ServiceProvider.GetRequiredService<IJobPostingPageReader>());
+  }
+
+  [Fact]
   public void Host_ResolvesSmartRecruitersDescriptionReader()
   {
     using var scope = factory.Services.CreateScope();
