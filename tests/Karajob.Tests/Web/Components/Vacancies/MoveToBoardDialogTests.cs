@@ -60,6 +60,19 @@ public class MoveToBoardDialogTests : VacancyWebFixture
   }
 
   [Fact]
+  public async Task Render_VacancyWithRole_ListsTracksWithThatAdditionalRole()
+  {
+    await CreateTrackAsync("Both one", SeedData.UnrealDeveloperRoleId, additionalRoleIds: [SeedData.UnityDeveloperRoleId]);
+    await CreateTrackAsync("Unreal one", SeedData.UnrealDeveloperRoleId);
+    var vacancy = await Vacancies.CreateAsync(Input("https://example.com/jobs/1", roleId: SeedData.UnityDeveloperRoleId));
+
+    var (provider, _) = await ShowAsync(vacancy.Id);
+
+    provider.WaitForAssertion(() =>
+      Assert.Contains("Both one", Assert.Single(provider.FindAll(".move-to-board-track")).TextContent));
+  }
+
+  [Fact]
   public async Task Render_VacancyWithoutRole_ListsTracksOfAllRoles()
   {
     await CreateTrackAsync("Unity one");

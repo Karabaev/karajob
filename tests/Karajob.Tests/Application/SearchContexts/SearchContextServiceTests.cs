@@ -176,6 +176,33 @@ public class SearchContextServiceTests : IAsyncLifetime
   }
 
   [Fact]
+  public async Task GetAsync_TrackWithAdditionalRoles_ReturnsTheirNamesOrderedCaseInsensitively()
+  {
+    var catalogs = Catalogs();
+    var zeta = await catalogs.CreateAsync(CatalogKind.Role, new CatalogInput("Zeta Artist"));
+    var alpha = await catalogs.CreateAsync(CatalogKind.Role, new CatalogInput("alpha Artist"));
+    var mid = await catalogs.CreateAsync(CatalogKind.Role, new CatalogInput("Midway Artist"));
+    await CreateTrackAsync("Multi", TrackStatus.Active, additionalRoleIds: [zeta.Id, alpha.Id, mid.Id]);
+
+    var track = Assert.Single((await service.GetAsync()).Tracks);
+
+    Assert.Equal(["alpha Artist", "Midway Artist", "Zeta Artist"], track.AdditionalRoles);
+    Assert.Equal(await RoleNameAsync(SeedData.UnityDeveloperRoleId), track.Role);
+  }
+
+  [Fact]
+  public async Task GetAsync_SeveralTracks_ReturnsEachTracksOwnAdditionalRoles()
+  {
+    await CreateTrackAsync("Alpha", TrackStatus.Active, additionalRoleIds: [SeedData.UnrealDeveloperRoleId]);
+    await CreateTrackAsync("Bravo", TrackStatus.Active);
+
+    var tracks = (await service.GetAsync()).Tracks;
+
+    Assert.Equal([await RoleNameAsync(SeedData.UnrealDeveloperRoleId)], tracks[0].AdditionalRoles);
+    Assert.Empty(tracks[1].AdditionalRoles);
+  }
+
+  [Fact]
   public async Task GetAsync_TrackWithoutPositioning_ReturnsNullPositioning()
   {
     await CreateTrackAsync("No positioning", TrackStatus.Active);
@@ -444,7 +471,8 @@ public class SearchContextServiceTests : IAsyncLifetime
     IReadOnlyList<Guid>? locationIds = null,
     WorkFormat workFormat = WorkFormat.Remote,
     string? positioning = null,
-    Guid? primaryCvDocumentId = null)
+    Guid? primaryCvDocumentId = null,
+    IReadOnlyList<Guid>? additionalRoleIds = null)
   {
     var owner = userId ?? SeedData.OwnerId;
     var tracks = TestDbContextFactory.CreateTrackService(database, owner, clock);
@@ -461,7 +489,8 @@ public class SearchContextServiceTests : IAsyncLifetime
       languageId ?? SeedData.RussianLanguageId,
       positioning,
       primaryCvDocumentId,
-      status is TrackStatus.Expanded or TrackStatus.Disabled ? TrackStatus.Draft : status));
+      status is TrackStatus.Expanded or TrackStatus.Disabled ? TrackStatus.Draft : status,
+      additionalRoleIds ?? []));
 
     if (status is TrackStatus.Expanded or TrackStatus.Disabled)
     {

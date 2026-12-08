@@ -81,7 +81,8 @@ public abstract class VacancyServiceFixture : IAsyncLifetime
     string name = "Unity Developer RU",
     Guid? userId = null,
     TrackStatus status = TrackStatus.Draft,
-    Guid? roleId = null)
+    Guid? roleId = null,
+    IReadOnlyList<Guid>? additionalRoleIds = null)
   {
     var service = userId is null
       ? Tracks
@@ -99,7 +100,8 @@ public abstract class VacancyServiceFixture : IAsyncLifetime
       SeedData.RussianLanguageId,
       null,
       null,
-      status is TrackStatus.Expanded or TrackStatus.Disabled ? TrackStatus.Draft : status));
+      status is TrackStatus.Expanded or TrackStatus.Disabled ? TrackStatus.Draft : status,
+      additionalRoleIds ?? []));
     if (status is TrackStatus.Expanded or TrackStatus.Disabled)
     {
       await using var context = Database.CreateContext(userId ?? SeedData.OwnerId);

@@ -1,3 +1,4 @@
+using Karajob.Application.Catalogs;
 using Karajob.Application.Common;
 using Karajob.Application.Vacancies;
 using Karajob.Domain.Vacancies;
@@ -151,6 +152,53 @@ public class VacancyServiceTrackRoleTests : VacancyServiceFixture
 
     var stored = await LoadAsync(created.Id);
     Assert.Equal(Karajob.Domain.Vacancies.VacancyStage.Targeted, stored.Stage);
+  }
+
+  [Fact]
+  public async Task CreateAsync_VacancyRoleIsAdditionalRoleOfTrack_Succeeds()
+  {
+    var trackId = await CreateTrackAsync("Unreal", roleId: OtherRole, additionalRoleIds: [VacancyRole]);
+
+    var details = await Service.CreateAsync(Input(roleId: VacancyRole, trackIds: [trackId]));
+
+    Assert.Equal([trackId], details.TrackIds);
+  }
+
+  [Fact]
+  public async Task UpdateAsync_VacancyRoleIsAdditionalRoleOfTrack_Succeeds()
+  {
+    var created = await Service.CreateAsync(Input(roleId: VacancyRole));
+    var trackId = await CreateTrackAsync("Unreal", roleId: OtherRole, additionalRoleIds: [VacancyRole]);
+
+    var updated = await Service.UpdateAsync(created.Id, Input(roleId: VacancyRole, trackIds: [trackId]));
+
+    Assert.Equal([trackId], updated.TrackIds);
+  }
+
+  [Fact]
+  public async Task MoveToBoardAsync_VacancyRoleIsAdditionalRoleOfTrack_Succeeds()
+  {
+    var trackId = await CreateTrackAsync("Unreal", roleId: OtherRole, additionalRoleIds: [VacancyRole]);
+    var created = await Service.CreateAsync(Input(roleId: VacancyRole));
+
+    await Service.MoveToBoardAsync(created.Id, [trackId]);
+
+    var stored = await LoadAsync(created.Id);
+    Assert.Equal(VacancyStage.Targeted, stored.Stage);
+  }
+
+  [Fact]
+  public async Task CreateAsync_RoleNeitherPrimaryNorAdditionalOfTrack_FailsWithTrackIdsError()
+  {
+    var catalogs = TestDbContextFactory.CreateCatalogService(Database, SeedData.OwnerId);
+    var artist = await catalogs.CreateAsync(CatalogKind.Role, new CatalogInput("Technical Artist"));
+    var trackId = await CreateTrackAsync("Unreal", roleId: OtherRole, additionalRoleIds: [VacancyRole]);
+
+    var ex = await Assert.ThrowsAsync<ValidationFailedException>(() =>
+      Service.CreateAsync(Input(roleId: artist.Id, trackIds: [trackId])));
+
+    Assert.Contains(nameof(VacancyInput.TrackIds), ex.Errors.Keys);
+    Assert.Equal(0, await CountVacanciesAsync());
   }
 
   [Fact]

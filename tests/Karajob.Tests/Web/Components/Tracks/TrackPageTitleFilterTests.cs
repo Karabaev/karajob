@@ -183,7 +183,7 @@ public class TrackPageTitleFilterTests : TrackWebFixture
   {
     var cut = Context.Render<TrackPage>();
     cut.WaitForElement(".track-role");
-    var roleSelect = cut.FindComponents<MudSelect<Guid?>>().Single(c => c.Instance.Class!.Contains("track-role"));
+    var roleSelect = cut.FindComponents<MudAutocomplete<Guid?>>().Single(c => c.Instance.Class!.Contains("track-role"));
     await cut.InvokeAsync(() => roleSelect.Instance.ValueChanged.InvokeAsync(SeedData.UnrealDeveloperRoleId));
     cut.WaitForAssertion(() => Assert.Equal("Unreal Developer RU", cut.Find(".track-name input").GetAttribute("value")));
     TypeAndEnter(cut, KeywordInput, "Unreal + Lead");

@@ -1,5 +1,6 @@
 using Karajob.Application.Catalogs;
 using Karajob.Application.Common;
+using Karajob.Application.Tracks;
 using Karajob.Domain.Cvs;
 using Karajob.Domain.Goals;
 using Karajob.Domain.Tracks;
@@ -61,6 +62,23 @@ public class CatalogServiceDeleteTests : CatalogServiceFixture
     await PersistenceFixtures.AddTrackAsync(Database, other.Id);
 
     await AssertDeleteBlockedAsync(CatalogKind.Role, SeedData.UnityDeveloperRoleId);
+  }
+
+  [Fact]
+  public async Task DeleteAsync_RoleUsedOnlyAsAdditionalRoleOfTrack_ThrowsValidationWithEmptyKeyAndKeepsIt()
+  {
+    await AddTrackWithAdditionalRoleAsync(SeedData.OwnerId, SeedData.UnrealDeveloperRoleId);
+
+    await AssertDeleteBlockedAsync(CatalogKind.Role, SeedData.UnrealDeveloperRoleId);
+  }
+
+  [Fact]
+  public async Task DeleteAsync_RoleUsedOnlyAsAdditionalRoleOfTrackOfAnotherUser_ThrowsValidationWithEmptyKey()
+  {
+    var other = await PersistenceFixtures.AddUserAsync(Database);
+    await AddTrackWithAdditionalRoleAsync(other.Id, SeedData.UnrealDeveloperRoleId);
+
+    await AssertDeleteBlockedAsync(CatalogKind.Role, SeedData.UnrealDeveloperRoleId);
   }
 
   [Fact]
@@ -306,6 +324,13 @@ public class CatalogServiceDeleteTests : CatalogServiceFixture
     await using var context = Database.CreateContext(userId);
     context.Tracks.Add(track);
     await context.SaveChangesAsync();
+  }
+
+  private async Task AddTrackWithAdditionalRoleAsync(Guid userId, Guid roleId)
+  {
+    var tracks = TestDbContextFactory.CreateTrackService(Database, userId, TimeProvider.System);
+    await tracks.CreateAsync(new TrackInput(
+      "Hypo", SeedData.UnityDeveloperRoleId, [], [], [], [], [], [], WorkFormat.Remote, SeedData.RussianLanguageId, null, null, TrackStatus.Draft, [roleId]));
   }
 
   private async Task AddTrackWithPlatformAsync(Guid userId, Guid platformId)

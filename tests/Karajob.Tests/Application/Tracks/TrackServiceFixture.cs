@@ -27,7 +27,8 @@ public abstract class TrackServiceFixture : IAsyncLifetime
     IReadOnlyList<Guid>? platformIds = null,
     IReadOnlyList<Guid>? engineIds = null,
     IReadOnlyList<string>? titleKeywords = null,
-    IReadOnlyList<string>? titleStopWords = null)
+    IReadOnlyList<string>? titleStopWords = null,
+    IReadOnlyList<Guid>? additionalRoleIds = null)
   {
     return new TrackInput(
       name,
@@ -42,7 +43,8 @@ public abstract class TrackServiceFixture : IAsyncLifetime
       languageId ?? SeedData.RussianLanguageId,
       positioning,
       primaryCvDocumentId,
-      status);
+      status,
+      additionalRoleIds ?? []);
   }
 
   protected async Task<Guid> CreateWithStatusAsync(string name, TrackStatus status)

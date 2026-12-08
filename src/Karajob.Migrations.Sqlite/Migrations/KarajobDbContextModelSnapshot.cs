@@ -1217,6 +1217,32 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.ToTable("TrackPlatforms");
                 });
 
+            modelBuilder.Entity("Karajob.Domain.Tracks.TrackRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TrackId", "RoleId")
+                        .IsUnique();
+
+                    b.ToTable("TrackRoles");
+                });
+
             modelBuilder.Entity("Karajob.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1903,6 +1929,27 @@ namespace Karajob.Migrations.Sqlite.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Karajob.Domain.Tracks.TrackRole", b =>
+                {
+                    b.HasOne("Karajob.Domain.Catalogs.Role", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Karajob.Domain.Tracks.Track", null)
+                        .WithMany("AdditionalRoles")
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Karajob.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Karajob.Domain.Vacancies.Vacancy", b =>
                 {
                     b.HasOne("Karajob.Domain.Companies.Company", null)
@@ -2037,6 +2084,8 @@ namespace Karajob.Migrations.Sqlite.Migrations
 
             modelBuilder.Entity("Karajob.Domain.Tracks.Track", b =>
                 {
+                    b.Navigation("AdditionalRoles");
+
                     b.Navigation("Engines");
 
                     b.Navigation("Locations");

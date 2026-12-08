@@ -33,7 +33,7 @@ public class TrackService(
       .ThenBy(h => h.Name, StringComparer.OrdinalIgnoreCase)
       .Select(h => new TrackListItem(
         h.Id, h.Name, h.RoleId, roleNames[h.RoleId], h.WorkFormat, languageCodes[h.LanguageId], h.Status,
-        platformsByTrack.GetValueOrDefault(h.Id, [])))
+        platformsByTrack.GetValueOrDefault(h.Id, []), []))
       .ToList();
   }
 
@@ -260,7 +260,8 @@ public class TrackService(
       h.PrimaryCvDocumentId,
       h.Status,
       h.StartedAt,
-      h.PeriodStartedAt);
+      h.PeriodStartedAt,
+      []);
   }
 
   private static string? BlankToNull(string? value)

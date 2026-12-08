@@ -692,6 +692,20 @@ public class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
+  public async Task Render_RoleSelected_TracksSelectOffersTracksWithThatAdditionalRole()
+  {
+    var unity = await CreateTrackAsync("Unity one");
+    var both = await CreateTrackAsync("Unreal and Unity", SeedData.UnrealDeveloperRoleId, additionalRoleIds: [SeedData.UnityDeveloperRoleId]);
+    await CreateTrackAsync("Unreal one", SeedData.UnrealDeveloperRoleId);
+    var cut = Context.Render<VacancyPage>();
+    cut.WaitForElement(".vacancy-url input");
+
+    await SelectRoleAsync(cut, SeedData.UnityDeveloperRoleId);
+
+    cut.WaitForAssertion(() => Assert.Equal(new[] { unity, both }.Order(), TrackOptionIds(cut).Order()));
+  }
+
+  [Fact]
   public async Task Render_NoRoleSelected_TracksSelectOffersAllTracks()
   {
     var unity = await CreateTrackAsync("Unity one");

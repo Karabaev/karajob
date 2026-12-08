@@ -59,6 +59,7 @@ public class SearchContextService(IKarajobDbContextFactory dbContextFactory)
         t.Id,
         t.Name,
         roles[t.RoleId],
+        [],
         NamesOf(locationIdsByTrack[t.Id], locations),
         WorkFormatNames.Of(t.WorkFormat),
         languageCodes[t.LanguageId],

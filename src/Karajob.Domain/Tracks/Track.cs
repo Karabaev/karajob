@@ -4,6 +4,7 @@ namespace Karajob.Domain.Tracks;
 
 public class Track : IUserOwned
 {
+  private readonly List<TrackRole> additionalRoles = [];
   private readonly List<TrackLocation> locations = [];
   private readonly List<TrackPlatform> platforms = [];
   private readonly List<TrackEngine> engines = [];
@@ -13,7 +14,9 @@ public class Track : IUserOwned
   public Guid Id { get; private set; }
   public Guid UserId { get; private set; }
   public string Name { get; set => field = Require.NotBlank(value); }
+  // The primary role; further roles of the track are in AdditionalRoles.
   public Guid RoleId { get; set => field = Require.NotEmpty(value); }
+  public IReadOnlyCollection<TrackRole> AdditionalRoles => additionalRoles;
   public IReadOnlyCollection<TrackLocation> Locations => locations;
   public IReadOnlyCollection<TrackPlatform> Platforms => platforms;
   public IReadOnlyCollection<TrackEngine> Engines => engines;
@@ -37,6 +40,21 @@ public class Track : IUserOwned
   {
     get => periodStartedAt;
     private set => periodStartedAt = UtcGuard.Ensure(value);
+  }
+
+  public void SetAdditionalRoles(IEnumerable<Guid> roleIds)
+  {
+    throw new NotImplementedException();
+  }
+
+  public bool HasRole(Guid roleId)
+  {
+    throw new NotImplementedException();
+  }
+
+  public Guid RoleForTitle(string title, IReadOnlyDictionary<Guid, string> roleNames)
+  {
+    throw new NotImplementedException();
   }
 
   public void SetLocations(IEnumerable<Guid> locationIds)

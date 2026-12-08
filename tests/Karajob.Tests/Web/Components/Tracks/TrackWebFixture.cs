@@ -37,7 +37,8 @@ public abstract class TrackWebFixture : IAsyncLifetime
       SeedData.RussianLanguageId,
       null,
       null,
-      TrackStatus.Draft);
+      TrackStatus.Draft,
+      []);
   }
 
   public async Task InitializeAsync()

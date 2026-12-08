@@ -1,0 +1,31 @@
+@code {
+  [Parameter, EditorRequired]
+  public IReadOnlyList<CatalogListItem> Items { get; set; } = null!;
+
+  [Parameter]
+  public IReadOnlyCollection<Guid> Values { get; set; } = [];
+
+  [Parameter]
+  public EventCallback<IReadOnlyCollection<Guid>> ValuesChanged { get; set; }
+
+  [Parameter]
+  public IReadOnlyCollection<Guid> ExcludedIds { get; set; } = [];
+
+  [Parameter, EditorRequired]
+  public string Label { get; set; } = null!;
+
+  [Parameter]
+  public string? Class { get; set; }
+
+  [Parameter]
+  public string? ChipClass { get; set; }
+
+  [Parameter]
+  public string? HelperText { get; set; }
+
+  [Parameter]
+  public bool Error { get; set; }
+
+  [Parameter]
+  public string? ErrorText { get; set; }
+}

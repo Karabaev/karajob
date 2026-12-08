@@ -174,6 +174,21 @@ public class McpEndpointTests : IDisposable
   }
 
   [Fact]
+  public async Task CallTool_TrackWithAdditionalRole_ReturnsAdditionalRolesInStructuredContent()
+  {
+    var profile = await CreateProfileAsync("Multi role");
+    await CreateTrackAsync(profile.Id, UniqueName("Track"), null, [SeedData.UnrealDeveloperRoleId]);
+    var token = await IssueTokenAsync(profile.Id);
+    await using var client = await ConnectAsync(ProfileClient.CreateClient(factory), token);
+
+    var result = await client.CallToolAsync(ToolName);
+
+    var track = Assert.Single(StructuredOf(result).GetProperty("tracks").EnumerateArray());
+    Assert.Equal("Unity Developer", track.GetProperty("role").GetString());
+    Assert.Equal(["Unreal Developer"], track.GetProperty("additionalRoles").EnumerateArray().Select(r => r.GetString()));
+  }
+
+  [Fact]
   public async Task CallTool_TextContentBlock_CarriesTheSameJsonAsStructuredContent()
   {
     var profile = await CreateProfileAsync("Text block");
@@ -322,7 +337,11 @@ public class McpEndpointTests : IDisposable
       new CvUpload("cv.pdf", bytes.Length, () => new MemoryStream(bytes), null));
   }
 
-  private async Task<TrackDetails> CreateTrackAsync(Guid userId, string name, Guid? primaryCvDocumentId)
+  private async Task<TrackDetails> CreateTrackAsync(
+    Guid userId,
+    string name,
+    Guid? primaryCvDocumentId,
+    IReadOnlyList<Guid>? additionalRoleIds = null)
   {
     using var scope = ScopeFor(factory.Services, userId);
     return await scope.ServiceProvider.GetRequiredService<TrackService>().CreateAsync(new TrackInput(
@@ -338,7 +357,8 @@ public class McpEndpointTests : IDisposable
       SeedData.EnglishLanguageId,
       null,
       primaryCvDocumentId,
-      TrackStatus.Active));
+      TrackStatus.Active,
+      additionalRoleIds ?? []));
   }
 
   public McpEndpointTests()

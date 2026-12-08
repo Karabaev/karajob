@@ -46,6 +46,7 @@ public class KarajobDbContext(DbContextOptions<KarajobDbContext> options, ICurre
   public DbSet<Track> Tracks => Set<Track>();
   public DbSet<TrackLocation> TrackLocations => Set<TrackLocation>();
   public DbSet<TrackPlatform> TrackPlatforms => Set<TrackPlatform>();
+  public DbSet<TrackRole> TrackRoles => Set<TrackRole>();
   public DbSet<TrackEngine> TrackEngines => Set<TrackEngine>();
   public DbSet<TrackCheckIn> TrackCheckIns => Set<TrackCheckIn>();
   public DbSet<TrackDecision> TrackDecisions => Set<TrackDecision>();
