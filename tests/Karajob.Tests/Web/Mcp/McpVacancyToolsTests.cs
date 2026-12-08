@@ -10,6 +10,8 @@ namespace Karajob.Tests.Web.Mcp;
 public class McpVacancyToolsTests : IDisposable
 {
   private const string IngestTool = "ingest_vacancy";
+  private const string SearchTool = "search_vacancies";
+  private const string GetTool = "get_vacancy";
   private const string Url = "https://example.com/jobs/mcp-1";
 
   private readonly string root = Path.Combine(Path.GetTempPath(), "karajob-web-mcp-vacancies-" + Guid.NewGuid().ToString("N"));
@@ -71,6 +73,99 @@ public class McpVacancyToolsTests : IDisposable
     Assert.False(string.IsNullOrWhiteSpace(TextOf(result)));
   }
 
+  [Fact]
+  public async Task ListTools_ValidToken_ContainsVacancyReadTools()
+  {
+    await using var client = await ConnectAsync();
+
+    var tools = await client.ListToolsAsync();
+
+    Assert.Contains(tools, t => t.Name == SearchTool);
+    Assert.Contains(tools, t => t.Name == GetTool);
+  }
+
+  [Fact]
+  public async Task SearchVacancies_AfterIngest_ReturnsTotalAndItemsWithStringEnums()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+
+    var content = StructuredOf(await client.CallToolAsync(SearchTool, new Dictionary<string, object?>()));
+
+    Assert.Equal(1, content.GetProperty("total").GetInt32());
+    var item = Assert.Single(content.GetProperty("items").EnumerateArray());
+    Assert.Equal(id, item.GetProperty("id").GetGuid());
+    Assert.Equal("Inbox", item.GetProperty("stage").GetString());
+    Assert.Equal("AiLink", item.GetProperty("source").GetString());
+  }
+
+  [Theory]
+  [InlineData("Inbox", 1)]
+  [InlineData("Targeted", 0)]
+  public async Task SearchVacancies_StageArgument_Filters(string stage, int expected)
+  {
+    await using var client = await ConnectAsync();
+    await IngestAsync(client);
+
+    var content = StructuredOf(await client.CallToolAsync(SearchTool, new Dictionary<string, object?> { ["stage"] = stage }));
+
+    Assert.Equal(expected, content.GetProperty("total").GetInt32());
+    Assert.Equal(expected, content.GetProperty("items").GetArrayLength());
+  }
+
+  [Fact]
+  public async Task SearchVacancies_LimitZero_ReturnsErrorWithValidationMessage()
+  {
+    await using var client = await ConnectAsync();
+
+    var result = await client.CallToolAsync(SearchTool, new Dictionary<string, object?> { ["limit"] = 0 });
+
+    Assert.True(result.IsError);
+    Assert.Contains("from 1 to 200", TextOf(result));
+  }
+
+  [Fact]
+  public async Task GetVacancy_IngestedVacancy_ReturnsCard()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+
+    Assert.Equal(id, card.GetProperty("id").GetGuid());
+    Assert.Equal(Url, card.GetProperty("url").GetString());
+    Assert.Equal("Unity Developer at Acme", card.GetProperty("title").GetString());
+    Assert.Equal("Inbox", card.GetProperty("stage").GetString());
+    Assert.Equal("AiLink", card.GetProperty("source").GetString());
+    Assert.Equal(JsonValueKind.Array, card.GetProperty("timeline").ValueKind);
+  }
+
+  [Fact]
+  public async Task GetVacancy_AnotherProfilesVacancy_ReturnsNotFoundError()
+  {
+    await using var owner = await ConnectAsync();
+    var id = await IngestAsync(owner);
+    await using var stranger = await ConnectAsync("Stranger");
+
+    var result = await stranger.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id });
+
+    Assert.True(result.IsError);
+    Assert.Contains("not found", TextOf(result), StringComparison.OrdinalIgnoreCase);
+  }
+
+  [Fact]
+  public async Task SearchVacancies_AnotherProfile_SeesNothing()
+  {
+    await using var owner = await ConnectAsync();
+    await IngestAsync(owner);
+    await using var stranger = await ConnectAsync("Stranger");
+
+    var content = StructuredOf(await stranger.CallToolAsync(SearchTool, new Dictionary<string, object?>()));
+
+    Assert.Equal(0, content.GetProperty("total").GetInt32());
+    Assert.Equal(0, content.GetProperty("items").GetArrayLength());
+  }
+
   public void Dispose()
   {
     factory.Dispose();
@@ -92,13 +187,23 @@ public class McpVacancyToolsTests : IDisposable
     return string.Join(" ", result.Content.OfType<TextContentBlock>().Select(b => b.Text));
   }
 
-  private async Task<McpClient> ConnectAsync()
+  private static async Task<Guid> IngestAsync(McpClient client)
+  {
+    var content = StructuredOf(await client.CallToolAsync(IngestTool, new Dictionary<string, object?>
+    {
+      ["url"] = Url,
+      ["title"] = "Unity Developer at Acme",
+    }));
+    return content.GetProperty("vacancyId").GetGuid();
+  }
+
+  private async Task<McpClient> ConnectAsync(string profileName = "Vacancies")
   {
     string token;
     using (var scope = factory.Services.CreateScope())
     {
       var users = scope.ServiceProvider.GetRequiredService<UserService>();
-      var profile = await users.CreateAsync(new UserInput("Vacancies", "#26a69a"));
+      var profile = await users.CreateAsync(new UserInput(profileName, "#26a69a"));
       token = await users.IssueApiTokenAsync(profile.Id);
     }
 

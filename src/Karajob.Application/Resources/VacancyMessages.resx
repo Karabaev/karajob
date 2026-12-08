@@ -48,4 +48,5 @@
   <data name="Warning.CompanyNotLinked" xml:space="preserve"><value>Company '{0}' was not linked: {1}</value></data>
   <data name="Warning.WorkFormatInvalid" xml:space="preserve"><value>Unknown work format {0}: not saved</value></data>
   <data name="Warning.CurrencyRequired" xml:space="preserve"><value>The salary has no currency: not saved</value></data>
+  <data name="Error.SearchLimitInvalid" xml:space="preserve"><value>The limit must be from {0} to {1}</value></data>
 </root>

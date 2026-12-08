@@ -113,6 +113,14 @@ internal class TestDbContextFactory(SqliteTestDatabase database, Guid userId) : 
       TestLocalizer.For<VacancyMessages>());
   }
 
+  public static VacancyReadService CreateVacancyReadService(SqliteTestDatabase database, Guid userId)
+  {
+    return new VacancyReadService(
+      new TestDbContextFactory(database, userId),
+      CreateCompanyService(database, userId),
+      TestLocalizer.For<VacancyMessages>());
+  }
+
   public static ApplicationService CreateApplicationService(SqliteTestDatabase database, Guid userId)
   {
     return new ApplicationService(new TestDbContextFactory(database, userId));

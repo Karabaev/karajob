@@ -91,6 +91,7 @@ builder.Services.AddScoped<TrackService>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<VacancyService>();
 builder.Services.AddScoped<IngestService>();
+builder.Services.AddScoped<VacancyReadService>();
 builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddHttpClient<IPageTitleReader, HttpPageTitleReader>(client =>
 {

@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using Karajob.Application.Vacancies;
 using Karajob.Domain.Tracks;
+using Karajob.Domain.Vacancies;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
 namespace Karajob.Web.Mcp;
@@ -35,5 +37,38 @@ public class VacancyTools
     var input = new VacancyIngestInput(
       url, title, companyName, companyWebsite, role, location, workFormat, language, salaryMin, salaryMax, salaryCurrency, description);
     return McpValidation.ReportingValidationAsync(() => service.IngestVacancyAsync(input, cancellationToken));
+  }
+
+  [McpServerTool(Name = "search_vacancies", ReadOnly = true, UseStructuredContent = true)]
+  [Description(
+    "Searches the vacancies of the profile, newest first, and returns them in brief: id, link, title, company, role, stage, source, "
+    + "matched tracks with scores and dates. Without filters it covers every stage, including Closed and Dismissed. Filters are combined. "
+    + "total counts all matches; when it is larger than the number of items, narrow the filters or raise the limit. "
+    + "Use get_vacancy for the full card.")]
+  public static Task<VacancySearchResult> SearchVacanciesAsync(
+    VacancyReadService service,
+    VacancyStage? stage = null,
+    [Description("A track id (from get_search_context): only vacancies matched to it.")] Guid? trackId = null,
+    [Description("Part of the company's name, slug or alias.")] string? company = null,
+    [Description("Part of the vacancy title, role or company name.")] string? text = null,
+    [Description("The most items to return, 1 to 200.")] int limit = VacancySearchQuery.DefaultLimit,
+    CancellationToken cancellationToken = default)
+  {
+    var query = new VacancySearchQuery(stage, trackId, company, text, limit);
+    return McpValidation.ReportingValidationAsync(() => service.SearchAsync(query, cancellationToken));
+  }
+
+  [McpServerTool(Name = "get_vacancy", ReadOnly = true, UseStructuredContent = true)]
+  [Description(
+    "Returns the full card of a vacancy: description, notes, track matches with scores and rationales, "
+    + "the application (track, CV version, channel, cover letter, outcome), the event timeline (newest first), "
+    + "and the company with its projects, the profile's note about it and its blacklist flag. Times are UTC.")]
+  public static async Task<VacancyCard> GetVacancyAsync(
+    VacancyReadService service,
+    [Description("A vacancy id (from search_vacancies or ingest_vacancy).")] Guid id,
+    CancellationToken cancellationToken)
+  {
+    return await service.FindAsync(id, cancellationToken)
+      ?? throw new McpException($"Vacancy {id} was not found.");
   }
 }

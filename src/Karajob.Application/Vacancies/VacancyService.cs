@@ -573,7 +573,7 @@ public partial class VacancyService(
       .ToList();
   }
 
-  private static TimelineItem ToItem(ApplicationEvent e)
+  internal static TimelineItem ToItem(ApplicationEvent e)
   {
     return new TimelineItem(e.Id, e.Type, e.OccurredAt, e.FromStage, e.ToStage, e.Note);
   }
