@@ -323,6 +323,9 @@ public class IngestServiceTests : VacancyServiceFixture
   [Fact]
   public async Task IngestVacancyAsync_FullCleanInput_MapsEveryFieldWithoutWarnings()
   {
+    await Companies.CreateAsync(new Karajob.Application.Companies.CompanyInput(
+      "pixel-forge", "Pixel Forge", PixelWebsite, null, ["pixelforge.example"], [], []));
+
     var result = await Ingest.IngestVacancyAsync(new VacancyIngestInput(
       DefaultUrl,
       Title: "Senior Unity Developer",

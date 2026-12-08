@@ -33,6 +33,10 @@ else
     <RowTemplate>
       <MudTd DataLabel="@L["Pages.Vacancy"]">
         <MudLink Href="@($"/vacancies/{context.Id}")" Style="overflow-wrap: anywhere;">@(context.Title ?? context.Url)</MudLink>
+        @if (context.Source == VacancySource.AiLink)
+        {
+          <MudChip T="string" Class="inbox-ai ml-1" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" title="@L["Pages.AiBadgeHint"]">@L["Pages.AiBadge"]</MudChip>
+        }
         @if (context.Notes is { } notes)
         {
           <MudText Class="inbox-note mud-text-secondary" Typo="Typo.caption" Style="display: block; white-space: pre-line;">@notes</MudText>

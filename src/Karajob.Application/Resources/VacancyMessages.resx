@@ -36,4 +36,12 @@
   <data name="Error.CurrencyNotFound" xml:space="preserve"><value>Currency not found</value></data>
   <data name="Error.CannotUnmatchApplied" xml:space="preserve"><value>You cannot remove the track used for the application</value></data>
   <data name="Error.BoardNeedsTrack" xml:space="preserve"><value>A vacancy on the board needs at least one track</value></data>
+  <data name="Warning.AlreadyExists" xml:space="preserve"><value>A vacancy with this link already exists: nothing was created</value></data>
+  <data name="Warning.CompanyCreated" xml:space="preserve"><value>Company '{0}' was created and needs review</value></data>
+  <data name="Warning.UnknownRole" xml:space="preserve"><value>Unknown role '{0}': not saved. Known roles: {1}</value></data>
+  <data name="Warning.UnknownLocation" xml:space="preserve"><value>Unknown location '{0}': not saved. Known locations: {1}</value></data>
+  <data name="Warning.UnknownLanguage" xml:space="preserve"><value>Unknown language '{0}': not saved. Known languages: {1}</value></data>
+  <data name="Warning.UnknownCurrency" xml:space="preserve"><value>Unknown currency '{0}': the salary was not saved. Known currencies: {1}</value></data>
+  <data name="Warning.SalaryInvalid" xml:space="preserve"><value>Invalid salary range: not saved</value></data>
+  <data name="Warning.Similar" xml:space="preserve"><value>A similar vacancy already exists (same company and role): {0}</value></data>
 </root>

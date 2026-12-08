@@ -604,7 +604,7 @@ public partial class VacancyService(
     return CleanTitle(await titleReader.ReadTitleAsync(url, cancellationToken));
   }
 
-  private static string? CleanTitle(string? title)
+  internal static string? CleanTitle(string? title)
   {
     var trimmed = BlankToNull(title);
     if (trimmed is not { Length: > Vacancy.TitleMaxLength }) return trimmed;
@@ -613,7 +613,7 @@ public partial class VacancyService(
     return trimmed[..length].TrimEnd();
   }
 
-  private static string? BlankToNull(string? value)
+  internal static string? BlankToNull(string? value)
   {
     return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
   }

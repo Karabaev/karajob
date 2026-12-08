@@ -36,4 +36,12 @@
   <data name="Error.CurrencyNotFound" xml:space="preserve"><value>Валюта не найдена</value></data>
   <data name="Error.CannotUnmatchApplied" xml:space="preserve"><value>Нельзя снять трек, по которому сделан отклик</value></data>
   <data name="Error.BoardNeedsTrack" xml:space="preserve"><value>Вакансии на доске нужен хотя бы один трек</value></data>
+  <data name="Warning.AlreadyExists" xml:space="preserve"><value>Вакансия с этой ссылкой уже есть: ничего не создано</value></data>
+  <data name="Warning.CompanyCreated" xml:space="preserve"><value>Компания '{0}' создана и требует проверки</value></data>
+  <data name="Warning.UnknownRole" xml:space="preserve"><value>Неизвестная роль '{0}': не сохранена. Известные роли: {1}</value></data>
+  <data name="Warning.UnknownLocation" xml:space="preserve"><value>Неизвестная локация '{0}': не сохранена. Известные локации: {1}</value></data>
+  <data name="Warning.UnknownLanguage" xml:space="preserve"><value>Неизвестный язык '{0}': не сохранён. Известные языки: {1}</value></data>
+  <data name="Warning.UnknownCurrency" xml:space="preserve"><value>Неизвестная валюта '{0}': зарплата не сохранена. Известные валюты: {1}</value></data>
+  <data name="Warning.SalaryInvalid" xml:space="preserve"><value>Неверный диапазон зарплаты: не сохранён</value></data>
+  <data name="Warning.Similar" xml:space="preserve"><value>Похожая вакансия уже есть (та же компания и роль): {0}</value></data>
 </root>
