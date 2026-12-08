@@ -3,7 +3,7 @@ using Karajob.Domain.Scanning;
 
 namespace Karajob.Application.Scanning;
 
-public record ScanErrorItem(string CompanyName, AtsProvider Provider, string Message);
+public record ScanErrorItem(string CompanyName, AtsProvider? Provider, string Message);
 
 public record ScanRunItem(
   Guid Id,

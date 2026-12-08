@@ -9,10 +9,10 @@ public class ScanRunError : IUserOwned
   public Guid UserId { get; private set; }
   public Guid ScanRunId { get; private set; }
   public string CompanyName { get; private set; }
-  public AtsProvider Provider { get; private set; }
+  public AtsProvider? Provider { get; private set; }
   public string Message { get; private set; }
 
-  internal ScanRunError(Guid userId, Guid scanRunId, string companyName, AtsProvider provider, string message)
+  internal ScanRunError(Guid userId, Guid scanRunId, string companyName, AtsProvider? provider, string message)
   {
     Id = Guid.CreateVersion7();
     UserId = Require.NotEmpty(userId);

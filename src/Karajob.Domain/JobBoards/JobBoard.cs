@@ -11,6 +11,7 @@ public class JobBoard
   public string NormalizedName { get; private set; }
   public string Url { get; private set; }
   public string? Description { get; set; }
+  public string? FeedUrl { get; private set; }
 
   [MemberNotNull(nameof(Name), nameof(NormalizedName))]
   public void Rename(string name)
@@ -24,6 +25,11 @@ public class JobBoard
   public void SetUrl(string url)
   {
     Url = Normalize.WebUrl(url);
+  }
+
+  public void SetFeedUrl(string? feedUrl)
+  {
+    throw new NotImplementedException();
   }
 
   public JobBoard(string name, string url)

@@ -23,6 +23,8 @@ public abstract class ScanFixture : IAsyncLifetime
   internal FakeAtsClient Lever { get; } = new(AtsProvider.Lever);
   internal FakeDescriptionReader Reader { get; } = new(AtsProvider.Greenhouse);
   internal FakeNotifier Notifier { get; } = new();
+  internal FakeJobFeedReader Feeds { get; } = new();
+  internal FakeJobPostingPageReader Pages { get; } = new();
   protected NotificationOptions NotificationOptions { get; } = new() { BaseUrl = "https://karajob.example.com" };
   protected SqliteTestDatabase Database { get; private set; } = null!;
   protected Guid OwnerId { get; } = SeedData.OwnerId;
@@ -46,7 +48,7 @@ public abstract class ScanFixture : IAsyncLifetime
 
   internal ProfileScanService ProfileScanFor(Guid userId)
   {
-    return TestProfileScanRunner.CreateProfileScanService(Database, userId, [Reader], Clock, Notifier, NotificationOptions);
+    return TestProfileScanRunner.CreateProfileScanService(Database, userId, [Reader], Clock, Notifier, NotificationOptions, Pages);
   }
 
   protected Task RunAsync(ScanTrigger trigger = ScanTrigger.Scheduled)
@@ -135,7 +137,8 @@ public abstract class ScanFixture : IAsyncLifetime
     Service = new ScanService(
       new TestDbContextFactory(Database, OwnerId),
       new AtsClients([Greenhouse, Lever]),
-      new TestProfileScanRunner(Database, [Reader], Clock, Notifier, NotificationOptions),
+      Feeds,
+      new TestProfileScanRunner(Database, [Reader], Clock, Notifier, NotificationOptions, Pages),
       Clock,
       NullLogger<ScanService>.Instance);
   }

@@ -1,3 +1,4 @@
+using Karajob.Application.Companies;
 using Karajob.Application.Notifications;
 using Karajob.Application.Persistence;
 using Karajob.Application.Resources;
@@ -18,6 +19,8 @@ public class ProfileScanService(
   IKarajobDbContextFactory dbContextFactory,
   ICurrentUser currentUser,
   IEnumerable<IAtsDescriptionReader> descriptionReaders,
+  IJobPostingPageReader pageReader,
+  CompanyUpsertService companies,
   TimeProvider timeProvider,
   INotifier notifier,
   NotificationOptions notificationOptions,

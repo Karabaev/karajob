@@ -10,6 +10,7 @@ namespace Karajob.Application.Scanning;
 public class ScanService(
   IKarajobDbContextFactory dbContextFactory,
   AtsClients atsClients,
+  IJobFeedReader feedReader,
   IProfileScanRunner profileScanRunner,
   TimeProvider timeProvider,
   ILogger<ScanService> logger)
@@ -49,7 +50,7 @@ public class ScanService(
       boards.Add(new BoardScan(id, name, board, result));
     }
 
-    var batch = new ScanBatch(startedAt, boards);
+    var batch = new ScanBatch(startedAt, boards, []);
     foreach (var userId in userIds)
     {
       try
