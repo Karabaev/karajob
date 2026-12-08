@@ -418,4 +418,118 @@ public class IngestServiceTests : VacancyServiceFixture
 
     Assert.NotEqual(VacancySource.AiLink, item.Source);
   }
+
+  [Fact]
+  public async Task IngestVacancyAsync_CompanyMatchedByWebsiteDomain_DoesNotChangeCompany()
+  {
+    await Companies.CreateAsync(new Karajob.Application.Companies.CompanyInput(
+      "pixel-forge", "Pixel Forge", PixelWebsite, null, ["pixelforge.example"], [], []));
+
+    await Ingest.IngestVacancyAsync(new VacancyIngestInput(
+      DefaultUrl, Title: "T", CompanyName: "Pixel Forge Studios Ltd", CompanyWebsite: "https://pixelforge.example/careers"));
+
+    var company = await Companies.FindBySlugAsync("pixel-forge");
+    Assert.NotNull(company);
+    Assert.Equal("Pixel Forge", company.Name);
+    Assert.Equal(PixelWebsite, company.Website);
+    Assert.False(company.NeedsReview);
+  }
+
+  [Fact]
+  public async Task IngestVacancyAsync_NamesakeCompanyOnOtherDomain_CreatesCardWithoutCompanyAndWarns()
+  {
+    await Companies.CreateAsync(new Karajob.Application.Companies.CompanyInput(
+      "pixel-forge", "Pixel Forge", PixelWebsite, null, ["pixelforge.example"], [], []));
+
+    var result = await Ingest.IngestVacancyAsync(new VacancyIngestInput(
+      DefaultUrl, Title: "T", CompanyName: "Pixel Forge", CompanyWebsite: "https://other-pixel.example"));
+
+    Assert.False(result.AlreadyExisted);
+    Assert.Null(result.CompanyId);
+    Assert.Null((await LoadAsync(result.VacancyId)).CompanyId);
+    Assert.Contains(result.Warnings, w => w.Contains("Pixel Forge"));
+  }
+
+  [Fact]
+  public async Task IngestVacancyAsync_InvalidCompanyWebsite_CreatesCardWithoutCompanyAndWarns()
+  {
+    var result = await Ingest.IngestVacancyAsync(new VacancyIngestInput(
+      DefaultUrl, Title: "T", CompanyName: "Brand New Studio", CompanyWebsite: "not a url"));
+
+    Assert.Null(result.CompanyId);
+    Assert.Null(await Companies.FindBySlugAsync("brand-new-studio"));
+    Assert.Contains(result.Warnings, w => w.Contains("Brand New Studio"));
+  }
+
+  [Fact]
+  public async Task IngestVacancyAsync_WebsiteWithoutCompanyName_WarnsAndLeavesCompanyEmpty()
+  {
+    var result = await Ingest.IngestVacancyAsync(new VacancyIngestInput(DefaultUrl, Title: "T", CompanyWebsite: PixelWebsite));
+
+    Assert.Null(result.CompanyId);
+    Assert.Contains(result.Warnings, w => w.Contains(PixelWebsite));
+  }
+
+  [Fact]
+  public async Task IngestVacancyAsync_WorkFormatNone_StoresNoWorkFormat()
+  {
+    var result = await Ingest.IngestVacancyAsync(new VacancyIngestInput(DefaultUrl, Title: "T", WorkFormat: WorkFormat.None));
+
+    Assert.Null((await LoadAsync(result.VacancyId)).WorkFormat);
+    Assert.Empty(result.Warnings);
+  }
+
+  [Fact]
+  public async Task IngestVacancyAsync_UndefinedWorkFormat_StoresNoWorkFormatAndWarns()
+  {
+    var result = await Ingest.IngestVacancyAsync(new VacancyIngestInput(DefaultUrl, Title: "T", WorkFormat: (WorkFormat)99));
+
+    Assert.Null((await LoadAsync(result.VacancyId)).WorkFormat);
+    Assert.Contains(result.Warnings, w => w.Contains("99"));
+  }
+
+  [Fact]
+  public async Task IngestVacancyAsync_CombinedWorkFormat_StoresIt()
+  {
+    var result = await Ingest.IngestVacancyAsync(new VacancyIngestInput(
+      DefaultUrl, Title: "T", WorkFormat: WorkFormat.Remote | WorkFormat.Relocation));
+
+    Assert.Equal(WorkFormat.Remote | WorkFormat.Relocation, (await LoadAsync(result.VacancyId)).WorkFormat);
+  }
+
+  [Fact]
+  public async Task IngestVacancyAsync_SalaryWithoutCurrency_DropsSalaryAndWarns()
+  {
+    var result = await Ingest.IngestVacancyAsync(new VacancyIngestInput(DefaultUrl, Title: "T", SalaryMin: 3000));
+
+    Assert.Null((await LoadAsync(result.VacancyId)).Salary);
+    Assert.NotEmpty(result.Warnings);
+  }
+
+  [Fact]
+  public async Task IngestVacancyAsync_LowercaseCurrency_StoresUppercaseCode()
+  {
+    var result = await Ingest.IngestVacancyAsync(new VacancyIngestInput(DefaultUrl, Title: "T", SalaryMin: 3000, SalaryCurrency: "eur"));
+
+    Assert.Equal("EUR", (await LoadAsync(result.VacancyId)).Salary?.Currency);
+  }
+
+  [Fact]
+  public async Task IngestVacancyAsync_BlankTitle_UsesPageTitle()
+  {
+    reader.Title = "From Page";
+
+    var result = await Ingest.IngestVacancyAsync(new VacancyIngestInput(DefaultUrl, Title: "   "));
+
+    Assert.Equal("From Page", (await LoadAsync(result.VacancyId)).Title);
+  }
+
+  [Fact]
+  public async Task IngestVacancyAsync_BlankCompanyName_SkipsCompany()
+  {
+    var result = await Ingest.IngestVacancyAsync(new VacancyIngestInput(DefaultUrl, Title: "T", CompanyName: "   "));
+
+    Assert.Null(result.CompanyId);
+    Assert.Empty(result.Warnings);
+  }
 }

@@ -44,4 +44,8 @@
   <data name="Warning.UnknownCurrency" xml:space="preserve"><value>Неизвестная валюта '{0}': зарплата не сохранена. Известные валюты: {1}</value></data>
   <data name="Warning.SalaryInvalid" xml:space="preserve"><value>Неверный диапазон зарплаты: не сохранён</value></data>
   <data name="Warning.Similar" xml:space="preserve"><value>Похожая вакансия уже есть (та же компания и роль): {0}</value></data>
+  <data name="Warning.WebsiteWithoutCompany" xml:space="preserve"><value>Сайт компании '{0}' не использован: не указано название компании</value></data>
+  <data name="Warning.CompanyNotLinked" xml:space="preserve"><value>Компания '{0}' не привязана: {1}</value></data>
+  <data name="Warning.WorkFormatInvalid" xml:space="preserve"><value>Неизвестный формат работы {0}: не сохранён</value></data>
+  <data name="Warning.CurrencyRequired" xml:space="preserve"><value>У зарплаты не указана валюта: не сохранена</value></data>
 </root>

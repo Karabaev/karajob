@@ -5,6 +5,7 @@ using Karajob.Application.Resources;
 using Karajob.Application.Users;
 using Karajob.Domain.Catalogs;
 using Karajob.Domain.Normalization;
+using Karajob.Domain.Tracks;
 using Karajob.Domain.Vacancies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
@@ -26,31 +27,16 @@ public class IngestService(
     if (await FindExistingAsync(url, cancellationToken) is { } existing) return existing;
 
     var warnings = new List<string>();
-    Guid? companyId = null;
-    if (VacancyService.BlankToNull(input.CompanyName) is { } companyName)
-    {
-      var company = await companies.UpsertAsync(
-        new CompanyUpsertInput(companyName, Website: VacancyService.BlankToNull(input.CompanyWebsite)),
-        cancellationToken);
-      companyId = company.CompanyId;
-      warnings.AddRange(company.Warnings);
-      if (company.Outcome == UpsertOutcome.Created)
-      {
-        warnings.Add(localizer["Warning.CompanyCreated", company.Name]);
-      }
-    }
-
     Vacancy vacancy;
     await using (var lookupDb = await dbContextFactory.CreateDbContextAsync(cancellationToken))
     {
       vacancy = new Vacancy(currentUser.UserId, url, VacancySource.AiLink, timeProvider.GetUtcNow().UtcDateTime)
       {
         Title = VacancyService.CleanTitle(input.Title),
-        CompanyId = companyId,
         RoleId = await FindCatalogAsync(lookupDb.Roles, input.Role, "Warning.UnknownRole", warnings, cancellationToken),
         LocationId = await FindCatalogAsync(lookupDb.Locations, input.Location, "Warning.UnknownLocation", warnings, cancellationToken),
         LanguageId = await FindLanguageAsync(lookupDb, input.Language, warnings, cancellationToken),
-        WorkFormat = input.WorkFormat,
+        WorkFormat = CheckWorkFormat(input.WorkFormat, warnings),
         Salary = await BuildSalaryAsync(lookupDb, input, warnings, cancellationToken),
         Description = VacancyService.BlankToNull(input.Description),
       };
@@ -58,6 +44,9 @@ public class IngestService(
 
     // Read the page outside any DbContext: the request may take seconds and contexts are short-lived.
     vacancy.Title ??= VacancyService.CleanTitle(await titleReader.ReadTitleAsync(url, cancellationToken));
+
+    // Last before the insert, so a shared company is created only when the card is about to be.
+    vacancy.CompanyId = await MatchCompanyAsync(input, warnings, cancellationToken);
 
     await using (var db = await dbContextFactory.CreateDbContextAsync(cancellationToken))
     {
@@ -69,8 +58,10 @@ public class IngestService(
       catch (DbUpdateException ex)
       {
         // The same link was ingested concurrently and the unique index rejected this insert.
-        return await FindExistingAsync(url, cancellationToken)
-          ?? throw new InvalidOperationException($"Saving vacancy {url} failed, and no existing vacancy has this URL.", ex);
+        var concurrent = await FindExistingAsync(url, cancellationToken);
+        return concurrent is not null
+          ? concurrent with { Warnings = [.. concurrent.Warnings, .. warnings] }
+          : throw new InvalidOperationException($"Saving vacancy {url} failed, and no existing vacancy has this URL.", ex);
       }
     }
 
@@ -84,6 +75,47 @@ public class IngestService(
     }
 
     return new VacancyIngestResult(vacancy.Id, false, vacancy.CompanyId, warnings);
+  }
+
+  private async Task<Guid?> MatchCompanyAsync(VacancyIngestInput input, List<string> warnings, CancellationToken cancellationToken)
+  {
+    var website = VacancyService.BlankToNull(input.CompanyWebsite);
+    if (VacancyService.BlankToNull(input.CompanyName) is not { } name)
+    {
+      if (website is not null)
+      {
+        warnings.Add(localizer["Warning.WebsiteWithoutCompany", website]);
+      }
+
+      return null;
+    }
+
+    try
+    {
+      var company = await companies.MatchOrCreateAsync(new CompanyUpsertInput(name, Website: website), cancellationToken);
+      warnings.AddRange(company.Warnings);
+      if (company.Outcome == UpsertOutcome.Created)
+      {
+        warnings.Add(localizer["Warning.CompanyCreated", company.Name]);
+      }
+
+      return company.CompanyId;
+    }
+    catch (ValidationFailedException e)
+    {
+      warnings.Add(localizer["Warning.CompanyNotLinked", name, e.Message]);
+      return null;
+    }
+  }
+
+  private WorkFormat? CheckWorkFormat(WorkFormat? value, List<string> warnings)
+  {
+    const WorkFormat all = WorkFormat.Remote | WorkFormat.Hybrid | WorkFormat.OnSite | WorkFormat.Relocation;
+    if (value is null or WorkFormat.None) return null;
+    if ((value & ~all) == 0) return value;
+
+    warnings.Add(localizer["Warning.WorkFormatInvalid", (int)value]);
+    return null;
   }
 
   private async Task<VacancyIngestResult?> FindExistingAsync(string url, CancellationToken cancellationToken)
@@ -149,7 +181,12 @@ public class IngestService(
   {
     if (input.SalaryMin is null && input.SalaryMax is null) return null;
 
-    var currency = VacancyService.BlankToNull(input.SalaryCurrency)?.ToUpperInvariant() ?? string.Empty;
+    if (VacancyService.BlankToNull(input.SalaryCurrency)?.ToUpperInvariant() is not { } currency)
+    {
+      warnings.Add(localizer["Warning.CurrencyRequired"]);
+      return null;
+    }
+
     if (!await db.Currencies.AnyAsync(c => c.Code == currency, cancellationToken))
     {
       var known = await db.Currencies.OrderBy(c => c.Code).Select(c => c.Code).ToListAsync(cancellationToken);

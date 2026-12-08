@@ -1,8 +1,6 @@
 using System.ComponentModel;
-using Karajob.Application.Common;
 using Karajob.Application.Companies;
 using Karajob.Domain.Companies;
-using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
 namespace Karajob.Web.Mcp;
@@ -29,7 +27,7 @@ public class CompanyTools
     CancellationToken cancellationToken = default)
   {
     var input = new CompanyUpsertInput(name, slug, website, description, domains, aliases, locations, careersUrl);
-    return ReportingValidationAsync(() => service.UpsertAsync(input, cancellationToken));
+    return McpValidation.ReportingValidationAsync(() => service.UpsertAsync(input, cancellationToken));
   }
 
   [McpServerTool(Name = "add_company_project", Destructive = true, Idempotent = true, UseStructuredContent = true)]
@@ -47,19 +45,6 @@ public class CompanyTools
     CancellationToken cancellationToken = default)
   {
     var input = new CompanyProjectInput(companySlug, name, status, engine, genre, url);
-    return ReportingValidationAsync(() => service.AddProjectAsync(input, cancellationToken));
-  }
-
-  // The SDK hides the message of any exception but McpException, and the model needs it to correct the call.
-  private static async Task<T> ReportingValidationAsync<T>(Func<Task<T>> call)
-  {
-    try
-    {
-      return await call();
-    }
-    catch (ValidationFailedException e)
-    {
-      throw new McpException(e.Message);
-    }
+    return McpValidation.ReportingValidationAsync(() => service.AddProjectAsync(input, cancellationToken));
   }
 }
