@@ -286,6 +286,20 @@ public class VacancyReadServiceTests : VacancyServiceFixture
   }
 
   [Fact]
+  public async Task SearchAsync_FiltersMatchingAnotherProfilesVacancy_ReturnOnlyOwn()
+  {
+    var companyId = await CreateCompanyAsync();
+    var mine = await Service.CreateAsync(Input(JobUrl(1), companyId: companyId, title: "Gameplay Developer"));
+    await ServiceFor(await CreateProfileAsync())
+      .CreateAsync(Input(JobUrl(2), companyId: companyId, title: "Gameplay Developer"));
+
+    var result = await Reads.SearchAsync(new VacancySearchQuery(VacancyStage.Inbox, null, "pixel", "gameplay"));
+
+    Assert.Equal(1, result.Total);
+    Assert.Equal(mine.Id, Assert.Single(result.Items).Id);
+  }
+
+  [Fact]
   public async Task FindAsync_UnknownId_ReturnsNull()
   {
     Assert.Null(await Reads.FindAsync(Guid.NewGuid()));
