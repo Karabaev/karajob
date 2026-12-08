@@ -845,4 +845,24 @@ public class VacancyPageTests : VacancyWebFixture
 
     cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".vacancy-description .markdown-field-preview").QuerySelector("h1")));
   }
+
+  [Fact]
+  public async Task Navigate_ToAnotherVacancy_ResetsDescriptionToCollapsedPreview()
+  {
+    var first = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { Description = "first" });
+    var second = await Vacancies.CreateAsync(Input("https://example.com/jobs/2") with { Description = "second" });
+    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, first.Id));
+    cut.WaitForElement(".vacancy-description [role=tab]");
+    cut.FindAll(".vacancy-description [role=tab]")[0].Click();
+    cut.Find(".vacancy-description .markdown-field-expand").Click();
+
+    cut.Render(p => p.Add(c => c.Id, second.Id));
+
+    cut.WaitForAssertion(() =>
+    {
+      Assert.Contains("second", cut.Find(".vacancy-description textarea").TextContent);
+      Assert.Equal("Preview", cut.Find(".vacancy-description [role=tab][aria-selected=true]").TextContent.Trim());
+      Assert.DoesNotContain("markdown-field-expanded", cut.Find(".vacancy-description").ClassList);
+    });
+  }
 }

@@ -121,7 +121,6 @@ Order: block A → block B; blocks C, D, E, G are independent after #41.
 - [x] #73 Vacancy title: filled from the page behind the link (og:title / `<title>`, a plain GET without AI) when a vacancy is added, editable with a "fetch from link" button, shown on Board cards and in Inbox.
 - [x] #80 Title field in the New vacancy dialog: fetched automatically when the link is entered, editable before Add; a hand-typed title is never overwritten, an empty one falls back to reading the page.
 - [x] #105 Vacancy description as Markdown: the Description field is a `MarkdownField` rendered by the shared `MarkdownHtml` (raw HTML disabled, unsafe URL schemes stripped); the stored value stays plain Markdown text.
-- [x] #190 Description field layout: full-width Editor/Preview tabs and an expand button (the pane grows to 80% of the window height); the field and the Master profile page open on Preview.
 - [x] #89 Open link button next to the URL field on the vacancy card: opens the URL currently in the field in a new tab, shown only for an absolute http(s) URL.
 
 ### Company locations
@@ -228,6 +227,10 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 
 - [x] #182 Board card shows the time in the current stage (relative up to 7 days, then the transition date; exact time in a tooltip) and highlights stale Applied cards in orange with the Weekly Review rule.
 - [x] #187 The "Source board" field on the vacancy page is searchable by name or URL.
+
+### J. Vacancy card
+
+- [x] #190 Description field layout: full-width Editor/Preview tabs and an expand button (the pane grows to 80% of the window height); the field and the Master profile page open on Preview.
 
 ### Not in Phase 1
 

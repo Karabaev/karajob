@@ -187,6 +187,12 @@ h1:focus {
   padding: 0.75rem 1rem;
 }
 
+/* Keeps the last line of a scrolled pane above the expand button. */
+.markdown-field-editor textarea.mud-input-root,
+.markdown-field .markdown-field-preview {
+  padding-bottom: 2.5rem;
+}
+
 /* Left of the pane's scrollbar. */
 .markdown-field-expand-anchor {
   position: absolute;
