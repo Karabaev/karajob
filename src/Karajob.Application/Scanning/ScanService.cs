@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Karajob.Application.Scanning;
 
-// Fetches every company board once, then lets each profile take its own matches from the shared result.
+// Fetches every company board and job board feed once, then lets each profile take its own matches from the shared result.
 public class ScanService(
   IKarajobDbContextFactory dbContextFactory,
   AtsClients atsClients,
@@ -29,11 +29,15 @@ public class ScanService(
   {
     var startedAt = timeProvider.GetUtcNow().UtcDateTime;
     List<(Guid Id, string Name, AtsBoard Board)> companies;
+    List<(Guid Id, string Name, string FeedUrl)> jobBoards;
     List<Guid> userIds;
     await using (var db = await dbContextFactory.CreateDbContextAsync(cancellationToken))
     {
       companies = (await db.Companies.AsNoTracking().Where(c => c.AtsProvider != null).ToListAsync(cancellationToken))
         .Select(c => (c.Id, c.Name, Board: c.AtsBoard!))
+        .ToList();
+      jobBoards = (await db.JobBoards.AsNoTracking().Where(b => b.FeedUrl != null).ToListAsync(cancellationToken))
+        .Select(b => (b.Id, b.Name, FeedUrl: b.FeedUrl!))
         .ToList();
       userIds = await db.Users.AsNoTracking().Select(u => u.Id).ToListAsync(cancellationToken);
     }
@@ -50,7 +54,19 @@ public class ScanService(
       boards.Add(new BoardScan(id, name, board, result));
     }
 
-    var batch = new ScanBatch(startedAt, boards, []);
+    var feeds = new List<FeedScan>();
+    foreach (var (id, name, feedUrl) in jobBoards)
+    {
+      var result = await ReadFeedAsync(feedUrl, cancellationToken);
+      if (!result.IsSuccess)
+      {
+        logger.LogWarning("Scan of the {JobBoard} feed failed: {Error} {Detail}", name, result.Error, result.ErrorDetail);
+      }
+
+      feeds.Add(new FeedScan(id, name, result));
+    }
+
+    var batch = new ScanBatch(startedAt, boards, feeds);
     foreach (var userId in userIds)
     {
       try
@@ -75,6 +91,18 @@ public class ScanService(
     catch (Exception exception) when (exception is not OperationCanceledException)
     {
       return AtsBoardResult.Failed(AtsFetchError.InvalidResponse, exception.Message);
+    }
+  }
+
+  private async Task<JobFeedResult> ReadFeedAsync(string feedUrl, CancellationToken cancellationToken)
+  {
+    try
+    {
+      return await feedReader.ReadAsync(feedUrl, cancellationToken);
+    }
+    catch (Exception exception) when (exception is not OperationCanceledException)
+    {
+      return JobFeedResult.Failed(AtsFetchError.InvalidResponse, exception.Message);
     }
   }
 }
