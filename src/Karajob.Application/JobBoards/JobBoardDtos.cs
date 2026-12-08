@@ -1,5 +1,5 @@
 namespace Karajob.Application.JobBoards;
 
-public record JobBoardInput(string Name, string Url, string? Description);
+public record JobBoardInput(string Name, string Url, string? Description, string? FeedUrl = null);
 
-public record JobBoardListItem(Guid Id, string Name, string Url, string? Description, string IconUrl);
+public record JobBoardListItem(Guid Id, string Name, string Url, string? Description, string IconUrl, string? FeedUrl = null);

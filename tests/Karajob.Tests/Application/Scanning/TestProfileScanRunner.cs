@@ -14,7 +14,8 @@ internal class TestProfileScanRunner(
   IEnumerable<IAtsDescriptionReader> readers,
   TimeProvider timeProvider,
   INotifier notifier,
-  NotificationOptions notificationOptions) : IProfileScanRunner
+  NotificationOptions notificationOptions,
+  IJobPostingPageReader pageReader) : IProfileScanRunner
 {
   public static ProfileScanService CreateProfileScanService(
     SqliteTestDatabase database,
@@ -22,12 +23,15 @@ internal class TestProfileScanRunner(
     IEnumerable<IAtsDescriptionReader> readers,
     TimeProvider timeProvider,
     INotifier notifier,
-    NotificationOptions notificationOptions)
+    NotificationOptions notificationOptions,
+    IJobPostingPageReader pageReader)
   {
     return new ProfileScanService(
       new TestDbContextFactory(database, userId),
       new FixedCurrentUser(userId),
       readers,
+      pageReader,
+      TestDbContextFactory.CreateCompanyUpsertService(database, userId),
       timeProvider,
       notifier,
       notificationOptions,
@@ -37,7 +41,7 @@ internal class TestProfileScanRunner(
 
   public Task ScanAsync(Guid userId, ScanBatch batch, ScanTrigger trigger, CancellationToken cancellationToken = default)
   {
-    return CreateProfileScanService(database, userId, readers, timeProvider, notifier, notificationOptions)
+    return CreateProfileScanService(database, userId, readers, timeProvider, notifier, notificationOptions, pageReader)
       .ApplyAsync(batch, trigger, cancellationToken);
   }
 }

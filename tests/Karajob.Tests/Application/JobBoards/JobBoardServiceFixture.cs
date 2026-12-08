@@ -14,9 +14,10 @@ public abstract class JobBoardServiceFixture : IAsyncLifetime
   protected static JobBoardInput Input(
     string name = "LinkedIn",
     string url = "https://www.linkedin.com/jobs",
-    string? description = null)
+    string? description = null,
+    string? feedUrl = null)
   {
-    return new JobBoardInput(name, url, description);
+    return new JobBoardInput(name, url, description, feedUrl);
   }
 
   protected JobBoardService ServiceFor(Guid userId)

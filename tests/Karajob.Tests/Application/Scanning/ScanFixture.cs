@@ -1,6 +1,7 @@
 using Karajob.Application.Notifications;
 using Karajob.Application.Scanning;
 using Karajob.Domain.Companies;
+using Karajob.Domain.JobBoards;
 using Karajob.Domain.Scanning;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.Users;
@@ -23,6 +24,8 @@ public abstract class ScanFixture : IAsyncLifetime
   internal FakeAtsClient Lever { get; } = new(AtsProvider.Lever);
   internal FakeDescriptionReader Reader { get; } = new(AtsProvider.Greenhouse);
   internal FakeNotifier Notifier { get; } = new();
+  internal FakeJobFeedReader Feeds { get; } = new();
+  internal FakeJobPostingPageReader Pages { get; } = new();
   protected NotificationOptions NotificationOptions { get; } = new() { BaseUrl = "https://karajob.example.com" };
   protected SqliteTestDatabase Database { get; private set; } = null!;
   protected Guid OwnerId { get; } = SeedData.OwnerId;
@@ -46,7 +49,7 @@ public abstract class ScanFixture : IAsyncLifetime
 
   internal ProfileScanService ProfileScanFor(Guid userId)
   {
-    return TestProfileScanRunner.CreateProfileScanService(Database, userId, [Reader], Clock, Notifier, NotificationOptions);
+    return TestProfileScanRunner.CreateProfileScanService(Database, userId, [Reader], Clock, Notifier, NotificationOptions, Pages);
   }
 
   protected Task RunAsync(ScanTrigger trigger = ScanTrigger.Scheduled)
@@ -70,6 +73,23 @@ public abstract class ScanFixture : IAsyncLifetime
     context.Companies.Add(company);
     await context.SaveChangesAsync();
     return company.Id;
+  }
+
+  // The feed URL is written past JobBoard's own validation so that scan tests depend on the scan alone.
+  protected async Task<Guid> AddJobBoardAsync(string name, string url, string? feedUrl = null)
+  {
+    await using var context = Database.CreateContext(OwnerId);
+    var board = new JobBoard(name, url);
+    context.JobBoards.Add(board);
+    context.Entry(board).Property(b => b.FeedUrl).CurrentValue = feedUrl;
+    await context.SaveChangesAsync();
+    return board.Id;
+  }
+
+  protected async Task<List<Company>> LoadCompaniesAsync()
+  {
+    await using var context = Database.CreateContext(OwnerId);
+    return await context.Companies.OrderBy(c => c.Name).ToListAsync();
   }
 
   protected async Task<Guid> AddTrackAsync(
@@ -135,7 +155,8 @@ public abstract class ScanFixture : IAsyncLifetime
     Service = new ScanService(
       new TestDbContextFactory(Database, OwnerId),
       new AtsClients([Greenhouse, Lever]),
-      new TestProfileScanRunner(Database, [Reader], Clock, Notifier, NotificationOptions),
+      Feeds,
+      new TestProfileScanRunner(Database, [Reader], Clock, Notifier, NotificationOptions, Pages),
       Clock,
       NullLogger<ScanService>.Instance);
   }

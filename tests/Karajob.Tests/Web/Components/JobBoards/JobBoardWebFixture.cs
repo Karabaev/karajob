@@ -19,9 +19,9 @@ public abstract class JobBoardWebFixture : IAsyncLifetime
   protected JobBoardService Service { get; private set; } = null!;
   internal StubPageTitleReader TitleReader { get; } = new();
 
-  protected static JobBoardInput Input(string name, string url, string? description = null)
+  protected static JobBoardInput Input(string name, string url, string? description = null, string? feedUrl = null)
   {
-    return new JobBoardInput(name, url, description);
+    return new JobBoardInput(name, url, description, feedUrl);
   }
 
   public async Task InitializeAsync()

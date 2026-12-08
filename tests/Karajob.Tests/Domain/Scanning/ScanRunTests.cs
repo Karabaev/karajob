@@ -76,6 +76,16 @@ public class ScanRunTests
     Assert.Equal("HTTP 500", error.Message);
   }
 
+  [Fact]
+  public void AddError_NullProvider_IsAllowedForFeedErrors()
+  {
+    var run = new ScanRun(UserId, ScanTrigger.Scheduled, Now, Now, 1, 0, 0);
+
+    var error = run.AddError("Remote Game Jobs", null, "HTTP 500");
+
+    Assert.Null(error.Provider);
+  }
+
   [Theory]
   [InlineData("")]
   [InlineData("   ")]

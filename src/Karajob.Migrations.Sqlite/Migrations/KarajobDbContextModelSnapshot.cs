@@ -836,6 +836,9 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("FeedUrl")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -959,7 +962,7 @@ namespace Karajob.Migrations.Sqlite.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Provider")
+                    b.Property<int?>("Provider")
                         .HasColumnType("INTEGER");
 
                     b.Property<Guid>("ScanRunId")

@@ -17,7 +17,7 @@ public class ScanRun : IUserOwned
   public int CardsAdded { get; private set; }
   public IReadOnlyCollection<ScanRunError> Errors => errors;
 
-  public ScanRunError AddError(string companyName, AtsProvider provider, string message)
+  public ScanRunError AddError(string companyName, AtsProvider? provider, string message)
   {
     var error = new ScanRunError(UserId, Id, companyName, provider, message);
     errors.Add(error);
