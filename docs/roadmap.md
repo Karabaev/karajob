@@ -222,6 +222,7 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 - [x] #171 Job board form is URL-first like adding a vacancy: the name is fetched from the page title and stays editable.
 - [x] #163 Telegram notifications: one bot (token in `.env`), a profile links its chat with a `/start` code from Profile Settings, a digest of new cards after each scan; outbound requests only.
 - [x] #164 Import companies with careers pages from JSON/CSV on the companies page: matched by domain, slug or alias, only empty careers URL / ATS board filled, new companies get the "needs review" mark (built here as `Company.NeedsReview`, cleared on a UI save). `karajob-company-research` filling the careers URL goes with #154.
+- [x] #188 Job board RSS feeds in the scan: an optional feed URL on a job board (RSS 2.0 / Atom), the same title filters, the job page's schema.org `JobPosting` for the company, full description and remote flag, new companies marked "needs review".
 
 ### I. Board
 
@@ -234,7 +235,7 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 
 ### Not in Phase 1
 
-`ILlmClient` and the `claude -p` worker, parsing a link with a button from the UI, CV adaptation with a button, LLM scoring of scanned postings, location and format filters in the scanner, hh.ru and job board feeds, the Contact entity, native Google Calendar sync from the app, a remote MCP connector with OAuth, form auto-filling, interview preparation. If you feel like adding something from this list along the way, write it into the backlog and move on.
+`ILlmClient` and the `claude -p` worker, parsing a link with a button from the UI, CV adaptation with a button, LLM scoring of scanned postings, location and format filters in the scanner, hh.ru, the Contact entity, native Google Calendar sync from the app, a remote MCP connector with OAuth, form auto-filling, interview preparation. If you feel like adding something from this list along the way, write it into the backlog and move on.
 
 ### Done when
 
@@ -250,7 +251,7 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 
 Epic: #20.
 
-`ILlmClient` + a worker on `claude -p`, parsing a link right from the UI, CV adaptation with a button. LLM scoring of scanned postings by tracks (the scanner without AI is in Phase 1), location and format filters, hh.ru and other job board feeds; a career-ops sidecar if its providers are needed. The Contact entity, native meeting sync with Google Calendar.
+`ILlmClient` + a worker on `claude -p`, parsing a link right from the UI, CV adaptation with a button. LLM scoring of scanned postings by tracks (the scanner without AI is in Phase 1), location and format filters, hh.ru and job boards without RSS; a career-ops sidecar if its providers are needed. The Contact entity, native meeting sync with Google Calendar.
 
 ## Phase 3 — based on usage results
 
