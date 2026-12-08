@@ -193,7 +193,8 @@ else if (_loaded)
               }
             </MudSelect>
 
-            <MarkdownField Class="vacancy-description" Label="@L["Page.Description"]" @bind-Value="_description" />
+            @* The page instance is reused across vacancies; the key resets the field's tab and expanded state. *@
+            <MarkdownField @key="_currentId" Class="vacancy-description"Label="@L["Page.Description"]" @bind-Value="_description" />
             <MudTextField T="string" Class="vacancy-notes" Label="@L["Page.Notes"]" Lines="3" Sizing="InputSizing.Auto"
                           @bind-Value="_notes" />
 

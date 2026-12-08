@@ -1,6 +1,7 @@
 using Bunit;
 using Karajob.Web.Components.Shared;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 using MudBlazor.Services;
 
 namespace Karajob.Tests.Web.Components.Shared;
@@ -93,35 +94,130 @@ public class MarkdownFieldTests : IAsyncLifetime
   }
 
   [Fact]
-  public void Render_Default_EditorPaneVisibleAndPreviewPaneHidden()
+  public void Render_Default_HasEditorTabThenPreviewTab()
   {
     var cut = Context.Render<MarkdownField>();
 
-    Assert.DoesNotContain("markdown-field-pane-hidden", cut.Find(".markdown-field-editor").ClassList);
-    Assert.Contains("markdown-field-pane-hidden", cut.Find(".markdown-field-preview").ClassList);
+    Assert.Equal(["Editor", "Preview"], cut.FindAll("[role=tab]").Select(t => t.TextContent.Trim()));
+  }
+
+  [Theory]
+  [InlineData(null)]
+  [InlineData("")]
+  [InlineData("## Hi")]
+  public void Render_AnyValue_PreviewTabIsActive(string? value)
+  {
+    var cut = Context.Render<MarkdownField>(p => p.Add(c => c.Value, value));
+
+    Assert.Equal("Preview", ActiveTab(cut));
+    Assert.NotNull(cut.Find(".mud-tab-panel-active .markdown-field-preview"));
   }
 
   [Fact]
-  public void ClickPreviewToggle_Default_HidesEditorAndShowsPreview()
+  public void Render_Default_KeepsEditorTextareaInInactivePanel()
   {
     var cut = Context.Render<MarkdownField>();
 
-    cut.Find(".markdown-field-tab-preview").Click();
-
-    Assert.Contains("markdown-field-pane-hidden", cut.Find(".markdown-field-editor").ClassList);
-    Assert.DoesNotContain("markdown-field-pane-hidden", cut.Find(".markdown-field-preview").ClassList);
+    Assert.NotNull(cut.Find("[role=tabpanel]:not(.mud-tab-panel-active) .markdown-field-editor textarea"));
   }
 
   [Fact]
-  public void ClickEditorToggle_AfterPreviewToggle_SwapsBack()
+  public void ClickEditorTab_Default_ActivatesEditorPanel()
   {
     var cut = Context.Render<MarkdownField>();
-    cut.Find(".markdown-field-tab-preview").Click();
 
-    cut.Find(".markdown-field-tab-editor").Click();
+    ClickTab(cut, "Editor");
 
-    Assert.DoesNotContain("markdown-field-pane-hidden", cut.Find(".markdown-field-editor").ClassList);
-    Assert.Contains("markdown-field-pane-hidden", cut.Find(".markdown-field-preview").ClassList);
+    Assert.Equal("Editor", ActiveTab(cut));
+    Assert.NotNull(cut.Find(".mud-tab-panel-active .markdown-field-editor textarea"));
+    Assert.NotNull(cut.Find("[role=tabpanel]:not(.mud-tab-panel-active) .markdown-field-preview"));
+  }
+
+  [Fact]
+  public void ClickPreviewTab_AfterEditorTab_ActivatesPreviewPanel()
+  {
+    var cut = Context.Render<MarkdownField>();
+    ClickTab(cut, "Editor");
+
+    ClickTab(cut, "Preview");
+
+    Assert.Equal("Preview", ActiveTab(cut));
+    Assert.NotNull(cut.Find(".mud-tab-panel-active .markdown-field-preview"));
+  }
+
+  [Fact]
+  public void Input_TextTypedOnEditorTab_StaysOnEditorTab()
+  {
+    var cut = Context.Render<MarkdownField>(p => p.Add(c => c.Value, ""));
+    ClickTab(cut, "Editor");
+
+    cut.Find("textarea").Input("# Title");
+
+    cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".markdown-field-preview").QuerySelector("h1")));
+    Assert.Equal("Editor", ActiveTab(cut));
+  }
+
+  [Fact]
+  public void Render_Label_IsShownAboveTabs()
+  {
+    var cut = Context.Render<MarkdownField>(p => p.Add(c => c.Label, "Job description"));
+
+    var label = cut.Markup.IndexOf("Job description", StringComparison.Ordinal);
+    var tabs = cut.Markup.IndexOf("role=\"tablist\"", StringComparison.Ordinal);
+    Assert.True(label >= 0 && label < tabs, $"Expected the label before the tab list, got label at {label} and tab list at {tabs}.");
+  }
+
+  [Fact]
+  public void Render_Default_IsNotExpanded()
+  {
+    var cut = Context.Render<MarkdownField>();
+
+    Assert.Equal("Expand", cut.Find(".markdown-field-expand").GetAttribute("aria-label"));
+    Assert.DoesNotContain("markdown-field-expanded", cut.Find(".markdown-field").ClassList);
+  }
+
+  [Fact]
+  public void ClickExpand_Collapsed_ExpandsRootAndLabelsButtonCollapse()
+  {
+    var cut = Context.Render<MarkdownField>();
+
+    cut.Find(".markdown-field-expand").Click();
+
+    Assert.Contains("markdown-field-expanded", cut.Find(".markdown-field").ClassList);
+    Assert.Equal("Collapse", cut.Find(".markdown-field-expand").GetAttribute("aria-label"));
+  }
+
+  [Fact]
+  public void ClickExpand_Expanded_CollapsesRootAndLabelsButtonExpand()
+  {
+    var cut = Context.Render<MarkdownField>();
+    cut.Find(".markdown-field-expand").Click();
+
+    cut.Find(".markdown-field-expand").Click();
+
+    Assert.DoesNotContain("markdown-field-expanded", cut.Find(".markdown-field").ClassList);
+    Assert.Equal("Expand", cut.Find(".markdown-field-expand").GetAttribute("aria-label"));
+  }
+
+  [Fact]
+  public void ClickExpand_WithClass_KeepsCustomClassOnRoot()
+  {
+    var cut = Context.Render<MarkdownField>(p => p.Add(c => c.Class, "my-field"));
+
+    cut.Find(".markdown-field-expand").Click();
+
+    Assert.NotNull(cut.Find(".markdown-field.my-field.markdown-field-expanded"));
+  }
+
+  [Fact]
+  public void ClickExpand_OnEditorTab_KeepsEditorTabActive()
+  {
+    var cut = Context.Render<MarkdownField>();
+    ClickTab(cut, "Editor");
+
+    cut.Find(".markdown-field-expand").Click();
+
+    Assert.Equal("Editor", ActiveTab(cut));
   }
 
   [Fact]
@@ -129,8 +225,14 @@ public class MarkdownFieldTests : IAsyncLifetime
   {
     var cut = Context.Render<MarkdownField>(p => p.Add(c => c.Class, "my-field"));
 
-    Assert.NotNull(cut.Find(".my-field"));
+    Assert.NotNull(cut.Find(".markdown-field.my-field"));
   }
+
+  private static string ActiveTab(IRenderedComponent<MarkdownField> cut) =>
+    cut.Find("[role=tab][aria-selected=true]").TextContent.Trim();
+
+  private static void ClickTab(IRenderedComponent<MarkdownField> cut, string text) =>
+    cut.FindAll("[role=tab]").Single(t => t.TextContent.Trim() == text).Click();
 
   public Task InitializeAsync() => Task.CompletedTask;
 
@@ -145,5 +247,6 @@ public class MarkdownFieldTests : IAsyncLifetime
     Context.JSInterop.Mode = JSRuntimeMode.Loose;
     Context.Services.AddMudServices();
     Context.Services.AddLocalization();
+    Context.Render<MudPopoverProvider>();
   }
 }

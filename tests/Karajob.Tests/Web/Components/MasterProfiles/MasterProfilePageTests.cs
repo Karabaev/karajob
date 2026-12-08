@@ -28,6 +28,12 @@ public class MasterProfilePageTests : MasterProfileWebFixture
     cut.WaitForElement(".master-profile-editor textarea").Input(text);
   }
 
+  private static string ActiveTab(IRenderedComponent<MasterProfilePage> cut) =>
+    cut.Find("[role=tab][aria-selected=true]").TextContent.Trim();
+
+  private static void ClickTab(IRenderedComponent<MasterProfilePage> cut, string text) =>
+    cut.FindAll("[role=tab]").Single(t => t.TextContent.Trim() == text).Click();
+
   private async Task<MasterProfileDetails> WaitForVersionsAsync(int count)
   {
     var deadline = DateTime.UtcNow.AddSeconds(5);
@@ -140,14 +146,98 @@ public class MasterProfilePageTests : MasterProfileWebFixture
   }
 
   [Fact]
-  public void PreviewTab_TemplateText_RendersHeadingsInPreview()
+  public void Render_FirstOpen_PreviewTabIsActive()
   {
     var cut = RenderPage();
-    cut.WaitForAssertion(() => Assert.Equal(MasterProfileTestTemplate.English, EditorText(cut)));
 
-    cut.FindAll("[role=tab]").First(t => t.TextContent.Contains("Preview")).Click();
+    cut.WaitForAssertion(() => Assert.Equal("Preview", ActiveTab(cut)));
+  }
+
+  [Fact]
+  public void Render_FirstOpen_RendersTemplateHeadingsInPreview()
+  {
+    var cut = RenderPage();
 
     cut.WaitForAssertion(() => Assert.Contains("<h2", cut.Find(".master-profile-preview").InnerHtml));
+  }
+
+  [Fact]
+  public void Render_FirstOpen_KeepsEditorAndPreviewInDom()
+  {
+    var cut = RenderPage();
+
+    cut.WaitForAssertion(() =>
+    {
+      Assert.NotNull(cut.Find(".master-profile-editor textarea"));
+      Assert.NotNull(cut.Find(".master-profile-preview"));
+    });
+  }
+
+  [Fact]
+  public void Render_FirstOpen_HasNoExpandButton()
+  {
+    var cut = RenderPage();
+    cut.WaitForElement(".master-profile-save");
+
+    Assert.Empty(cut.FindAll(".markdown-field-expand"));
+  }
+
+  [Fact]
+  public void Save_UnchangedTextOnPreviewTab_SwitchesToEditorTab()
+  {
+    var cut = RenderPage();
+    cut.WaitForElement(".master-profile-save");
+    ClickTab(cut, "Preview");
+
+    cut.Find(".master-profile-save").Click();
+
+    cut.WaitForAssertion(() =>
+    {
+      Assert.Equal("Editor", ActiveTab(cut));
+      Assert.Contains("No changes", cut.Find(".mud-tab-panel-active .master-profile-editor").TextContent);
+    });
+  }
+
+  [Fact]
+  public void Save_EmptyTextOnPreviewTab_SwitchesToEditorTab()
+  {
+    var cut = RenderPage();
+    SetEditor(cut, "   ");
+    ClickTab(cut, "Preview");
+
+    cut.Find(".master-profile-save").Click();
+
+    cut.WaitForAssertion(() =>
+    {
+      Assert.Equal("Editor", ActiveTab(cut));
+      Assert.Contains("The profile cannot be empty", cut.Find(".mud-tab-panel-active .master-profile-editor").TextContent);
+    });
+  }
+
+  [Fact]
+  public void Save_SameErrorAfterReturningToPreview_SwitchesToEditorTabAgain()
+  {
+    var cut = RenderPage();
+    cut.WaitForElement(".master-profile-save");
+    cut.Find(".master-profile-save").Click();
+    cut.WaitForAssertion(() => Assert.Contains("No changes", cut.Markup));
+    ClickTab(cut, "Preview");
+
+    cut.Find(".master-profile-save").Click();
+
+    cut.WaitForAssertion(() => Assert.Equal("Editor", ActiveTab(cut)));
+  }
+
+  [Fact]
+  public void Save_ValidChangeOnPreviewTab_StaysOnPreviewTab()
+  {
+    var cut = RenderPage();
+    SetEditor(cut, "# Changed");
+
+    cut.Find(".master-profile-save").Click();
+
+    cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".master-profile-version").Count));
+    Assert.Equal("Preview", ActiveTab(cut));
   }
 
   [Fact]
