@@ -44,7 +44,8 @@ public partial class VacancyService(
         v.RoleId is { } roleId ? roleNames[roleId] : null,
         v.Stage,
         v.DiscoveredAt,
-        v.Notes))
+        v.Notes,
+        v.Source))
       .ToList();
   }
 
