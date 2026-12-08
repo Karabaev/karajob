@@ -27,6 +27,10 @@ else if (_loaded)
       <MudChip T="string" Class="vacancy-stage" Size="Size.Small" Color="@VacancyText.StageColor(_details.Stage)">
         @VacancyText.Stage(_details.Stage)@(_details.DismissReason is { } reason ? $": {VacancyText.Dismiss(reason)}" : "")
       </MudChip>
+      @if (_details.Source == VacancySource.AiLink)
+      {
+        <MudChip T="string" Class="vacancy-ai" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" title="@L["Page.AiBadgeHint"]">@L["Page.AiBadge"]</MudChip>
+      }
       @if (_details.ReopenTarget is { } reopenTarget)
       {
         <MudButton Class="vacancy-reopen" Size="Size.Small" Variant="Variant.Outlined" OnClick="() => ReopenAsync(reopenTarget)">@L["Page.Reopen"]</MudButton>

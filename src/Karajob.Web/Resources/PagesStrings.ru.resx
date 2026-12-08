@@ -47,6 +47,8 @@
   <data name="Pages.Error" xml:space="preserve"><value>Ошибка</value></data>
   <data name="Pages.Vacancy" xml:space="preserve"><value>Вакансия</value></data>
   <data name="Pages.Discovered" xml:space="preserve"><value>Найдена</value></data>
+  <data name="Pages.AiBadge" xml:space="preserve"><value>ИИ</value></data>
+  <data name="Pages.AiBadgeHint" xml:space="preserve"><value>Добавлена ИИ</value></data>
   <data name="Pages.ToBoardButton" xml:space="preserve"><value>→ На доску</value></data>
   <data name="Pages.Dismiss" xml:space="preserve"><value>Отклонить</value></data>
   <data name="Pages.ToBoardTitle" xml:space="preserve"><value>На доску</value></data>

@@ -184,7 +184,7 @@ Order: A → the rest. B, C, D, E are independent after #142; the skills in F co
 
 ### C. Vacancies
 
-- [ ] #145 `ingest_vacancy`: a URL and/or extracted fields (company, domain, role, title, location, format, salary, description). Deduplication by URL, company upsert through the same service as above, a card in Inbox with `VacancySource.AiLink` and an "AI" badge. Returns the ID and warnings ("a similar vacancy already exists"). AI never puts cards into the working columns.
+- [x] #145 `ingest_vacancy`: a URL and/or extracted fields (company, domain, role, title, location, format, salary, description). Deduplication by URL, company upsert through the same service as above, a card in Inbox with `VacancySource.AiLink` and an "AI" badge. Returns the ID and warnings ("a similar vacancy already exists"). AI never puts cards into the working columns.
 - [ ] #146 Reading vacancies: `search_vacancies` (stage, track, company, text) and `get_vacancy` (description, matches, application, timeline, company with projects).
 - [ ] #147 Working with a vacancy: `set_match` (score + rationale per track, the matches are shown on the vacancy card), `move_vacancy` (same rules as the UI, never to Applied), `add_event`.
 - [ ] #148 Cover letter draft: a field on the vacancy, the `save_cover_letter_draft` tool, shown on the card and prefilled into the "I applied" dialog.

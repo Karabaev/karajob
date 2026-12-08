@@ -121,6 +121,8 @@
   <data name="Reopen.Target" xml:space="preserve"><value>Reopen at</value></data>
   <data name="Reopen.Submit" xml:space="preserve"><value>Reopen</value></data>
   <data name="Page.Reopen" xml:space="preserve"><value>Reopen</value></data>
+  <data name="Page.AiBadge" xml:space="preserve"><value>AI</value></data>
+  <data name="Page.AiBadgeHint" xml:space="preserve"><value>Added by AI</value></data>
   <data name="Page.ReopenTitle" xml:space="preserve"><value>Reopen vacancy</value></data>
   <data name="Api.Inbox.Added" xml:space="preserve"><value>Added to Inbox</value></data>
   <data name="Api.Inbox.AlreadyExists" xml:space="preserve"><value>Vacancy already exists</value></data>

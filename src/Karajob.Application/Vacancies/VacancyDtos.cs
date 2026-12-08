@@ -31,7 +31,8 @@ public record VacancyListItem(
   string? RoleName,
   VacancyStage Stage,
   DateTime DiscoveredAt,
-  string? Notes);
+  string? Notes,
+  VacancySource Source);
 
 public record VacancyDetails(
   Guid Id,

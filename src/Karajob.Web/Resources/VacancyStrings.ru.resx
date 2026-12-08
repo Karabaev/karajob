@@ -121,6 +121,8 @@
   <data name="Reopen.Target" xml:space="preserve"><value>Вернуть на этап</value></data>
   <data name="Reopen.Submit" xml:space="preserve"><value>Вернуть</value></data>
   <data name="Page.Reopen" xml:space="preserve"><value>Вернуть в работу</value></data>
+  <data name="Page.AiBadge" xml:space="preserve"><value>ИИ</value></data>
+  <data name="Page.AiBadgeHint" xml:space="preserve"><value>Добавлена ИИ</value></data>
   <data name="Page.ReopenTitle" xml:space="preserve"><value>Вернуть вакансию в работу</value></data>
   <data name="Api.Inbox.Added" xml:space="preserve"><value>Добавлено во входящие</value></data>
   <data name="Api.Inbox.AlreadyExists" xml:space="preserve"><value>Вакансия уже существует</value></data>

@@ -13,7 +13,17 @@ public class CompanyUpsertService(
   IKarajobDbContextFactory dbContextFactory,
   IStringLocalizer<CompanyMessages> localizer)
 {
-  public async Task<CompanyUpsertResult> UpsertAsync(CompanyUpsertInput input, CancellationToken cancellationToken = default)
+  public Task<CompanyUpsertResult> UpsertAsync(CompanyUpsertInput input, CancellationToken cancellationToken = default)
+  {
+    return UpsertAsync(input, true, cancellationToken);
+  }
+
+  public Task<CompanyUpsertResult> MatchOrCreateAsync(CompanyUpsertInput input, CancellationToken cancellationToken = default)
+  {
+    return UpsertAsync(input, false, cancellationToken);
+  }
+
+  private async Task<CompanyUpsertResult> UpsertAsync(CompanyUpsertInput input, bool updateExisting, CancellationToken cancellationToken)
   {
     var name = RequireName(input.Name);
     var warnings = new List<string>();
@@ -61,6 +71,8 @@ public class CompanyUpsertService(
     {
       warnings.Add(localizer["Warning.SlugNotUsed", slug, current.Name, current.Slug]);
     }
+
+    if (current is not null && !updateExisting) return ToResult(current, UpsertOutcome.Unchanged, warnings);
 
     var takenDomains = await (
         from d in db.CompanyDomains

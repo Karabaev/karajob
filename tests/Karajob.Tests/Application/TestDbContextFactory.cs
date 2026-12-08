@@ -88,6 +88,31 @@ internal class TestDbContextFactory(SqliteTestDatabase database, Guid userId) : 
       TestLocalizer.For<VacancyMessages>());
   }
 
+  public static CompanyUpsertService CreateCompanyUpsertService(SqliteTestDatabase database, Guid userId)
+  {
+    return new CompanyUpsertService(
+      CreateCompanyService(database, userId),
+      new TestDbContextFactory(database, userId),
+      TestLocalizer.For<CompanyMessages>());
+  }
+
+  public static IngestService CreateIngestService(
+    SqliteTestDatabase database,
+    Guid userId,
+    TimeProvider timeProvider,
+    IPageTitleReader? titleReader = null)
+  {
+    var reader = titleReader ?? new StubPageTitleReader();
+    return new IngestService(
+      new TestDbContextFactory(database, userId),
+      new FixedCurrentUser(userId),
+      timeProvider,
+      reader,
+      CreateCompanyUpsertService(database, userId),
+      CreateVacancyService(database, userId, timeProvider, reader),
+      TestLocalizer.For<VacancyMessages>());
+  }
+
   public static ApplicationService CreateApplicationService(SqliteTestDatabase database, Guid userId)
   {
     return new ApplicationService(new TestDbContextFactory(database, userId));
