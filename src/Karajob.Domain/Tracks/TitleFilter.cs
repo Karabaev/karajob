@@ -17,7 +17,7 @@ public static partial class TitleFilter
   {
     if (!IsValidTerm(term)) throw new ArgumentException($"Malformed title filter term '{term}'.", nameof(term));
 
-    return SplitParts(term).All(part => PartMatches(title, part));
+    return SplitParts(term).All(part => ContainsPhrase(title, part));
   }
 
   public static bool IsValidTerm(string term)
@@ -42,7 +42,8 @@ public static partial class TitleFilter
   [GeneratedRegex(@"\s+")]
   private static partial Regex Whitespace();
 
-  private static bool PartMatches(string title, string part)
+  // Short phrases must stand as whole words, so "QA" does not match inside another word.
+  public static bool ContainsPhrase(string title, string part)
   {
     if (part.Length > MaxWholeWordLength)
     {

@@ -20,6 +20,7 @@ public record TrackSummary(
   Guid Id,
   string Name,
   string Role,
+  IReadOnlyList<string> AdditionalRoles,
   IReadOnlyList<string> Locations,
   IReadOnlyList<string> WorkFormats,
   string Language,

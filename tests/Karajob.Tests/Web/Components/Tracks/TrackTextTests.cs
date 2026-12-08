@@ -63,6 +63,6 @@ public class TrackTextTests
 
   private static TrackListItem Item(string languageCode, WorkFormat format, params string[] platforms)
   {
-    return new TrackListItem(Guid.NewGuid(), "Name", Guid.NewGuid(), "Role", format, languageCode, TrackStatus.Active, platforms);
+    return new TrackListItem(Guid.NewGuid(), "Name", Guid.NewGuid(), "Role", format, languageCode, TrackStatus.Active, platforms, []);
   }
 }

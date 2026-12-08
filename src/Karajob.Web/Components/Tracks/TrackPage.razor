@@ -42,15 +42,15 @@ else if (_loaded)
             <MudTextField T="string" Class="track-name" Label="@L["Track.Name"]" Immediate="true"
                           Value="_name" ValueChanged="OnNameChanged"
                           Error="HasError(nameof(TrackInput.Name))" ErrorText="@ErrorOf(nameof(TrackInput.Name))" />
-            <MudSelect T="Guid?" Class="track-role" Label="@L["Track.Role"]" Required="true"
-                       Value="_roleId" ValueChanged="OnRoleChanged" ToStringFunc="RoleName"
-                       HelperText="@EmptyHint(_roles)"
-                       Error="HasError(nameof(TrackInput.RoleId))" ErrorText="@ErrorOf(nameof(TrackInput.RoleId))">
-              @foreach (var role in _roles)
-              {
-                <MudSelectItem T="Guid?" Value="@((Guid?)role.Id)">@role.Name</MudSelectItem>
-              }
-            </MudSelect>
+            <CatalogAutocomplete Class="track-role" Label="@L["Track.Role"]" Required="true" Items="_roles"
+                                 Value="_roleId" ValueChanged="OnRoleChanged"
+                                 HelperText="@EmptyHint(_roles)"
+                                 Error="HasError(nameof(TrackInput.RoleId))" ErrorText="@ErrorOf(nameof(TrackInput.RoleId))" />
+            <CatalogMultiAutocomplete Class="track-additional-roles" ChipClass="track-additional-role"
+                                      Label="@L["Track.AdditionalRoles"]" Items="_roles"
+                                      Values="_additionalRoleIds" ValuesChanged="OnAdditionalRolesChanged"
+                                      ExcludedIds="PrimaryRoleIds()"
+                                      Error="HasError(nameof(TrackInput.AdditionalRoleIds))" ErrorText="@ErrorOf(nameof(TrackInput.AdditionalRoleIds))" />
             <MudSelect T="Guid?" Class="track-language" Label="@L["Track.Language"]"
                        Value="_languageId" ValueChanged="OnLanguageChanged" ToStringFunc="LanguageName"
                        HelperText="@EmptyHint(_languages)"
@@ -179,6 +179,7 @@ else if (_loaded)
   private bool _saving;
   private string? _name;
   private Guid? _roleId;
+  private IReadOnlyCollection<Guid> _additionalRoleIds = [];
   private Guid? _languageId;
   private WorkFormat _format = WorkFormat.Remote;
   private IReadOnlyCollection<Guid> _locationIds = [];
@@ -300,6 +301,7 @@ else if (_loaded)
     _nameEdited = _details is not null;
     _name = _details?.Name;
     _roleId = _details?.RoleId;
+    _additionalRoleIds = _details?.AdditionalRoleIds.ToList() ?? [];
     _languageId = _details?.LanguageId ?? _languages.FirstOrDefault(l => l.Code == "ru")?.Id;
     _format = _details?.WorkFormat ?? WorkFormat.Remote;
     _locationIds = _details?.LocationIds.ToList() ?? [];
@@ -334,7 +336,18 @@ else if (_loaded)
   private void OnRoleChanged(Guid? roleId)
   {
     _roleId = roleId;
+    _additionalRoleIds = _additionalRoleIds.Where(id => id != roleId).ToList();
     SuggestName();
+  }
+
+  private void OnAdditionalRolesChanged(IReadOnlyCollection<Guid> roleIds)
+  {
+    _additionalRoleIds = roleIds;
+  }
+
+  private IReadOnlyCollection<Guid> PrimaryRoleIds()
+  {
+    return _roleId is { } roleId ? [roleId] : [];
   }
 
   private void OnLanguageChanged(Guid? languageId)
@@ -435,7 +448,8 @@ else if (_loaded)
       _languageId,
       _positioning,
       _primaryCvId,
-      _status);
+      _status,
+      _additionalRoleIds.ToList());
 
     _saving = true;
     try

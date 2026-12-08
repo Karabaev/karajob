@@ -1,0 +1,45 @@
+@* Strict="false": a filled field then lists every item with the selected one highlighted, so Enter keeps it.
+   MaxItems="null": MudAutocomplete otherwise cuts the list at 10 entries. *@
+<MudAutocomplete T="Guid?" Class="@Class" Label="@Label" Required="Required"
+                 Value="Value" ValueChanged="ValueChanged" SearchFunc="SearchAsync" ToStringFunc="NameOf"
+                 Clearable="true" ResetValueOnEmptyText="true" Strict="false" MaxItems="null"
+                 HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" />
+
+@code {
+  [Parameter, EditorRequired]
+  public IReadOnlyList<CatalogListItem> Items { get; set; } = null!;
+
+  [Parameter]
+  public Guid? Value { get; set; }
+
+  [Parameter]
+  public EventCallback<Guid?> ValueChanged { get; set; }
+
+  [Parameter, EditorRequired]
+  public string Label { get; set; } = null!;
+
+  [Parameter]
+  public string? Class { get; set; }
+
+  [Parameter]
+  public bool Required { get; set; }
+
+  [Parameter]
+  public string? HelperText { get; set; }
+
+  [Parameter]
+  public bool Error { get; set; }
+
+  [Parameter]
+  public string? ErrorText { get; set; }
+
+  private Task<IEnumerable<Guid?>> SearchAsync(string? text, CancellationToken cancellationToken)
+  {
+    return Task.FromResult(CatalogSearch.Filter(Items, text).Select(i => (Guid?)i.Id));
+  }
+
+  private string NameOf(Guid? id)
+  {
+    return Items.FirstOrDefault(i => i.Id == id)?.Name ?? "";
+  }
+}

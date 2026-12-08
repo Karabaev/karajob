@@ -32,6 +32,7 @@ public interface IKarajobDbContext : IAsyncDisposable
   DbSet<Track> Tracks { get; }
   DbSet<TrackLocation> TrackLocations { get; }
   DbSet<TrackPlatform> TrackPlatforms { get; }
+  DbSet<TrackRole> TrackRoles { get; }
   DbSet<TrackEngine> TrackEngines { get; }
   DbSet<TrackCheckIn> TrackCheckIns { get; }
   DbSet<TrackDecision> TrackDecisions { get; }

@@ -4,6 +4,7 @@ namespace Karajob.Domain.Tracks;
 
 public class Track : IUserOwned
 {
+  private readonly List<TrackRole> additionalRoles = [];
   private readonly List<TrackLocation> locations = [];
   private readonly List<TrackPlatform> platforms = [];
   private readonly List<TrackEngine> engines = [];
@@ -13,7 +14,17 @@ public class Track : IUserOwned
   public Guid Id { get; private set; }
   public Guid UserId { get; private set; }
   public string Name { get; set => field = Require.NotBlank(value); }
-  public Guid RoleId { get; set => field = Require.NotEmpty(value); }
+  // The primary role; further roles of the track are in AdditionalRoles.
+  public Guid RoleId
+  {
+    get;
+    set
+    {
+      field = Require.NotEmpty(value);
+      additionalRoles.RemoveAll(r => r.RoleId == field);
+    }
+  }
+  public IReadOnlyCollection<TrackRole> AdditionalRoles => additionalRoles;
   public IReadOnlyCollection<TrackLocation> Locations => locations;
   public IReadOnlyCollection<TrackPlatform> Platforms => platforms;
   public IReadOnlyCollection<TrackEngine> Engines => engines;
@@ -37,6 +48,32 @@ public class Track : IUserOwned
   {
     get => periodStartedAt;
     private set => periodStartedAt = UtcGuard.Ensure(value);
+  }
+
+  public void SetAdditionalRoles(IEnumerable<Guid> roleIds)
+  {
+    var wanted = roleIds.Select(id => Require.NotEmpty(id, nameof(roleIds))).Distinct().Where(id => id != RoleId).ToList();
+    additionalRoles.RemoveAll(r => !wanted.Contains(r.RoleId));
+    foreach (var roleId in wanted.Where(id => additionalRoles.All(r => r.RoleId != id)))
+    {
+      additionalRoles.Add(new TrackRole(UserId, Id, roleId));
+    }
+  }
+
+  public bool HasRole(Guid roleId)
+  {
+    return RoleId == roleId || additionalRoles.Any(r => r.RoleId == roleId);
+  }
+
+  // The role the title names, the longest name first; the primary role when it names none.
+  public Guid RoleForTitle(string title, IReadOnlyDictionary<Guid, string> roleNames)
+  {
+    return additionalRoles.Select(r => r.RoleId)
+      .Prepend(RoleId)
+      .Where(id => TitleFilter.ContainsPhrase(title, roleNames[id]))
+      .OrderByDescending(id => roleNames[id].Length)
+      .DefaultIfEmpty(RoleId)
+      .First();
   }
 
   public void SetLocations(IEnumerable<Guid> locationIds)

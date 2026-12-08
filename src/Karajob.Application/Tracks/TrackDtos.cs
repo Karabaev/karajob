@@ -15,7 +15,8 @@ public record TrackInput(
   Guid? LanguageId,
   string? Positioning,
   Guid? PrimaryCvDocumentId,
-  TrackStatus Status);
+  TrackStatus Status,
+  IReadOnlyList<Guid> AdditionalRoleIds);
 
 public record TrackListItem(
   Guid Id,
@@ -25,7 +26,14 @@ public record TrackListItem(
   WorkFormat WorkFormat,
   string LanguageCode,
   TrackStatus Status,
-  IReadOnlyList<string> PlatformNames);
+  IReadOnlyList<string> PlatformNames,
+  IReadOnlyList<Guid> AdditionalRoleIds)
+{
+  public bool HasRole(Guid roleId)
+  {
+    return RoleId == roleId || AdditionalRoleIds.Contains(roleId);
+  }
+}
 
 public record TrackDetails(
   Guid Id,
@@ -43,6 +51,7 @@ public record TrackDetails(
   Guid? PrimaryCvDocumentId,
   TrackStatus Status,
   DateTime? StartedAt,
-  DateTime? PeriodStartedAt);
+  DateTime? PeriodStartedAt,
+  IReadOnlyList<Guid> AdditionalRoleIds);
 
 public record CvOption(Guid Id, string Name, string LanguageCode);

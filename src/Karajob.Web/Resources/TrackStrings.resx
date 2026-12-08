@@ -20,7 +20,8 @@
   <data name="Track.BackToList" xml:space="preserve"><value>To tracks list</value></data>
   <data name="Track.New" xml:space="preserve"><value>New track</value></data>
   <data name="Track.Name" xml:space="preserve"><value>Name</value></data>
-  <data name="Track.Role" xml:space="preserve"><value>Role</value></data>
+  <data name="Track.Role" xml:space="preserve"><value>Primary role</value></data>
+  <data name="Track.AdditionalRoles" xml:space="preserve"><value>Additional roles</value></data>
   <data name="Track.Language" xml:space="preserve"><value>Language</value></data>
   <data name="Track.WorkFormat" xml:space="preserve"><value>Work format</value></data>
   <data name="Track.Locations" xml:space="preserve"><value>Locations</value></data>

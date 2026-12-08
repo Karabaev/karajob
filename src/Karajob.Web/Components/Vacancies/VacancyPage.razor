@@ -429,7 +429,7 @@ else if (_loaded)
   // the server rejects the save until the user deselects them.
   private IEnumerable<TrackListItem> VisibleTracks()
   {
-    return _tracks.Where(h => _roleId is null || h.RoleId == _roleId || _trackIds.Contains(h.Id));
+    return _tracks.Where(h => _roleId is not { } roleId || h.HasRole(roleId) || _trackIds.Contains(h.Id));
   }
 
   private string? TracksHint()

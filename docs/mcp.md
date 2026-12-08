@@ -49,7 +49,7 @@ Claude Desktop's local config starts stdio servers, so the HTTP endpoint is brid
 
 | Tool | What it returns |
 | --- | --- |
-| `get_search_context` | The search goal, the active tracks (status Active or Expanded) in brief: id, name, role, locations, work formats, language, positioning, primary CV; and the CV list with versions (newest first). Call it first in any scenario. |
+| `get_search_context` | The search goal, the active tracks (status Active or Expanded) in brief: id, name, role (the primary one), additional roles, locations, work formats, language, positioning, primary CV; and the CV list with versions (newest first). Call it first in any scenario. |
 | `get_cv_text` | The plain text of a CV version, by a version id or by a CV id (the CV's newest version): CV id and name, version id, file name, upload time, and the text. The text is extracted on upload (PDF, DOCX); it is `null` when no text could be extracted, such as from a scanned PDF or an unreadable file. |
 | `get_master_profile` | The current master profile Markdown with its version id and save time; `exists` is `false` when the profile has none yet. |
 | `upsert_company` | Finds a company (by slug, domain, name or alias) or creates it. A provided value replaces the stored one (a list is replaced whole), an omitted or empty one is kept. Locations are directory names; job board and ATS hosts never become the company's website or domain. Returns the slug, whether the company was created, updated or unchanged, and warnings about values that were not saved. A name shared with a company on another website is an error until the slug says which one is meant. |

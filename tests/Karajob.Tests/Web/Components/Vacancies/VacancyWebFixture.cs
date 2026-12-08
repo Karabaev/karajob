@@ -57,7 +57,8 @@ public abstract class VacancyWebFixture : IAsyncLifetime
     Guid? roleId = null,
     IReadOnlyList<Guid>? platformIds = null,
     WorkFormat workFormat = WorkFormat.Remote,
-    Guid? languageId = null)
+    Guid? languageId = null,
+    IReadOnlyList<Guid>? additionalRoleIds = null)
   {
     var track = await Tracks.CreateAsync(new TrackInput(
       name,
@@ -72,7 +73,8 @@ public abstract class VacancyWebFixture : IAsyncLifetime
       languageId ?? SeedData.RussianLanguageId,
       null,
       null,
-      TrackStatus.Draft));
+      TrackStatus.Draft,
+      additionalRoleIds ?? []));
     return track.Id;
   }
 

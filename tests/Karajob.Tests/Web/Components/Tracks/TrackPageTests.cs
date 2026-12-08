@@ -296,9 +296,9 @@ public class TrackPageTests : TrackWebFixture
     await cut.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(languageId));
   }
 
-  private static IRenderedComponent<MudSelect<Guid?>> RoleSelect(IRenderedComponent<TrackPage> cut)
+  private static IRenderedComponent<MudAutocomplete<Guid?>> RoleSelect(IRenderedComponent<TrackPage> cut)
   {
-    return cut.FindComponents<MudSelect<Guid?>>().Single(c => c.Instance.Class!.Contains("track-role"));
+    return cut.FindComponents<MudAutocomplete<Guid?>>().Single(c => c.Instance.Class!.Contains("track-role"));
   }
 
   private static IRenderedComponent<MudSelect<Guid?>> LanguageSelect(IRenderedComponent<TrackPage> cut)

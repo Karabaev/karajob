@@ -60,7 +60,7 @@
     _selected.UnionWith(details.TrackIds);
     var tracks = await TrackService.ListAsync();
     _tracks = tracks
-      .Where(h => details.RoleId is null || h.RoleId == details.RoleId || _selected.Contains(h.Id))
+      .Where(h => details.RoleId is not { } roleId || h.HasRole(roleId) || _selected.Contains(h.Id))
       .Where(h => h.Status != TrackStatus.Disabled || _selected.Contains(h.Id))
       .ToList();
   }

@@ -33,7 +33,7 @@ public class TrackService(
       .ThenBy(h => h.Name, StringComparer.OrdinalIgnoreCase)
       .Select(h => new TrackListItem(
         h.Id, h.Name, h.RoleId, roleNames[h.RoleId], h.WorkFormat, languageCodes[h.LanguageId], h.Status,
-        platformsByTrack.GetValueOrDefault(h.Id, [])))
+        platformsByTrack.GetValueOrDefault(h.Id, []), AdditionalRoleIdsOf(h)))
       .ToList();
   }
 
@@ -110,6 +110,7 @@ public class TrackService(
 
   private static void Apply(Track track, NormalizedTrack normalized, TrackInput input, DateTime now)
   {
+    track.SetAdditionalRoles(input.AdditionalRoleIds);
     track.SetLocations(input.LocationIds);
     track.SetPlatforms(input.PlatformIds);
     track.SetEngines(input.EngineIds);
@@ -143,6 +144,12 @@ public class TrackService(
     else if (!await db.Roles.AnyAsync(r => r.Id == roleId, cancellationToken))
     {
       errors[nameof(TrackInput.RoleId)] = localizer["Error.RoleNotFound"];
+    }
+
+    var additionalRoleIds = input.AdditionalRoleIds.Distinct().ToList();
+    if (additionalRoleIds.Count > 0 && await db.Roles.CountAsync(r => additionalRoleIds.Contains(r.Id), cancellationToken) != additionalRoleIds.Count)
+    {
+      errors[nameof(TrackInput.AdditionalRoleIds)] = localizer["Error.RoleNotFound"];
     }
 
     var languageId = input.LanguageId.GetValueOrDefault();
@@ -229,6 +236,11 @@ public class TrackService(
     return CleanList(terms.Select(TitleFilter.Normalize));
   }
 
+  private static List<Guid> AdditionalRoleIdsOf(Track track)
+  {
+    return track.AdditionalRoles.Select(r => r.RoleId).ToList();
+  }
+
   private static int StatusRank(TrackStatus status)
   {
     return status switch
@@ -260,7 +272,8 @@ public class TrackService(
       h.PrimaryCvDocumentId,
       h.Status,
       h.StartedAt,
-      h.PeriodStartedAt);
+      h.PeriodStartedAt,
+      AdditionalRoleIdsOf(h));
   }
 
   private static string? BlankToNull(string? value)
