@@ -44,6 +44,11 @@ else
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
           <CompanyIcon Name="@context.Name" IconUrl="@context.IconUrl" Size="Size.Small" />
           <span class="job-board-name">@context.Name</span>
+          @if (context.FeedUrl is not null)
+          {
+            <MudIconButton Class="job-board-feed" Icon="@Icons.Material.Filled.RssFeed" Size="Size.Small" Href="@context.FeedUrl"
+                           Target="_blank" title="@J["Page.Feed"]" aria-label="@J["Page.Feed"]" />
+          }
         </MudStack>
       </MudTd>
       <MudTd DataLabel="@J["Page.Url"]"><MudLink Href="@context.Url" Target="_blank">@context.Url</MudLink></MudTd>

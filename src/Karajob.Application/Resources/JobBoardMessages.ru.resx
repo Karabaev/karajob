@@ -8,5 +8,6 @@
   <data name="Error.NameTaken" xml:space="preserve"><value>Джоб-борд «{0}» уже существует</value></data>
   <data name="Error.UrlInvalid" xml:space="preserve"><value>Некорректный URL</value></data>
   <data name="Error.UrlTaken" xml:space="preserve"><value>Джоб-борд с URL {0} уже существует</value></data>
+  <data name="Error.FeedUrlTaken" xml:space="preserve"><value>Джоб-борд с RSS-лентой {0} уже существует</value></data>
   <data name="Error.HasVacancies" xml:space="preserve"><value>Нельзя удалить джоб-борд, на который ссылаются вакансии</value></data>
 </root>

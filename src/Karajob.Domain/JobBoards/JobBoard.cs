@@ -29,7 +29,7 @@ public class JobBoard
 
   public void SetFeedUrl(string? feedUrl)
   {
-    throw new NotImplementedException();
+    FeedUrl = string.IsNullOrWhiteSpace(feedUrl) ? null : Normalize.WebUrl(feedUrl);
   }
 
   public JobBoard(string name, string url)

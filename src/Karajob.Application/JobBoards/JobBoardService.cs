@@ -63,6 +63,7 @@ public class JobBoardService(
     var normalized = await ValidateAsync(db, input, Guid.Empty, cancellationToken);
 
     var board = new JobBoard(normalized.Name, normalized.Url) { Description = normalized.Description };
+    board.SetFeedUrl(normalized.FeedUrl);
     db.JobBoards.Add(board);
     await db.SaveChangesAsync(cancellationToken);
     return ToItem(board);
@@ -77,6 +78,7 @@ public class JobBoardService(
     board.Rename(normalized.Name);
     board.SetUrl(normalized.Url);
     board.Description = normalized.Description;
+    board.SetFeedUrl(normalized.FeedUrl);
     await db.SaveChangesAsync(cancellationToken);
     return ToItem(board);
   }
@@ -132,13 +134,31 @@ public class JobBoardService(
       errors[nameof(JobBoardInput.Url)] = localizer["Error.UrlTaken", url];
     }
 
+    string? feedUrl = null;
+    if (!string.IsNullOrWhiteSpace(input.FeedUrl))
+    {
+      try
+      {
+        feedUrl = Normalize.WebUrl(input.FeedUrl);
+      }
+      catch (ArgumentException)
+      {
+        errors[nameof(JobBoardInput.FeedUrl)] = localizer["Error.UrlInvalid"];
+      }
+    }
+
+    if (feedUrl is not null && await db.JobBoards.AnyAsync(b => b.Id != excludedId && b.FeedUrl == feedUrl, cancellationToken))
+    {
+      errors[nameof(JobBoardInput.FeedUrl)] = localizer["Error.FeedUrlTaken", feedUrl];
+    }
+
     if (errors.Count > 0)
     {
       throw new ValidationFailedException(errors);
     }
 
     var description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
-    return new NormalizedJobBoard(name!, url!, description);
+    return new NormalizedJobBoard(name!, url!, description, feedUrl);
   }
 
   private static async Task<JobBoard> FindBoardAsync(IKarajobDbContext db, Guid id, CancellationToken cancellationToken)
@@ -155,8 +175,9 @@ public class JobBoardService(
 
   private static JobBoardListItem ToItem(JobBoard board)
   {
-    return new JobBoardListItem(board.Id, board.Name, board.Url, board.Description, $"https://{new Uri(board.Url).Host}/favicon.ico");
+    var iconUrl = $"https://{new Uri(board.Url).Host}/favicon.ico";
+    return new JobBoardListItem(board.Id, board.Name, board.Url, board.Description, iconUrl, board.FeedUrl);
   }
 
-  private record NormalizedJobBoard(string Name, string Url, string? Description);
+  private record NormalizedJobBoard(string Name, string Url, string? Description, string? FeedUrl);
 }

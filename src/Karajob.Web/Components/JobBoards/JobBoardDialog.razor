@@ -18,6 +18,9 @@
           }
         </div>
       </div>
+      <MudTextField T="string" Class="job-board-form-feed" Label="@L["Dialog.FeedUrl"]" Placeholder="https://…" InputType="InputType.Url"
+                    HelperText="@L["Dialog.FeedUrlHelper"]" Immediate="true" @bind-Value="_feedUrl" OnKeyDown="OnKeyDown"
+                    Error="HasError(nameof(JobBoardInput.FeedUrl))" ErrorText="@ErrorOf(nameof(JobBoardInput.FeedUrl))" />
       <MudTextField T="string" Class="job-board-form-description" Label="@L["Dialog.Description"]" @bind-Value="_description"
                     Lines="3" AutoGrow="true" />
     </MudStack>
@@ -34,6 +37,7 @@
   private string _name = string.Empty;
   private string _url = string.Empty;
   private string? _description;
+  private string? _feedUrl;
   private string? _fetchedName;
   private bool _saving;
   private bool _fetchingName;
@@ -61,6 +65,7 @@
     _name = Item?.Name ?? string.Empty;
     _url = Item?.Url ?? string.Empty;
     _description = Item?.Description;
+    _feedUrl = Item?.FeedUrl;
   }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -139,7 +144,7 @@
     _saving = true;
     try
     {
-      var input = new JobBoardInput(_name, _url, _description);
+      var input = new JobBoardInput(_name, _url, _description, _feedUrl);
       if (Item is null)
       {
         await JobBoardService.CreateAsync(input);
