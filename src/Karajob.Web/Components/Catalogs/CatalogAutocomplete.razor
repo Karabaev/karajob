@@ -1,7 +1,8 @@
-@* MaxItems="null": MudAutocomplete otherwise cuts the list at 10 entries. *@
+@* Strict="false": a filled field then lists every item with the selected one highlighted, so Enter keeps it.
+   MaxItems="null": MudAutocomplete otherwise cuts the list at 10 entries. *@
 <MudAutocomplete T="Guid?" Class="@Class" Label="@Label" Required="Required"
                  Value="Value" ValueChanged="ValueChanged" SearchFunc="SearchAsync" ToStringFunc="NameOf"
-                 Clearable="true" ResetValueOnEmptyText="true" MaxItems="null"
+                 Clearable="true" ResetValueOnEmptyText="true" Strict="false" MaxItems="null"
                  HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" />
 
 @code {

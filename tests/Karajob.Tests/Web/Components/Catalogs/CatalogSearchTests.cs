@@ -22,10 +22,11 @@ public class CatalogSearchTests
     Assert.Equal(Items, CatalogSearch.Filter(Items, text));
   }
 
+  // The first result is what Enter picks, so an exact name must not bring the whole list back.
   [Fact]
-  public void Filter_TextEqualToAnItemName_ReturnsAllItems()
+  public void Filter_TextEqualToAnItemName_ReturnsThatItem()
   {
-    Assert.Equal(Items, CatalogSearch.Filter(Items, "QA"));
+    Assert.Equal(["Technical Artist"], Filtered("Technical Artist"));
   }
 
   [Fact]

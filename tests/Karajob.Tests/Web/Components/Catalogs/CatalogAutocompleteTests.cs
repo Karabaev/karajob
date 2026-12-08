@@ -1,6 +1,7 @@
 using Bunit;
 using Karajob.Application.Catalogs;
 using Karajob.Web.Components.Catalogs;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
@@ -61,13 +62,35 @@ public class CatalogAutocompleteTests : IAsyncLifetime
   }
 
   [Fact]
-  public async Task SearchFunc_SelectedNameAsText_ReturnsAllIds()
+  public async Task OpenMenu_FilledField_ListsAllItems()
   {
+    var popovers = context.Render<MudPopoverProvider>();
     var cut = Render(Unreal.Id);
 
-    var found = await Autocomplete(cut).Instance.SearchFunc!("Unreal Developer", CancellationToken.None)!;
+    await cut.InvokeAsync(() => Autocomplete(cut).Instance.OpenMenuAsync());
 
-    Assert.Equal<Guid?>([Unity.Id, Unreal.Id, Artist.Id], found);
+    popovers.WaitForAssertion(() => Assert.Equal(
+      ["Unity Developer", "Unreal Developer", "Technical Artist"],
+      popovers.FindAll(".mud-list-item").Select(i => i.TextContent.Trim())));
+  }
+
+  [Fact]
+  public async Task Enter_OnOpenedFilledField_KeepsTheSelection()
+  {
+    var picked = new List<Guid?>();
+    var popovers = context.Render<MudPopoverProvider>();
+    var cut = context.Render<CatalogAutocomplete>(p => p
+      .Add(c => c.Items, Items)
+      .Add(c => c.Label, "Role")
+      .Add(c => c.Value, Unreal.Id)
+      .Add(c => c.ValueChanged, value => picked.Add(value)));
+    await cut.InvokeAsync(() => Autocomplete(cut).Instance.OpenMenuAsync());
+    popovers.WaitForElement(".mud-list-item");
+
+    cut.Find("input").KeyUp(new KeyboardEventArgs { Key = "Enter" });
+
+    Assert.All(picked, value => Assert.Equal(Unreal.Id, value));
+    cut.WaitForAssertion(() => Assert.Equal("Unreal Developer", cut.Find("input").GetAttribute("value")));
   }
 
   [Fact]
