@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Karajob.Migrations.Sqlite.Migrations
 {
     [DbContext(typeof(KarajobDbContext))]
-    [Migration("20261209173538_AddMeetingToApplicationEvent")]
+    [Migration("20261209175912_AddMeetingToApplicationEvent")]
     partial class AddMeetingToApplicationEvent
     {
         /// <inheritdoc />
@@ -27,7 +27,7 @@ namespace Karajob.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("CalendarEventId")
-                        .HasMaxLength(256)
+                        .HasMaxLength(1024)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("CalendarEventUrl")
@@ -868,6 +868,9 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.Property<string>("NormalizedName")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("RequiresPaidSubscription")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Url")
                         .IsRequired()

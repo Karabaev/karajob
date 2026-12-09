@@ -15,7 +15,7 @@ namespace Karajob.Migrations.Sqlite.Migrations
                 name: "CalendarEventId",
                 table: "ApplicationEvents",
                 type: "TEXT",
-                maxLength: 256,
+                maxLength: 1024,
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
