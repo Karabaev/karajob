@@ -548,7 +548,8 @@ public partial class VacancyService(
       vacancy.Events.OrderByDescending(e => e.OccurredAt).Select(ToItem).ToList(),
       similar,
       vacancy.ClosedFromStage,
-      vacancy.ReopenTarget);
+      vacancy.ReopenTarget,
+      []);
   }
 
   private static async Task<IReadOnlyList<SimilarVacancy>> FindSimilarAsync(

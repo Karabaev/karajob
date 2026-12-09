@@ -17,6 +17,24 @@ namespace Karajob.Tests.Web.Components.Vacancies;
 public class VacancyPageTests : VacancyWebFixture
 {
   [Fact]
+  public async Task Render_ExistingVacancyWithMatch_ShowsMatchesSectionWithScoreAndRationale()
+  {
+    var trackId = await CreateTrackAsync("Unity RU");
+    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1"));
+    await MutateAsync(created.Id, v => v.SetMatch(trackId, 73, "Solid fit", MatchAuthor.Ai));
+
+    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
+
+    cut.WaitForAssertion(() =>
+    {
+      var section = cut.Find(".vacancy-matches");
+      Assert.Contains("Unity RU", section.TextContent);
+      Assert.Contains("73", section.QuerySelector(".vacancy-match-score")!.TextContent);
+      Assert.Contains("Solid fit", section.QuerySelector(".vacancy-match-rationale")!.TextContent);
+    });
+  }
+
+  [Fact]
   public async Task Render_ExistingVacancy_ShowsUrlAndStage()
   {
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1"));

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Karajob.Application.Vacancies;
+using Karajob.Domain.Applications;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.Vacancies;
 using ModelContextProtocol;
@@ -70,5 +71,46 @@ public class VacancyTools
   {
     return await service.FindAsync(id, cancellationToken)
       ?? throw new McpException($"Vacancy {id} was not found.");
+  }
+
+  [McpServerTool(Name = "set_match", Destructive = false, Idempotent = true, UseStructuredContent = true)]
+  [Description("Skeleton.")]
+  public static Task<VacancyMatchResult> SetMatchAsync(
+    VacancyService service,
+    Guid vacancyId,
+    Guid trackId,
+    int score,
+    string rationale,
+    CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
+  [McpServerTool(Name = "move_vacancy", Destructive = false, UseStructuredContent = true)]
+  [Description("Skeleton.")]
+  public static Task<VacancyMoveResult> MoveVacancyAsync(
+    VacancyService service,
+    Guid vacancyId,
+    VacancyStage stage,
+    ApplicationOutcome? outcome = null,
+    DismissReason? dismissReason = null,
+    string? comment = null,
+    Guid[]? trackIds = null,
+    CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
+  [McpServerTool(Name = "add_event", Destructive = false, UseStructuredContent = true)]
+  [Description("Skeleton.")]
+  public static Task<TimelineItem> AddEventAsync(
+    VacancyService service,
+    Guid vacancyId,
+    ApplicationEventType type,
+    DateTime? occurredAt = null,
+    string? note = null,
+    CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
   }
 }
