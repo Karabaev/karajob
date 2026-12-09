@@ -156,10 +156,15 @@ public class VacancyTools
     CancellationToken cancellationToken = default)
   {
     var at = occurredAt is { } given ? ToUtc(given) : timeProvider.GetUtcNow().UtcDateTime;
-    var hasMeetingFields = timeZone is not null || callUrl is not null || calendarEventId is not null || calendarEventUrl is not null;
+    var hasMeetingFields = new[] { timeZone, callUrl, calendarEventId, calendarEventUrl }.Any(value => !string.IsNullOrWhiteSpace(value));
     if (meetingEnd is null && hasMeetingFields)
     {
       throw new McpException("timeZone, callUrl, calendarEventId and calendarEventUrl need meetingEnd: pass the end of the meeting.");
+    }
+
+    if (meetingEnd is not null && occurredAt is null)
+    {
+      throw new McpException("A meeting needs occurredAt: pass its start in UTC.");
     }
 
     var meeting = meetingEnd is { } end ? new MeetingInput(ToUtc(end), timeZone, callUrl, calendarEventId, calendarEventUrl) : null;

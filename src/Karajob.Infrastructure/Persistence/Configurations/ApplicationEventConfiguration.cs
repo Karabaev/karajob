@@ -10,7 +10,7 @@ public class ApplicationEventConfiguration : IEntityTypeConfiguration<Applicatio
   {
     builder.Property(e => e.MeetingTimeZoneId).HasMaxLength(64);
     builder.Property(e => e.MeetingCallUrl).HasMaxLength(2048);
-    builder.Property(e => e.CalendarEventId).HasMaxLength(256);
+    builder.Property(e => e.CalendarEventId).HasMaxLength(1024);
     builder.Property(e => e.CalendarEventUrl).HasMaxLength(2048);
   }
 }

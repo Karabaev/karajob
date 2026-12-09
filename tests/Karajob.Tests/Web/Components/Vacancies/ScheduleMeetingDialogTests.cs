@@ -34,6 +34,28 @@ public class ScheduleMeetingDialogTests : VacancyWebFixture
   }
 
   [Fact]
+  public async Task Save_MeetingZoneDiffersFromProfile_ConvertsEnteredTimesFromMeetingZone()
+  {
+    Context.Services.AddSingleton<ICurrentUser>(new FixedCurrentUser(SeedData.OwnerId, TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo")));
+    var vacancyId = await AppliedVacancyAsync();
+    var (provider, reference) = await ShowDialogAsync(Parameters(vacancyId));
+    var zone = provider.Find(".meeting-zone input");
+    zone.Input("Europe/Belgrade");
+    provider.WaitForAssertion(() => provider.FindAll(".mud-list-item").Single(i => i.TextContent.Contains("Europe/Belgrade")).Click());
+
+    provider.Find(".meeting-save").Click();
+
+    await reference.Result!.WaitAsync(TimeSpan.FromSeconds(5));
+    var found = await Vacancies.FindAsync(vacancyId);
+    var item = Assert.Single(found!.Timeline, e => e.Type == ApplicationEventType.Screening);
+    Assert.Equal("Europe/Belgrade", item.Meeting!.TimeZoneId);
+    var belgrade = TimeZoneInfo.FindSystemTimeZoneById("Europe/Belgrade");
+    var wallClock = TimeZoneInfo.ConvertTimeFromUtc(item.OccurredAt, belgrade);
+    Assert.Equal(0, wallClock.Minute);
+    Assert.Equal(TimeSpan.FromHours(1), item.Meeting.EndUtc - item.OccurredAt);
+  }
+
+  [Fact]
   public async Task Save_InvalidCallLink_KeepsDialogOpenAndAddsNothing()
   {
     var vacancyId = await AppliedVacancyAsync();

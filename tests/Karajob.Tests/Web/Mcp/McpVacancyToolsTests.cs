@@ -819,6 +819,44 @@ public class McpVacancyToolsTests : IDisposable
   }
 
   [Fact]
+  public async Task AddEvent_MeetingEndWithoutOccurredAt_ReturnsErrorAndAddsNothing()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+
+    var result = await client.CallToolAsync(AddEventTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["type"] = "Screening",
+      ["meetingEnd"] = DateTime.UtcNow.AddDays(2).ToString("O"),
+    });
+
+    Assert.True(result.IsError);
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    Assert.DoesNotContain(card.GetProperty("timeline").EnumerateArray(), e => e.GetProperty("type").GetString() == "Screening");
+  }
+
+  [Fact]
+  public async Task AddEvent_BlankMeetingFieldsWithoutMeetingEnd_AddsPlainEvent()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+
+    var result = await client.CallToolAsync(AddEventTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["type"] = "Note",
+      ["note"] = "called",
+      ["timeZone"] = "",
+      ["callUrl"] = " ",
+    });
+
+    Assert.False(result.IsError);
+  }
+
+  [Fact]
   public async Task AddEvent_MeetingWithoutTimeZone_UsesProfileTimeZone()
   {
     var (client, userId) = await ConnectWithProfileAsync();
