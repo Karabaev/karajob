@@ -281,9 +281,16 @@ public partial class VacancyService(
     await db.SaveChangesAsync(cancellationToken);
   }
 
-  public Task<CoverLetterDraftResult> SaveCoverLetterDraftAsync(Guid vacancyId, string? text, CancellationToken cancellationToken = default)
+  public async Task<CoverLetterDraftResult> SaveCoverLetterDraftAsync(Guid vacancyId, string? text, CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var vacancy = await db.Vacancies.FirstOrDefaultAsync(v => v.Id == vacancyId, cancellationToken)
+      ?? throw new KeyNotFoundException($"Vacancy {vacancyId} was not found.");
+
+    var replaced = !string.IsNullOrWhiteSpace(vacancy.CoverLetterDraft);
+    vacancy.CoverLetterDraft = BlankToNull(text);
+    await db.SaveChangesAsync(cancellationToken);
+    return new CoverLetterDraftResult(vacancy.Id, vacancy.CoverLetterDraft is not null, replaced);
   }
 
   private static async Task<Vacancy> FindVacancyAsync(IKarajobDbContext db, Guid vacancyId, CancellationToken cancellationToken)
@@ -310,6 +317,7 @@ public partial class VacancyService(
     vacancy.Salary = normalized.Salary;
     vacancy.Description = normalized.Description;
     vacancy.Notes = normalized.Notes;
+    vacancy.CoverLetterDraft = normalized.CoverLetterDraft;
     ReplaceMatches(vacancy, normalized.TrackIds);
   }
 
@@ -482,7 +490,8 @@ public partial class VacancyService(
       salary,
       trackIds,
       BlankToNull(input.Description),
-      BlankToNull(input.Notes));
+      BlankToNull(input.Notes),
+      BlankToNull(input.CoverLetterDraft));
   }
 
   private string? FindMatchRemovalError(Vacancy vacancy, List<Guid> trackIds)
@@ -652,5 +661,6 @@ public partial class VacancyService(
     SalaryRange? Salary,
     List<Guid> TrackIds,
     string? Description,
-    string? Notes);
+    string? Notes,
+    string? CoverLetterDraft);
 }

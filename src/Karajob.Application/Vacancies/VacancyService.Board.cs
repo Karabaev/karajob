@@ -95,10 +95,11 @@ public partial class VacancyService
   public async Task<ApplyOptions> GetApplyOptionsAsync(Guid vacancyId, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-    if (!await db.Vacancies.AnyAsync(v => v.Id == vacancyId, cancellationToken))
-    {
-      throw new KeyNotFoundException($"Vacancy {vacancyId} was not found.");
-    }
+    var draft = await db.Vacancies.AsNoTracking()
+      .Where(v => v.Id == vacancyId)
+      .Select(v => new { v.CoverLetterDraft })
+      .FirstOrDefaultAsync(cancellationToken)
+      ?? throw new KeyNotFoundException($"Vacancy {vacancyId} was not found.");
 
     var matchedIds = await db.VacancyMatches.AsNoTracking()
       .Where(m => m.VacancyId == vacancyId)
@@ -133,7 +134,7 @@ public partial class VacancyService
         return new ApplyTrackOption(h.Id, h.Name, document.Name, CvTagItems.From(document.Tags, tagItems), versions);
       })
       .ToList();
-    return new ApplyOptions(options, null);
+    return new ApplyOptions(options, draft.CoverLetterDraft);
   }
 
   public async Task ApplyAsync(Guid vacancyId, VacancyStage expectedStage, ApplyInput input, CancellationToken cancellationToken = default)

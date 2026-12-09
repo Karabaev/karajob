@@ -103,6 +103,7 @@
   <data name="Page.NoTracks" xml:space="preserve"><value>Сначала создайте трек</value></data>
   <data name="Page.NoTracksForRole" xml:space="preserve"><value>Нет треков для этой роли</value></data>
   <data name="Page.Description" xml:space="preserve"><value>Описание</value></data>
+  <data name="Page.CoverLetterDraft" xml:space="preserve"><value>Черновик сопроводительного письма</value></data>
   <data name="Page.Notes" xml:space="preserve"><value>Заметки</value></data>
   <data name="Page.Saved" xml:space="preserve"><value>Сохранено</value></data>
   <data name="Page.CreateCompany" xml:space="preserve"><value>+ Создать «{0}»</value></data>

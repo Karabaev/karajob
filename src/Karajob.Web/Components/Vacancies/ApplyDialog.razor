@@ -112,6 +112,7 @@
     _date = Dates.Today();
     _options = await VacancyService.GetApplyOptionsAsync(VacancyId);
     _trackItems = (await TrackService.ListAsync()).ToDictionary(t => t.Id);
+    _coverLetter = _options.CoverLetterDraft;
     if (_options.Tracks.Count > 0)
     {
       var preferred = _options.Tracks.FirstOrDefault(h => h.Id == PreferredTrackId) ?? _options.Tracks[0];

@@ -103,6 +103,7 @@
   <data name="Page.NoTracks" xml:space="preserve"><value>Create a track first</value></data>
   <data name="Page.NoTracksForRole" xml:space="preserve"><value>No tracks for this role</value></data>
   <data name="Page.Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Page.CoverLetterDraft" xml:space="preserve"><value>Cover letter draft</value></data>
   <data name="Page.Notes" xml:space="preserve"><value>Notes</value></data>
   <data name="Page.Saved" xml:space="preserve"><value>Saved</value></data>
   <data name="Page.CreateCompany" xml:space="preserve"><value>+ Create "{0}"</value></data>
