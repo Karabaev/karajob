@@ -1,0 +1,9 @@
+<MudStack Class="track-option-label" Spacing="0">
+  <MudText Typo="Typo.body1">@Track.Name</MudText>
+  <MudText Typo="Typo.caption" Class="mud-text-secondary">@TrackText.Summary(Track)</MudText>
+</MudStack>
+
+@code {
+  [Parameter, EditorRequired]
+  public TrackListItem Track { get; set; } = null!;
+}

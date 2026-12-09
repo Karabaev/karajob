@@ -189,7 +189,7 @@ else if (_loaded)
                        Error="HasError(nameof(VacancyInput.TrackIds))" ErrorText="@ErrorOf(nameof(VacancyInput.TrackIds))">
               @foreach (var track in VisibleTracks())
               {
-                <MudSelectItem T="Guid" Value="track.Id">@track.Name</MudSelectItem>
+                <MudSelectItem T="Guid" Value="track.Id"><TrackOptionLabel Track="track" /></MudSelectItem>
               }
             </MudSelect>
 
