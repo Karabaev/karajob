@@ -317,7 +317,11 @@ public partial class VacancyService(
     vacancy.Salary = normalized.Salary;
     vacancy.Description = normalized.Description;
     vacancy.Notes = normalized.Notes;
-    vacancy.CoverLetterDraft = normalized.CoverLetterDraft;
+    if (normalized.CoverLetterDraft is not null)
+    {
+      vacancy.CoverLetterDraft = BlankToNull(normalized.CoverLetterDraft);
+    }
+
     ReplaceMatches(vacancy, normalized.TrackIds);
   }
 
@@ -491,7 +495,7 @@ public partial class VacancyService(
       trackIds,
       BlankToNull(input.Description),
       BlankToNull(input.Notes),
-      BlankToNull(input.CoverLetterDraft));
+      input.CoverLetterDraft);
   }
 
   private string? FindMatchRemovalError(Vacancy vacancy, List<Guid> trackIds)

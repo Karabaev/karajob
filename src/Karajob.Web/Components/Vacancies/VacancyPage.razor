@@ -586,7 +586,7 @@ else if (_loaded)
       _trackIds.ToList(),
       _description,
       _notes,
-      _coverLetterDraft);
+      _coverLetterDraft == _details?.CoverLetterDraft ? null : _coverLetterDraft ?? "");
 
     _saving = true;
     try

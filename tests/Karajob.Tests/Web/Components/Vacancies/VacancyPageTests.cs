@@ -966,6 +966,21 @@ public class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
+  public async Task Save_DraftUntouchedAfterOutsideChange_KeepsOutsideDraft()
+  {
+    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { CoverLetterDraft = "old" });
+    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
+    cut.WaitForAssertion(() => Assert.Contains("old", cut.Find(".vacancy-cover-letter-draft textarea").TextContent));
+    await Vacancies.SaveCoverLetterDraftAsync(created.Id, "written elsewhere");
+
+    cut.Find(".vacancy-save").Click();
+
+    await Task.Delay(500);
+    var found = await Vacancies.FindAsync(created.Id);
+    Assert.Equal("written elsewhere", found!.CoverLetterDraft);
+  }
+
+  [Fact]
   public async Task Save_DraftCleared_StoresNull()
   {
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { CoverLetterDraft = "old" });

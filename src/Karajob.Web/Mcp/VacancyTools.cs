@@ -40,7 +40,7 @@ public class VacancyTools
     return McpValidation.ReportingValidationAsync(() => service.IngestVacancyAsync(input, cancellationToken));
   }
 
-  [McpServerTool(Name = "save_cover_letter_draft", Destructive = false, Idempotent = true, UseStructuredContent = true)]
+  [McpServerTool(Name = "save_cover_letter_draft", Destructive = true, Idempotent = true, UseStructuredContent = true)]
   [Description(
     "Saves the cover letter draft on a vacancy; it is shown on the card and prefilled into the \"I applied\" dialog. "
     + "It REPLACES any existing draft (replacedExisting = true tells you one was there: ask the user before overwriting a draft they may have edited). "
@@ -82,7 +82,7 @@ public class VacancyTools
 
   [McpServerTool(Name = "get_vacancy", ReadOnly = true, UseStructuredContent = true)]
   [Description(
-    "Returns the full card of a vacancy: description, notes, track matches with scores and rationales, "
+    "Returns the full card of a vacancy: description, notes, the cover letter draft, track matches with scores and rationales, "
     + "the application (track, CV version, channel, cover letter, outcome), the event timeline (newest first), "
     + "and the company with its projects, the profile's note about it and its blacklist flag. Times are UTC.")]
   public static async Task<VacancyCard> GetVacancyAsync(

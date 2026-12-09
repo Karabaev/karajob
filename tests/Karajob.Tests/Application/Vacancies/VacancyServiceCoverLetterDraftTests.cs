@@ -53,6 +53,16 @@ public class VacancyServiceCoverLetterDraftTests : VacancyServiceFixture
   }
 
   [Fact]
+  public async Task UpdateAsync_NullDraft_KeepsDraft()
+  {
+    var created = await Service.CreateAsync(Input() with { CoverLetterDraft = "old" });
+
+    await Service.UpdateAsync(created.Id, Input() with { CoverLetterDraft = null });
+
+    Assert.Equal("old", (await LoadAsync(created.Id)).CoverLetterDraft);
+  }
+
+  [Fact]
   public async Task SaveCoverLetterDraftAsync_NoPreviousDraft_SavesWithoutReplacing()
   {
     var id = (await Service.CreateAsync(Input())).Id;
