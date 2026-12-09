@@ -2,7 +2,13 @@
 <MudPaper Class="vacancy-timeline pa-4">
   <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
     <MudText Typo="Typo.h6" HtmlTag="h2">@L["Timeline.Title"]</MudText>
-    <MudButton Class="timeline-add" Variant="Variant.Outlined" Size="Size.Small" OnClick="OnAdd">@L["Timeline.Add"]</MudButton>
+    <MudStack Row="true" Spacing="1">
+      @if (HasApplication)
+      {
+        <MudButton Class="timeline-schedule" Variant="Variant.Outlined" Size="Size.Small" OnClick="OnSchedule">@L["Timeline.Schedule"]</MudButton>
+      }
+      <MudButton Class="timeline-add" Variant="Variant.Outlined" Size="Size.Small" OnClick="OnAdd">@L["Timeline.Add"]</MudButton>
+    </MudStack>
   </MudStack>
   <MudStack Spacing="2">
     @foreach (var item in Items)
@@ -11,7 +17,28 @@
         <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start">
           <div style="min-width: 0;">
             <MudText Typo="Typo.subtitle2">@Title(item)</MudText>
-            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Dates.Format(item.OccurredAt)</MudText>
+            @if (item.Meeting is { } meeting)
+            {
+              <MudText Typo="Typo.caption" Class="mud-text-secondary">@Dates.FormatDateTime(item.OccurredAt) – @Dates.FormatDateTime(meeting.EndUtc)</MudText>
+              @if (meeting.TimeZoneId != Dates.ProfileTimeZoneId)
+              {
+                <MudText Typo="Typo.caption" Class="meeting-zone mud-text-secondary">@L["Timeline.MeetingZone", meeting.TimeZoneId]</MudText>
+              }
+              <MudStack Row="true" Spacing="3">
+                @if (!string.IsNullOrWhiteSpace(meeting.CallUrl))
+                {
+                  <MudLink Class="meeting-call-link" Href="@meeting.CallUrl" Target="_blank" rel="noopener noreferrer" Typo="Typo.body2">@L["Timeline.JoinCall"]</MudLink>
+                }
+                @if (!string.IsNullOrWhiteSpace(meeting.CalendarEventUrl))
+                {
+                  <MudLink Class="meeting-calendar-link" Href="@meeting.CalendarEventUrl" Target="_blank" rel="noopener noreferrer" Typo="Typo.body2">@L["Timeline.OpenCalendar"]</MudLink>
+                }
+              </MudStack>
+            }
+            else
+            {
+              <MudText Typo="Typo.caption" Class="mud-text-secondary">@Dates.Format(item.OccurredAt)</MudText>
+            }
             @if (!string.IsNullOrWhiteSpace(item.Note))
             {
               <MudText Typo="Typo.body2" Style="white-space: pre-wrap; overflow-wrap: anywhere;">@item.Note</MudText>

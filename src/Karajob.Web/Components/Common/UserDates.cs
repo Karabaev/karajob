@@ -43,6 +43,14 @@ public class UserDates(ICurrentUser currentUser, TimeProvider timeProvider)
     return day == UserTime.LocalDate(now, currentUser.TimeZone) ? now : UserTime.StartOfDayUtc(day, currentUser.TimeZone);
   }
 
+  public DateTime NextFullHour()
+  {
+    var local = ToLocal(Now()).AddHours(1);
+    return new DateTime(local.Year, local.Month, local.Day, local.Hour, 0, 0, DateTimeKind.Unspecified);
+  }
+
+  public string ProfileTimeZoneId => UserTime.NormalizeId(currentUser.TimeZone.Id);
+
   private DateTime ToLocal(DateTime utc)
   {
     return TimeZoneInfo.ConvertTimeFromUtc(UtcGuard.Ensure(utc), currentUser.TimeZone);

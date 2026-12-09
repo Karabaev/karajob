@@ -72,6 +72,21 @@
   <data name="Timeline.Delete" xml:space="preserve"><value>Delete event</value></data>
   <data name="Timeline.Discovered" xml:space="preserve"><value>Discovered</value></data>
   <data name="Timeline.Stage" xml:space="preserve"><value>Stage: {0}</value></data>
+  <data name="Timeline.Schedule" xml:space="preserve"><value>Schedule meeting</value></data>
+  <data name="Timeline.JoinCall" xml:space="preserve"><value>Join call</value></data>
+  <data name="Timeline.OpenCalendar" xml:space="preserve"><value>Open in Google Calendar</value></data>
+  <data name="Timeline.MeetingZone" xml:space="preserve"><value>Planned in {0}</value></data>
+  <data name="Page.NewMeeting" xml:space="preserve"><value>Schedule meeting</value></data>
+  <data name="Meeting.Type" xml:space="preserve"><value>Meeting type</value></data>
+  <data name="Meeting.TimeZone" xml:space="preserve"><value>Time zone</value></data>
+  <data name="Meeting.Start" xml:space="preserve"><value>Start date</value></data>
+  <data name="Meeting.StartTime" xml:space="preserve"><value>Start time</value></data>
+  <data name="Meeting.End" xml:space="preserve"><value>End date</value></data>
+  <data name="Meeting.EndTime" xml:space="preserve"><value>End time</value></data>
+  <data name="Meeting.CallUrl" xml:space="preserve"><value>Call link</value></data>
+  <data name="Meeting.CalendarUrl" xml:space="preserve"><value>Google Calendar event link</value></data>
+  <data name="Meeting.Save" xml:space="preserve"><value>Schedule</value></data>
+  <data name="Meeting.Required" xml:space="preserve"><value>Fill in this field</value></data>
   <data name="Page.NotFound" xml:space="preserve"><value>Vacancy not found</value></data>
   <data name="Page.ToInbox" xml:space="preserve"><value>To Inbox</value></data>
   <data name="Page.Title" xml:space="preserve"><value>Vacancy</value></data>

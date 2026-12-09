@@ -191,7 +191,7 @@ Order: A → the rest. B, C, D, E are independent after #142; the skills in F co
 
 ### D. Meetings
 
-- [ ] #149 Meeting events: an `ApplicationEvent` gets meeting fields (start/end in UTC, time zone, call link, Google Calendar event ID and link). `add_event` accepts them; the timeline shows the meeting with a link to the calendar event. Claude creates the event through its Google Calendar connector and writes its ID back; the app does not talk to Google itself.
+- [x] #149 Meeting events: an `ApplicationEvent` gets meeting fields (start/end in UTC, time zone, call link, Google Calendar event ID and link). `add_event` accepts them; the timeline shows the meeting with a link to the calendar event. Claude creates the event through its Google Calendar connector and writes its ID back; the app does not talk to Google itself.
 
 ### E. Weekly Review
 

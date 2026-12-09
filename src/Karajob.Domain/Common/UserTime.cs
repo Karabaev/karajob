@@ -50,8 +50,13 @@ public static class UserTime
 
   public static DateTime StartOfDayUtc(DateOnly day, TimeZoneInfo zone)
   {
-    var local = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
-    // Some zones jump over local midnight on a DST switch; the day then starts at the first valid local minute.
+    return LocalToUtc(day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), zone);
+  }
+
+  public static DateTime LocalToUtc(DateTime local, TimeZoneInfo zone)
+  {
+    local = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+    // A wall-clock time can fall into the gap of a DST switch; it then moves to the first valid local minute.
     while (zone.IsInvalidTime(local))
     {
       local = local.AddMinutes(1);
