@@ -1,4 +1,5 @@
 @inject VacancyService VacancyService
+@inject TrackService TrackService
 @inject UserDates Dates
 
 <MudDialog>
@@ -23,10 +24,11 @@
           <MudAlert Severity="Severity.Warning">@L["Apply.TrackNoCv"]</MudAlert>
         }
         <MudSelect T="Guid" Class="apply-track" Label="@L["Apply.Track"]" Value="_trackId" ValueChanged="OnTrackChanged"
+                   ToStringFunc="TrackName"
                    Error="HasError(nameof(ApplyInput.TrackId))" ErrorText="@ErrorOf(nameof(ApplyInput.TrackId))">
           @foreach (var track in _options.Tracks)
           {
-            <MudSelectItem T="Guid" Value="track.Id">@track.Name</MudSelectItem>
+            <MudSelectItem T="Guid" Value="track.Id"><TrackOptionLabel Track="_trackItems[track.Id]" /></MudSelectItem>
           }
         </MudSelect>
         <MudSelect T="Guid?" Class="apply-cv" Label="CV" @bind-Value="_cvVersionId" ToStringFunc="CvVersionText"
@@ -80,6 +82,7 @@
   ];
 
   private ApplyOptions? _options;
+  private IReadOnlyDictionary<Guid, TrackListItem> _trackItems = new Dictionary<Guid, TrackListItem>();
   private IReadOnlyDictionary<string, string> _errors = new Dictionary<string, string>();
   private Guid _trackId;
   private Guid? _cvVersionId;
@@ -108,6 +111,7 @@
   {
     _date = Dates.Today();
     _options = await VacancyService.GetApplyOptionsAsync(VacancyId);
+    _trackItems = (await TrackService.ListAsync()).ToDictionary(t => t.Id);
     if (_options.Tracks.Count > 0)
     {
       var preferred = _options.Tracks.FirstOrDefault(h => h.Id == PreferredTrackId) ?? _options.Tracks[0];
@@ -119,6 +123,11 @@
   {
     _trackId = trackId;
     _cvVersionId = SelectedTrack!.CvVersions.FirstOrDefault()?.Id;
+  }
+
+  private string TrackName(Guid trackId)
+  {
+    return _trackItems[trackId].Name;
   }
 
   private string? CvVersionText(Guid? versionId)

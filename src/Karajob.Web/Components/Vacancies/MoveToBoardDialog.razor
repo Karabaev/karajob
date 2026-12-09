@@ -23,10 +23,7 @@
         {
           <MudCheckBox T="bool" Class="move-to-board-track" Color="Color.Primary"
                        Value="_selected.Contains(track.Id)" ValueChanged="checkedNow => Toggle(track.Id, checkedNow)">
-            <MudStack Spacing="0">
-              <MudText Typo="Typo.body1">@track.Name</MudText>
-              <MudText Typo="Typo.caption" Class="mud-text-secondary">@TrackText.Summary(track)</MudText>
-            </MudStack>
+            <TrackOptionLabel Track="track" />
           </MudCheckBox>
         }
       </MudStack>
