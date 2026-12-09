@@ -1,10 +1,12 @@
 using Bunit;
 using Karajob.Application.Cvs;
 using Karajob.Domain.Applications;
+using Karajob.Domain.Tracks;
 using Karajob.Domain.Vacancies;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Web.Components.Vacancies;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 
 namespace Karajob.Tests.Web.Components.Vacancies;
@@ -148,6 +150,76 @@ public class ApplyDialogTests : VacancyWebFixture
     var applied = await FindWithApplicationAsync(vacancy.Id);
     Assert.Equal(beta, applied.Application!.TrackId);
     Assert.Equal(betaNewest, applied.Application.CvVersionId);
+  }
+
+  [Fact]
+  public async Task Render_TrackOption_ShowsNameAndSummary()
+  {
+    var trackId = await CreateDetailedTrackAsync();
+    var vacancyId = await CreateOnBoardAsync(VacancyStage.Preparing, trackId, "https://example.com/jobs/1");
+    var popover = Context.Render<MudPopoverProvider>();
+    var provider = Context.Render<MudDialogProvider>();
+    await provider.InvokeAsync(() => Context.Services.GetRequiredService<IDialogService>().ShowAsync<ApplyDialog>(
+      "Dialog",
+      new DialogParameters<ApplyDialog> { { d => d.VacancyId, vacancyId }, { d => d.ExpectedStage, VacancyStage.Preparing } }));
+
+    var item = await OpenAndFindOptionAsync(provider, popover);
+
+    Assert.Contains("Detailed one", item.TextContent);
+    Assert.Contains("EN · Mobile, PC · Hybrid", item.TextContent);
+  }
+
+  [Fact]
+  public async Task Render_TrackSelected_ClosedFieldShowsNameOnly()
+  {
+    var trackId = await CreateDetailedTrackAsync();
+    var vacancyId = await CreateOnBoardAsync(VacancyStage.Preparing, trackId, "https://example.com/jobs/1");
+    var (provider, _) = await ShowAsync(vacancyId, VacancyStage.Preparing);
+    provider.WaitForElement(".apply-submit");
+
+    provider.WaitForAssertion(() =>
+    {
+      var select = provider.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class!.Contains("apply-track"));
+      var fieldText = select.Find("input").GetAttribute("value");
+      Assert.Equal("Detailed one", fieldText);
+      Assert.DoesNotContain("EN ·", fieldText);
+    });
+  }
+
+  [Fact]
+  public async Task Render_TrackWithoutPrimaryCv_StillShowsNameAndSummaryInOption()
+  {
+    var trackId = await CreateDetailedTrackAsync();
+    var vacancyId = await CreateOnBoardAsync(VacancyStage.Preparing, trackId, "https://example.com/jobs/1");
+    var popover = Context.Render<MudPopoverProvider>();
+    var provider = Context.Render<MudDialogProvider>();
+    await provider.InvokeAsync(() => Context.Services.GetRequiredService<IDialogService>().ShowAsync<ApplyDialog>(
+      "Dialog",
+      new DialogParameters<ApplyDialog> { { d => d.VacancyId, vacancyId }, { d => d.ExpectedStage, VacancyStage.Preparing } }));
+
+    var item = await OpenAndFindOptionAsync(provider, popover);
+
+    Assert.True(provider.Find(".apply-submit").HasAttribute("disabled"));
+    Assert.Contains("Detailed one", item.TextContent);
+    Assert.Contains("EN · Mobile, PC · Hybrid", item.TextContent);
+  }
+
+  private async Task<Guid> CreateDetailedTrackAsync()
+  {
+    return await CreateTrackAsync(
+      "Detailed one",
+      platformIds: [SeedData.PcPlatformId, SeedData.MobilePlatformId],
+      workFormat: WorkFormat.Hybrid,
+      languageId: SeedData.EnglishLanguageId);
+  }
+
+  private async Task<AngleSharp.Dom.IElement> OpenAndFindOptionAsync(IRenderedComponent<MudDialogProvider> provider, IRenderedComponent<MudPopoverProvider> popover)
+  {
+    provider.WaitForElement(".apply-submit");
+    var select = provider.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class!.Contains("apply-track"));
+    select.Find(".mud-input-control").MouseDown();
+    popover.WaitForAssertion(() => Assert.NotEmpty(popover.FindAll(".mud-list-item")));
+    return popover.FindAll(".mud-list-item").Single(i => i.TextContent.Contains("Detailed one"));
   }
 
   private async Task<Guid> AddVersionAsync(Guid documentId, string fileName)

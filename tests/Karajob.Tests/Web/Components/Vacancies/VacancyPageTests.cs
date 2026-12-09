@@ -3,6 +3,7 @@ using Karajob.Application.Catalogs;
 using Karajob.Application.Companies;
 using Karajob.Application.Vacancies;
 using Karajob.Domain.Applications;
+using Karajob.Domain.Tracks;
 using Karajob.Domain.Vacancies;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Web.Components.Vacancies;
@@ -743,6 +744,50 @@ public class VacancyPageTests : VacancyWebFixture
 
     cut.WaitForAssertion(() => Assert.DoesNotContain(unityTwo, TrackOptionIds(cut)));
     Assert.Contains(unity, TrackOptionIds(cut));
+  }
+
+  [Fact]
+  public async Task Render_TrackOption_ShowsNameAndSummary()
+  {
+    await CreateDetailedTrackAsync();
+    var popover = Context.Render<MudPopoverProvider>();
+    var cut = Context.Render<VacancyPage>();
+    cut.WaitForElement(".vacancy-tracks");
+    var select = cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class?.Contains("vacancy-tracks") == true);
+
+    select.Find(".mud-input-control").MouseDown();
+
+    popover.WaitForAssertion(() =>
+    {
+      var item = Assert.Single(popover.FindAll(".mud-list-item"), i => i.TextContent.Contains("Detailed one"));
+      Assert.Contains("EN · Mobile, PC · Hybrid", item.TextContent);
+    });
+  }
+
+  [Fact]
+  public async Task Render_TrackSelected_ClosedFieldShowsNameOnly()
+  {
+    var trackId = await CreateDetailedTrackAsync();
+    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1", trackIds: [trackId]));
+
+    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
+
+    cut.WaitForAssertion(() =>
+    {
+      var select = cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class?.Contains("vacancy-tracks") == true);
+      var fieldText = select.Find("input").GetAttribute("value");
+      Assert.Equal("Detailed one", fieldText);
+      Assert.DoesNotContain("EN ·", fieldText);
+    });
+  }
+
+  private async Task<Guid> CreateDetailedTrackAsync()
+  {
+    return await CreateTrackAsync(
+      "Detailed one",
+      platformIds: [SeedData.PcPlatformId, SeedData.MobilePlatformId],
+      workFormat: WorkFormat.Hybrid,
+      languageId: SeedData.EnglishLanguageId);
   }
 
   private static List<Guid> TrackOptionIds(IRenderedComponent<VacancyPage> cut)
