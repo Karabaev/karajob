@@ -21,6 +21,7 @@ public class McpVacancyToolsTests : IDisposable
   private const string IngestTool = "ingest_vacancy";
   private const string SearchTool = "search_vacancies";
   private const string GetTool = "get_vacancy";
+  private const string SaveDraftTool = "save_cover_letter_draft";
   private const string SetMatchTool = "set_match";
   private const string MoveTool = "move_vacancy";
   private const string AddEventTool = "add_event";
@@ -501,6 +502,104 @@ public class McpVacancyToolsTests : IDisposable
 
     Assert.True(move.IsError);
     Assert.True(note.IsError);
+  }
+
+  [Fact]
+  public async Task ListTools_ValidToken_ContainsSaveCoverLetterDraftTool()
+  {
+    await using var client = await ConnectAsync();
+
+    var tools = await client.ListToolsAsync();
+
+    Assert.Contains(tools, t => t.Name == SaveDraftTool);
+  }
+
+  [Fact]
+  public async Task SaveCoverLetterDraft_NewText_ReturnsSavedWithoutReplacing()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+
+    var result = StructuredOf(await client.CallToolAsync(SaveDraftTool, new Dictionary<string, object?>
+    {
+      ["id"] = id,
+      ["text"] = "Dear team",
+    }));
+
+    Assert.Equal(id, result.GetProperty("vacancyId").GetGuid());
+    Assert.True(result.GetProperty("saved").GetBoolean());
+    Assert.False(result.GetProperty("replacedExisting").GetBoolean());
+  }
+
+  [Fact]
+  public async Task SaveCoverLetterDraft_ExistingDraft_ReportsReplacedAndGetVacancyReturnsNewDraft()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+    await client.CallToolAsync(SaveDraftTool, new Dictionary<string, object?> { ["id"] = id, ["text"] = "first" });
+
+    var result = StructuredOf(await client.CallToolAsync(SaveDraftTool, new Dictionary<string, object?>
+    {
+      ["id"] = id,
+      ["text"] = "second",
+    }));
+
+    Assert.True(result.GetProperty("saved").GetBoolean());
+    Assert.True(result.GetProperty("replacedExisting").GetBoolean());
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    Assert.Equal("second", card.GetProperty("coverLetterDraft").GetString());
+  }
+
+  [Fact]
+  public async Task SaveCoverLetterDraft_BlankText_ClearsDraftAndReportsNotSaved()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+    await client.CallToolAsync(SaveDraftTool, new Dictionary<string, object?> { ["id"] = id, ["text"] = "first" });
+
+    var result = StructuredOf(await client.CallToolAsync(SaveDraftTool, new Dictionary<string, object?>
+    {
+      ["id"] = id,
+      ["text"] = "   ",
+    }));
+
+    Assert.False(result.GetProperty("saved").GetBoolean());
+    Assert.True(result.GetProperty("replacedExisting").GetBoolean());
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    Assert.Equal(JsonValueKind.Null, card.GetProperty("coverLetterDraft").ValueKind);
+  }
+
+  [Fact]
+  public async Task SaveCoverLetterDraft_UnknownId_ReturnsError()
+  {
+    await using var client = await ConnectAsync();
+
+    var result = await client.CallToolAsync(SaveDraftTool, new Dictionary<string, object?>
+    {
+      ["id"] = Guid.NewGuid(),
+      ["text"] = "Dear team",
+    });
+
+    Assert.True(result.IsError);
+    Assert.Contains("not found", TextOf(result), StringComparison.OrdinalIgnoreCase);
+  }
+
+  [Fact]
+  public async Task SaveCoverLetterDraft_AnotherProfilesVacancy_ReturnsErrorAndKeepsDraftEmpty()
+  {
+    await using var owner = await ConnectAsync();
+    var id = await IngestAsync(owner);
+    await using var stranger = await ConnectAsync("Stranger");
+
+    var result = await stranger.CallToolAsync(SaveDraftTool, new Dictionary<string, object?>
+    {
+      ["id"] = id,
+      ["text"] = "hijack",
+    });
+
+    Assert.True(result.IsError);
+    var card = StructuredOf(await owner.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    Assert.Equal(JsonValueKind.Null, card.GetProperty("coverLetterDraft").ValueKind);
   }
 
   public void Dispose()

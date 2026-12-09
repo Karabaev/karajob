@@ -249,6 +249,19 @@ public class DatabaseTransferTests : IAsyncLifetime
   }
 
   [Fact]
+  public async Task Import_Valid_RestoresVacancyCoverLetterDraft()
+  {
+    await SeedBothProfilesAsync();
+    var exported = await ExportAsync(source, sourceStorage);
+
+    await CreateService(target, targetStorage).ImportAsync(new MemoryStream(exported));
+
+    await using var context = target.CreateContext(SeedData.OwnerId);
+    var vacancy = await context.Vacancies.SingleAsync();
+    Assert.Equal("draft letter", vacancy.CoverLetterDraft);
+  }
+
+  [Fact]
   public async Task Import_Valid_RestoresTrackTitleLists()
   {
     await SeedBothProfilesAsync();
@@ -593,6 +606,7 @@ public class DatabaseTransferTests : IAsyncLifetime
       WorkFormat = WorkFormat.Hybrid | WorkFormat.OnSite,
       Salary = new SalaryRange(3000, null, "eur"),
       Description = "desc",
+      CoverLetterDraft = "draft letter",
       Notes = "notes",
       PublishedAt = Moment.AddDays(-2),
     };

@@ -281,6 +281,11 @@ public partial class VacancyService(
     await db.SaveChangesAsync(cancellationToken);
   }
 
+  public Task<CoverLetterDraftResult> SaveCoverLetterDraftAsync(Guid vacancyId, string? text, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
   private static async Task<Vacancy> FindVacancyAsync(IKarajobDbContext db, Guid vacancyId, CancellationToken cancellationToken)
   {
     return await db.Vacancies
@@ -553,6 +558,7 @@ public partial class VacancyService(
       vacancy.Matches.Select(m => m.TrackId).ToList(),
       vacancy.Description,
       vacancy.Notes,
+      vacancy.CoverLetterDraft,
       vacancy.Source,
       vacancy.Stage,
       vacancy.DismissReason,

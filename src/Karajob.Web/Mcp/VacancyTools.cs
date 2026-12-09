@@ -40,6 +40,17 @@ public class VacancyTools
     return McpValidation.ReportingValidationAsync(() => service.IngestVacancyAsync(input, cancellationToken));
   }
 
+  [McpServerTool(Name = "save_cover_letter_draft", Destructive = false, Idempotent = true, UseStructuredContent = true)]
+  [Description("stub")]
+  public static Task<CoverLetterDraftResult> SaveCoverLetterDraftAsync(
+    VacancyService service,
+    Guid id,
+    string? text,
+    CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
   [McpServerTool(Name = "search_vacancies", ReadOnly = true, UseStructuredContent = true)]
   [Description(
     "Searches the vacancies of the profile, newest first, and returns them in brief: id, link, title, company, role, stage, source, "

@@ -222,6 +222,69 @@ public class ApplyDialogTests : VacancyWebFixture
     return popover.FindAll(".mud-list-item").Single(i => i.TextContent.Contains("Detailed one"));
   }
 
+  public async Task Render_VacancyWithDraft_PrefillsCoverLetterField()
+  {
+    var (vacancyId, _) = await CreatePreparingWithDraftAsync("Dear team,\nDraft");
+    var (provider, _) = await ShowAsync(vacancyId, VacancyStage.Preparing);
+
+    provider.WaitForAssertion(() =>
+      Assert.Equal("Dear team,\nDraft", provider.Find(".apply-cover-letter textarea").TextContent.TrimStart('\n', '\r')));
+  }
+
+  [Fact]
+  public async Task Render_VacancyWithoutDraft_LeavesCoverLetterFieldEmpty()
+  {
+    var trackId = await CreateTrackAsync();
+    var vacancyId = await CreateOnBoardAsync(VacancyStage.Preparing, trackId, "https://example.com/jobs/1");
+    var (provider, _) = await ShowAsync(vacancyId, VacancyStage.Preparing);
+
+    provider.WaitForElement(".apply-cover-letter textarea");
+
+    Assert.Equal(string.Empty, provider.Find(".apply-cover-letter textarea").TextContent.Trim());
+  }
+
+  [Fact]
+  public async Task Submit_PrefilledDraftUntouched_StoresDraftAsApplicationLetter()
+  {
+    var (vacancyId, _) = await CreatePreparingWithDraftAsync("Draft letter");
+    var (provider, reference) = await ShowAsync(vacancyId, VacancyStage.Preparing);
+    provider.WaitForAssertion(() => Assert.Contains("Draft letter", provider.Find(".apply-cover-letter textarea").TextContent));
+    provider.WaitForAssertion(() => Assert.False(provider.Find(".apply-submit").HasAttribute("disabled")));
+
+    provider.Find(".apply-submit").Click();
+
+    await reference.Result!.WaitAsync(TimeSpan.FromSeconds(5));
+    var applied = await FindWithApplicationAsync(vacancyId);
+    Assert.Equal("Draft letter", applied.Application!.CoverLetter);
+  }
+
+  [Fact]
+  public async Task Submit_PrefilledDraftEdited_StoresEditedLetterAndKeepsDraft()
+  {
+    var (vacancyId, _) = await CreatePreparingWithDraftAsync("Draft letter");
+    var (provider, reference) = await ShowAsync(vacancyId, VacancyStage.Preparing);
+    provider.WaitForAssertion(() => Assert.Contains("Draft letter", provider.Find(".apply-cover-letter textarea").TextContent));
+    provider.WaitForAssertion(() => Assert.False(provider.Find(".apply-submit").HasAttribute("disabled")));
+    provider.Find(".apply-cover-letter textarea").Input("Final letter");
+
+    provider.Find(".apply-submit").Click();
+
+    await reference.Result!.WaitAsync(TimeSpan.FromSeconds(5));
+    var applied = await FindWithApplicationAsync(vacancyId);
+    Assert.Equal("Final letter", applied.Application!.CoverLetter);
+    Assert.Equal("Draft letter", applied.CoverLetterDraft);
+  }
+
+  private async Task<(Guid VacancyId, Guid TrackId)> CreatePreparingWithDraftAsync(string draft)
+  {
+    var trackId = await CreateTrackAsync();
+    var (documentId, _) = await CreateCvAsync();
+    await SetPrimaryCvAsync(trackId, documentId);
+    var vacancyId = await CreateOnBoardAsync(VacancyStage.Preparing, trackId, "https://example.com/jobs/1");
+    await Vacancies.SaveCoverLetterDraftAsync(vacancyId, draft);
+    return (vacancyId, trackId);
+  }
+
   private async Task<Guid> AddVersionAsync(Guid documentId, string fileName)
   {
     await Task.Delay(20);

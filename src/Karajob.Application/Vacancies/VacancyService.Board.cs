@@ -133,7 +133,7 @@ public partial class VacancyService
         return new ApplyTrackOption(h.Id, h.Name, document.Name, CvTagItems.From(document.Tags, tagItems), versions);
       })
       .ToList();
-    return new ApplyOptions(options);
+    return new ApplyOptions(options, null);
   }
 
   public async Task ApplyAsync(Guid vacancyId, VacancyStage expectedStage, ApplyInput input, CancellationToken cancellationToken = default)

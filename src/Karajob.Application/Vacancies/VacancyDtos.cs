@@ -21,7 +21,8 @@ public record VacancyInput(
   string? SalaryCurrency,
   IReadOnlyList<Guid> TrackIds,
   string? Description,
-  string? Notes);
+  string? Notes,
+  string? CoverLetterDraft = null);
 
 public record VacancyListItem(
   Guid Id,
@@ -54,6 +55,7 @@ public record VacancyDetails(
   IReadOnlyList<Guid> TrackIds,
   string? Description,
   string? Notes,
+  string? CoverLetterDraft,
   VacancySource Source,
   VacancyStage Stage,
   DismissReason? DismissReason,
@@ -103,7 +105,9 @@ public record BoardView(IReadOnlyList<BoardCard> Cards, IReadOnlyDictionary<Appl
 
 public record ApplyInput(Guid TrackId, Guid CvVersionId, ApplicationChannel Channel, DateTime AppliedAt, string? CoverLetter);
 
-public record ApplyOptions(IReadOnlyList<ApplyTrackOption> Tracks);
+public record ApplyOptions(IReadOnlyList<ApplyTrackOption> Tracks, string? CoverLetterDraft);
+
+public record CoverLetterDraftResult(Guid VacancyId, bool Saved, bool ReplacedExisting);
 
 public record ApplyTrackOption(Guid Id, string Name, string? CvName, IReadOnlyList<TagItem> CvTags, IReadOnlyList<CvVersionOption> CvVersions);
 

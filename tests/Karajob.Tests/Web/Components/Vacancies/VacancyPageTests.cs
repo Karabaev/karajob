@@ -912,6 +912,80 @@ public class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
+  public async Task Render_VacancyWithDraft_PrefillsDraftField()
+  {
+    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { CoverLetterDraft = "Dear team,\nDraft" });
+
+    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
+
+    cut.WaitForAssertion(() =>
+      Assert.Contains("Dear team,\nDraft", cut.Find(".vacancy-cover-letter-draft textarea").TextContent));
+  }
+
+  [Theory]
+  [InlineData(VacancyStage.Inbox)]
+  [InlineData(VacancyStage.Targeted)]
+  [InlineData(VacancyStage.Preparing)]
+  [InlineData(VacancyStage.Applied)]
+  [InlineData(VacancyStage.Closed)]
+  public async Task Render_AnyStage_ShowsDraftField(VacancyStage stage)
+  {
+    var id = await CreateWithLetterAsync(stage, null);
+
+    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, id));
+
+    cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vacancy-cover-letter-draft textarea")));
+  }
+
+  [Fact]
+  public async Task Render_NewVacancyPage_ShowsEmptyDraftField()
+  {
+    var cut = Context.Render<VacancyPage>();
+
+    cut.WaitForAssertion(() => Assert.Equal(string.Empty, cut.Find(".vacancy-cover-letter-draft textarea").TextContent.Trim()));
+  }
+
+  [Fact]
+  public async Task Save_DraftEdited_PersistsDraft()
+  {
+    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { CoverLetterDraft = "old" });
+    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
+    cut.WaitForAssertion(() => Assert.Contains("old", cut.Find(".vacancy-cover-letter-draft textarea").TextContent));
+    cut.Find(".vacancy-cover-letter-draft textarea").Input("New draft\nsecond line");
+
+    cut.Find(".vacancy-save").Click();
+
+    var deadline = DateTime.UtcNow.AddSeconds(5);
+    var found = await Vacancies.FindAsync(created.Id);
+    while (DateTime.UtcNow < deadline && found!.CoverLetterDraft != "New draft\nsecond line")
+    {
+      await Task.Delay(50);
+      found = await Vacancies.FindAsync(created.Id);
+    }
+    Assert.Equal("New draft\nsecond line", found!.CoverLetterDraft);
+  }
+
+  [Fact]
+  public async Task Save_DraftCleared_StoresNull()
+  {
+    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { CoverLetterDraft = "old" });
+    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
+    cut.WaitForAssertion(() => Assert.Contains("old", cut.Find(".vacancy-cover-letter-draft textarea").TextContent));
+    cut.Find(".vacancy-cover-letter-draft textarea").Input("");
+
+    cut.Find(".vacancy-save").Click();
+
+    var deadline = DateTime.UtcNow.AddSeconds(5);
+    var found = await Vacancies.FindAsync(created.Id);
+    while (DateTime.UtcNow < deadline && found!.CoverLetterDraft is not null)
+    {
+      await Task.Delay(50);
+      found = await Vacancies.FindAsync(created.Id);
+    }
+    Assert.Null(found!.CoverLetterDraft);
+  }
+
+  [Fact]
   public async Task Input_DescriptionTyped_UpdatesPreviewOnPage()
   {
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1"));
