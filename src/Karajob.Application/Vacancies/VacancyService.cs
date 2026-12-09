@@ -235,6 +235,10 @@ public partial class VacancyService(
     var vacancy = await FindVacancyAsync(db, vacancyId, cancellationToken);
 
     UtcGuard.Ensure(input.OccurredAt);
+    if (!Enum.IsDefined(input.Type))
+    {
+      throw new ValidationFailedException(new Dictionary<string, string> { [nameof(VacancyEventInput.Type)] = localizer["Error.ValueInvalid"] });
+    }
 
     ApplicationEvent added;
     try

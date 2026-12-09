@@ -241,7 +241,7 @@ public class McpVacancyToolsTests : IDisposable
     var result = await client.CallToolAsync(SetMatchTool, SetMatchArgs(id, trackId, 101, "Too high"));
 
     Assert.True(result.IsError);
-    Assert.False(string.IsNullOrWhiteSpace(TextOf(result)));
+    Assert.Contains("between 0 and 100", TextOf(result));
   }
 
   [Fact]
@@ -254,6 +254,7 @@ public class McpVacancyToolsTests : IDisposable
     var result = await client.CallToolAsync(SetMatchTool, SetMatchArgs(Guid.NewGuid(), trackId, 50, "Why"));
 
     Assert.True(result.IsError);
+    Assert.Contains("was not found", TextOf(result));
   }
 
   [Fact]
@@ -298,7 +299,7 @@ public class McpVacancyToolsTests : IDisposable
     var result = await client.CallToolAsync(MoveTool, new Dictionary<string, object?> { ["vacancyId"] = id, ["stage"] = "Applied" });
 
     Assert.True(result.IsError);
-    Assert.False(string.IsNullOrWhiteSpace(TextOf(result)));
+    Assert.Contains("I applied", TextOf(result));
   }
 
   [Fact]
@@ -437,6 +438,23 @@ public class McpVacancyToolsTests : IDisposable
     }));
 
     Assert.Equal(at, item.GetProperty("occurredAt").GetDateTime().ToUniversalTime());
+  }
+
+  [Fact]
+  public async Task AddEvent_NoteWithOccurredAtWithoutOffset_TreatsItAsUtc()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+    var at = DateTime.UtcNow.AddSeconds(-30);
+
+    var item = StructuredOf(await client.CallToolAsync(AddEventTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["type"] = "Note",
+      ["occurredAt"] = at.ToString("yyyy-MM-ddTHH:mm:ss"),
+    }));
+
+    Assert.Equal(at.ToString("yyyy-MM-ddTHH:mm:ss"), item.GetProperty("occurredAt").GetDateTime().ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss"));
   }
 
   [Fact]

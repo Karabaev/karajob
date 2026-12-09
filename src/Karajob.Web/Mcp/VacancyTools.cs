@@ -125,7 +125,7 @@ public class VacancyTools
     string? note = null,
     CancellationToken cancellationToken = default)
   {
-    var at = occurredAt is { } given ? DateTime.SpecifyKind(given.ToUniversalTime(), DateTimeKind.Utc) : timeProvider.GetUtcNow().UtcDateTime;
+    var at = occurredAt is { } given ? given.Kind == DateTimeKind.Local ? given.ToUniversalTime() : DateTime.SpecifyKind(given, DateTimeKind.Utc) : timeProvider.GetUtcNow().UtcDateTime;
     return CallForVacancyAsync(vacancyId, () => service.AddEventAsync(vacancyId, new VacancyEventInput(type, at, note), cancellationToken));
   }
 

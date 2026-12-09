@@ -185,4 +185,15 @@ public class VacancyServiceSetMatchTests : VacancyServiceFixture
       .CreateAsync(new UserInput("Second", "#26a69a"));
     return profile.Id;
   }
+
+  [Fact]
+  public async Task SetMatchAsync_TrackRoleDoesNotFitVacancy_FailsWithTrackError()
+  {
+    var trackId = await CreateTrackAsync();
+    var vacancy = await Service.CreateAsync(Input(roleId: SeedData.UnrealDeveloperRoleId));
+
+    var ex = await Assert.ThrowsAsync<ValidationFailedException>(() => Service.SetMatchAsync(vacancy.Id, trackId, 50, "Wrong engine"));
+
+    Assert.Contains("trackId", ex.Errors.Keys);
+  }
 }

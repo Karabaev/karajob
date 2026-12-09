@@ -54,4 +54,7 @@
   <data name="Error.MoveToAppliedViaDialog" xml:space="preserve"><value>В «Откликнулся» вакансия переводится только через диалог «Я откликнулся» в приложении</value></data>
   <data name="Error.DismissReasonRequired" xml:space="preserve"><value>Для отклонения вакансии нужна причина</value></data>
   <data name="Error.OutcomeRequired" xml:space="preserve"><value>Для закрытия вакансии нужен исход</value></data>
+  <data name="Error.ValueInvalid" xml:space="preserve"><value>Недопустимое значение</value></data>
+  <data name="Error.TrackIdsNotApplicable" xml:space="preserve"><value>Треки можно задать только при переводе вакансии из «Входящих» или «Отклонённых» на доску</value></data>
+  <data name="Error.CommentNotApplicable" xml:space="preserve"><value>Комментарий принимается только при отклонении вакансии</value></data>
 </root>

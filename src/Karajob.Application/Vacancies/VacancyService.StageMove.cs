@@ -15,6 +15,12 @@ public partial class VacancyService
     var vacancy = await FindVacancyAsync(db, vacancyId, cancellationToken);
     var from = vacancy.Stage;
     var target = input.Target;
+    if (!Enum.IsDefined(target) || input.Outcome is { } outcomeValue && !Enum.IsDefined(outcomeValue)
+      || input.Reason is { } reasonValue && !Enum.IsDefined(reasonValue))
+    {
+      throw Failure(localizer["Error.ValueInvalid"]);
+    }
+
     if (target == VacancyStage.Applied)
     {
       throw Failure(localizer["Error.MoveToAppliedViaDialog"]);
@@ -23,6 +29,17 @@ public partial class VacancyService
     if (!VacancyStageRules.CanMove(from, target))
     {
       throw Failure(localizer["Error.MoveInvalid"]);
+    }
+
+    var entersBoard = from is VacancyStage.Inbox or VacancyStage.Dismissed && target is not (VacancyStage.Inbox or VacancyStage.Dismissed);
+    if (input.TrackIds is { Count: > 0 } && !entersBoard)
+    {
+      throw Failure(localizer["Error.TrackIdsNotApplicable"]);
+    }
+
+    if (!string.IsNullOrWhiteSpace(input.Comment) && target != VacancyStage.Dismissed)
+    {
+      throw Failure(localizer["Error.CommentNotApplicable"]);
     }
 
     var now = timeProvider.GetUtcNow().UtcDateTime;

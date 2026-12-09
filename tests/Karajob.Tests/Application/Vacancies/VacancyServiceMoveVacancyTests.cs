@@ -323,4 +323,49 @@ public class VacancyServiceMoveVacancyTests : VacancyServiceFixture
       .CreateAsync(new UserInput("Second", "#26a69a"));
     return profile.Id;
   }
+
+  [Fact]
+  public async Task MoveVacancyAsync_UndefinedOutcome_FailsAndKeepsStage()
+  {
+    var vacancy = await Service.CreateAsync(Input());
+
+    await Assert.ThrowsAsync<ValidationFailedException>(() => Service.MoveVacancyAsync(
+      vacancy.Id,
+      new VacancyMoveInput(VacancyStage.Closed, Outcome: (ApplicationOutcome)99)));
+
+    Assert.Equal(VacancyStage.Inbox, (await Service.FindAsync(vacancy.Id))!.Stage);
+  }
+
+  [Fact]
+  public async Task MoveVacancyAsync_UndefinedDismissReason_Fails()
+  {
+    var vacancy = await Service.CreateAsync(Input());
+
+    await Assert.ThrowsAsync<ValidationFailedException>(() => Service.MoveVacancyAsync(
+      vacancy.Id,
+      new VacancyMoveInput(VacancyStage.Dismissed, Reason: (DismissReason)99)));
+  }
+
+  [Fact]
+  public async Task MoveVacancyAsync_TrackIdsOutsideBoardEntry_Fails()
+  {
+    var trackId = await CreateTrackAsync();
+    var vacancy = await Service.CreateAsync(Input(trackIds: [trackId]));
+    await Service.MoveVacancyAsync(vacancy.Id, new VacancyMoveInput(VacancyStage.Targeted));
+
+    await Assert.ThrowsAsync<ValidationFailedException>(() => Service.MoveVacancyAsync(
+      vacancy.Id,
+      new VacancyMoveInput(VacancyStage.Preparing, TrackIds: [trackId])));
+  }
+
+  [Fact]
+  public async Task MoveVacancyAsync_CommentWithoutDismissal_Fails()
+  {
+    var trackId = await CreateTrackAsync();
+    var vacancy = await Service.CreateAsync(Input(trackIds: [trackId]));
+
+    await Assert.ThrowsAsync<ValidationFailedException>(() => Service.MoveVacancyAsync(
+      vacancy.Id,
+      new VacancyMoveInput(VacancyStage.Targeted, Comment: "ignored?")));
+  }
 }
