@@ -14,6 +14,7 @@
   <data name="Page.Name" xml:space="preserve"><value>Name</value></data>
   <data name="Page.Url" xml:space="preserve"><value>URL</value></data>
   <data name="Page.Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Page.Vacancies" xml:space="preserve"><value>Vacancies</value></data>
   <data name="Page.Feed" xml:space="preserve"><value>RSS feed</value></data>
   <data name="Page.DeleteTitle" xml:space="preserve"><value>Delete job board</value></data>
   <data name="Page.DeleteText" xml:space="preserve"><value>Delete the job board "{0}"?</value></data>
@@ -22,6 +23,8 @@
   <data name="Dialog.Url" xml:space="preserve"><value>URL</value></data>
   <data name="Dialog.Description" xml:space="preserve"><value>Description</value></data>
   <data name="Dialog.FeedUrl" xml:space="preserve"><value>RSS feed URL</value></data>
+  <data name="Dialog.RequiresPaidSubscription" xml:space="preserve"><value>Requires paid subscription</value></data>
+  <data name="Page.RequiresPaidSubscription" xml:space="preserve"><value>Requires paid subscription</value></data>
   <data name="Dialog.FeedUrlHelper" xml:space="preserve"><value>Optional. The scanner reads vacancies from this feed.</value></data>
   <data name="Dialog.Save" xml:space="preserve"><value>Save</value></data>
   <data name="Dialog.Cancel" xml:space="preserve"><value>Cancel</value></data>

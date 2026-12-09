@@ -1,4 +1,6 @@
 using Bunit;
+using Karajob.Infrastructure.Persistence;
+using Karajob.Tests.Infrastructure.Persistence;
 using Karajob.Tests.Web.Components.JobBoards;
 using Microsoft.AspNetCore.Components;
 using JobBoardsPage = Karajob.Web.Components.Pages.JobBoards;
@@ -81,6 +83,27 @@ public class JobBoardsPageTests : JobBoardWebFixture
 
     cut.WaitForElement(".job-board-row");
     Assert.Empty(cut.FindAll(".job-board-feed"));
+  }
+
+  [Fact]
+  public async Task Render_ShowsVacancyCountPerBoard()
+  {
+    var linkedIn = await Service.CreateAsync(Input("LinkedIn", "https://linkedin.com"));
+    await Service.CreateAsync(Input("Indeed", "https://indeed.com"));
+    await PersistenceFixtures.AddVacancyWithJobBoardAsync(Database, SeedData.OwnerId, linkedIn.Id);
+    await PersistenceFixtures.AddVacancyWithJobBoardAsync(Database, SeedData.OwnerId, linkedIn.Id);
+
+    var cut = Context.Render<JobBoardsPage>();
+
+    cut.WaitForAssertion(() =>
+    {
+      var counts = cut.FindAll(".job-board-row")
+        .ToDictionary(
+          r => r.QuerySelector(".job-board-name")!.TextContent.Trim(),
+          r => r.QuerySelector(".job-board-vacancies")!.TextContent.Trim());
+      Assert.Equal("2", counts["LinkedIn"]);
+      Assert.Equal("0", counts["Indeed"]);
+    });
   }
 
   [Fact]

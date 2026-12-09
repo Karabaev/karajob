@@ -47,8 +47,9 @@ internal static class PersistenceFixtures
     SqliteTestDatabase database,
     Guid userId,
     Guid jobBoardId,
-    string url = "https://example.com/jobs/1")
+    string? url = null)
   {
+    url ??= $"https://example.com/jobs/{Guid.NewGuid()}";
     var vacancy = new Vacancy(userId, url, VacancySource.Manual, Moment) { JobBoardId = jobBoardId };
     await using var context = database.CreateContext(userId);
     context.Vacancies.Add(vacancy);

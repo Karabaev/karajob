@@ -12,6 +12,7 @@ public class JobBoard
   public string Url { get; private set; }
   public string? Description { get; set; }
   public string? FeedUrl { get; private set; }
+  public bool RequiresPaidSubscription { get; set; }
 
   [MemberNotNull(nameof(Name), nameof(NormalizedName))]
   public void Rename(string name)
