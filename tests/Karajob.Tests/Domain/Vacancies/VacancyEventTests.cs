@@ -178,4 +178,120 @@ public class VacancyEventTests
 
     Assert.Equal("at", ex.ParamName);
   }
+
+  private static MeetingDetails Details(DateTime start, string? callUrl = null)
+  {
+    return new MeetingDetails(start.AddHours(1), "Europe/Belgrade", callUrl, "cal-1", "https://calendar.example.com/e/1");
+  }
+
+  [Theory]
+  [InlineData(ApplicationEventType.Screening)]
+  [InlineData(ApplicationEventType.TechInterview)]
+  [InlineData(ApplicationEventType.TestTask)]
+  public void AddEvent_MeetingOnAppliedVacancy_StoresMeetingDataOnTheEvent(ApplicationEventType type)
+  {
+    var vacancy = Applied();
+    var at = Now.AddDays(1);
+
+    var added = vacancy.AddEvent(type, at, "call", TimeZoneInfo.Utc, Details(at, "https://meet.example.com/abc"));
+
+    Assert.Contains(added, vacancy.Events);
+    Assert.True(added.IsMeeting);
+    Assert.Equal(at, added.OccurredAt);
+    Assert.Equal(at.AddHours(1), added.MeetingEndUtc);
+    Assert.Equal("Europe/Belgrade", added.MeetingTimeZoneId);
+    Assert.Equal("https://meet.example.com/abc", added.MeetingCallUrl);
+    Assert.Equal("cal-1", added.CalendarEventId);
+    Assert.Equal("https://calendar.example.com/e/1", added.CalendarEventUrl);
+  }
+
+  [Fact]
+  public void AddEvent_MeetingOnAppliedVacancy_DoesNotChangeStageOrAddTransition()
+  {
+    var vacancy = Applied();
+    var stage = vacancy.Stage;
+    var eventsBefore = vacancy.Events.Count;
+
+    vacancy.AddEvent(ApplicationEventType.Screening, Now.AddDays(1), null, TimeZoneInfo.Utc, Details(Now.AddDays(1)));
+
+    Assert.Equal(stage, vacancy.Stage);
+    Assert.Equal(eventsBefore + 1, vacancy.Events.Count);
+  }
+
+  [Fact]
+  public void AddEvent_MeetingInTheFuture_IsAllowed()
+  {
+    var vacancy = Applied();
+    var at = new DateTime(2099, 5, 1, 9, 0, 0, DateTimeKind.Utc);
+
+    var added = vacancy.AddEvent(ApplicationEventType.TechInterview, at, null, TimeZoneInfo.Utc, Details(at));
+
+    Assert.Equal(at, added.OccurredAt);
+  }
+
+  [Fact]
+  public void AddEvent_MeetingWithoutApplication_Throws()
+  {
+    var vacancy = Targeted();
+
+    Assert.Throws<InvalidOperationException>(() =>
+      vacancy.AddEvent(ApplicationEventType.Screening, Now.AddDays(1), null, TimeZoneInfo.Utc, Details(Now.AddDays(1))));
+    Assert.Empty(vacancy.Events.Where(e => e.IsMeeting));
+  }
+
+  [Theory]
+  [InlineData(ApplicationEventType.Note)]
+  [InlineData(ApplicationEventType.StageChanged)]
+  [InlineData(ApplicationEventType.Rejected)]
+  [InlineData(ApplicationEventType.Offer)]
+  public void AddEvent_MeetingOnNonMeetingType_ThrowsArgumentException(ApplicationEventType type)
+  {
+    var vacancy = Applied();
+
+    Assert.ThrowsAny<ArgumentException>(() =>
+      vacancy.AddEvent(type, Now.AddDays(1), null, TimeZoneInfo.Utc, Details(Now.AddDays(1))));
+  }
+
+  [Fact]
+  public void AddEvent_MeetingEndNotAfterStart_ThrowsArgumentException()
+  {
+    var vacancy = Applied();
+    var at = Now.AddDays(1);
+
+    Assert.ThrowsAny<ArgumentException>(() =>
+      vacancy.AddEvent(ApplicationEventType.Screening, at, null, TimeZoneInfo.Utc, new MeetingDetails(at, "UTC", null, null, null)));
+    Assert.Empty(vacancy.Events.Where(e => e.IsMeeting));
+  }
+
+  [Fact]
+  public void AddEvent_MeetingInvalidTimeZone_ThrowsArgumentException()
+  {
+    var vacancy = Applied();
+    var at = Now.AddDays(1);
+
+    Assert.ThrowsAny<ArgumentException>(() =>
+      vacancy.AddEvent(ApplicationEventType.Screening, at, null, TimeZoneInfo.Utc, new MeetingDetails(at.AddHours(1), "Mars/Base", null, null, null)));
+  }
+
+  [Fact]
+  public void AddEvent_MeetingInvalidCallUrl_ThrowsArgumentException()
+  {
+    var vacancy = Applied();
+    var at = Now.AddDays(1);
+
+    Assert.ThrowsAny<ArgumentException>(() =>
+      vacancy.AddEvent(ApplicationEventType.Screening, at, null, TimeZoneInfo.Utc, Details(at, "javascript:alert(1)")));
+  }
+
+  [Fact]
+  public void AddEvent_MeetingBeforeDiscoveryDay_ThrowsForAt()
+  {
+    var vacancy = Applied();
+    var at = Now.Date.AddTicks(-1);
+
+    var ex = Assert.Throws<ArgumentException>(() =>
+      vacancy.AddEvent(ApplicationEventType.Screening, at, null, TimeZoneInfo.Utc, Details(at)));
+
+    Assert.Equal("at", ex.ParamName);
+  }
 }

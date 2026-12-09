@@ -54,6 +54,25 @@ public class UserTimeTests
   }
 
   [Fact]
+  public void LocalToUtc_Belgrade_IsOneHourEarlierInWinter()
+  {
+    var result = UserTime.LocalToUtc(new DateTime(2026, 12, 1, 10, 30, 0), UserTime.Find("Europe/Belgrade"));
+
+    Assert.Equal(Utc(2026, 12, 1, 9, 30), result);
+    Assert.Equal(DateTimeKind.Utc, result.Kind);
+  }
+
+  [Fact]
+  public void LocalToUtc_TimeInSpringForwardGap_MovesToFirstValidMinute()
+  {
+    var zone = UserTime.Find("Europe/Belgrade");
+    var gap = new DateTime(2026, 3, 29, 2, 30, 0);
+    Assert.True(zone.IsInvalidTime(gap));
+
+    Assert.Equal(Utc(2026, 3, 29, 1), UserTime.LocalToUtc(gap, zone));
+  }
+
+  [Fact]
   public void StartOfDayUtc_Tokyo_IsNineHoursEarlierThanUtcMidnight()
   {
     var zone = UserTime.Find("Asia/Tokyo");

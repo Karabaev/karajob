@@ -18,6 +18,9 @@
   <data name="Error.TrackRequired" xml:space="preserve"><value>Choose at least one track</value></data>
   <data name="Error.CannotDismissAtStage" xml:space="preserve"><value>A vacancy at this stage cannot be dismissed</value></data>
   <data name="Error.EventBeforeDiscovered" xml:space="preserve"><value>The event date is earlier than the date the vacancy was found</value></data>
+  <data name="Error.MeetingEndInvalid" xml:space="preserve"><value>The meeting must end after it starts</value></data>
+  <data name="Error.MeetingTimeZoneInvalid" xml:space="preserve"><value>Choose a time zone from the list</value></data>
+  <data name="Error.MeetingUrlInvalid" xml:space="preserve"><value>Enter a full link starting with http:// or https://</value></data>
   <data name="Error.TransitionDeleteForbidden" xml:space="preserve"><value>Stage transitions cannot be deleted</value></data>
   <data name="Error.NotInInbox" xml:space="preserve"><value>The vacancy is no longer in Inbox</value></data>
   <data name="Error.StageChanged" xml:space="preserve"><value>The vacancy stage has already changed</value></data>

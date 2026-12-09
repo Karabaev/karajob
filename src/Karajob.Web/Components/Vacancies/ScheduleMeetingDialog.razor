@@ -1,0 +1,145 @@
+@using Karajob.Domain.Common
+@using Karajob.Web.Components.Profiles
+@inject VacancyService VacancyService
+@inject UserDates Dates
+@inject TimeProvider TimeProvider
+
+<MudDialog>
+  <DialogContent>
+    <MudStack Spacing="2">
+      @if (_errors.TryGetValue("", out var general))
+      {
+        <MudAlert Severity="Severity.Error">@general</MudAlert>
+      }
+      <MudSelect T="ApplicationEventType" Class="meeting-type" Label="@L["Meeting.Type"]" @bind-Value="_type"
+                 Error="HasError(nameof(VacancyEventInput.Type))" ErrorText="@ErrorOf(nameof(VacancyEventInput.Type))">
+        <MudSelectItem T="ApplicationEventType" Value="ApplicationEventType.Screening">@VacancyText.EventType(ApplicationEventType.Screening)</MudSelectItem>
+        <MudSelectItem T="ApplicationEventType" Value="ApplicationEventType.TechInterview">@VacancyText.EventType(ApplicationEventType.TechInterview)</MudSelectItem>
+        <MudSelectItem T="ApplicationEventType" Value="ApplicationEventType.TestTask">@VacancyText.EventType(ApplicationEventType.TestTask)</MudSelectItem>
+      </MudSelect>
+      <MudAutocomplete T="string" Class="meeting-zone" Label="@L["Meeting.TimeZone"]" @bind-Value="_zoneId"
+                       SearchFunc="SearchTimeZones" ToStringFunc="TimeZoneLabel" MaxItems="null"
+                       Error="HasError(ZoneKey)" ErrorText="@ErrorOf(ZoneKey)" />
+      <AppDateTimePicker Class="meeting-start" Label="@L["Meeting.Start"]" TimeLabel="@L["Meeting.StartTime"]" MinDate="Dates.LocalDay(DiscoveredAt)"
+                         Value="_start" ValueChanged="OnStartChanged"
+                         Error="HasError(StartKey)" ErrorText="@ErrorOf(StartKey)" />
+      <AppDateTimePicker Class="meeting-end" Label="@L["Meeting.End"]" TimeLabel="@L["Meeting.EndTime"]"
+                         @bind-Value="_end"
+                         Error="HasError(EndKey)" ErrorText="@ErrorOf(EndKey)" />
+      <MudTextField T="string" Class="meeting-call-url" Label="@L["Meeting.CallUrl"]" Immediate="true" @bind-Value="_callUrl"
+                    Error="HasError(CallUrlKey)" ErrorText="@ErrorOf(CallUrlKey)" />
+      <MudTextField T="string" Class="meeting-calendar-url" Label="@L["Meeting.CalendarUrl"]" Immediate="true" @bind-Value="_calendarUrl"
+                    Error="HasError(CalendarUrlKey)" ErrorText="@ErrorOf(CalendarUrlKey)" />
+      <MudTextField T="string" Class="meeting-note" Label="@L["Event.Note"]" Lines="3" Sizing="InputSizing.Auto" Immediate="true" @bind-Value="_note" />
+    </MudStack>
+  </DialogContent>
+  <DialogActions>
+    <MudButton OnClick="Cancel">@L["Common.Cancel"]</MudButton>
+    <MudButton Class="meeting-save" Color="Color.Primary" Variant="Variant.Filled" Disabled="_saving" OnClick="SaveAsync">@L["Meeting.Save"]</MudButton>
+  </DialogActions>
+</MudDialog>
+
+@code {
+  private const string StartKey = "OccurredAt";
+  private const string EndKey = "Meeting.EndUtc";
+  private const string ZoneKey = "Meeting.TimeZoneId";
+  private const string CallUrlKey = "Meeting.CallUrl";
+  private const string CalendarUrlKey = "Meeting.CalendarEventUrl";
+  private static readonly TimeSpan DefaultLength = TimeSpan.FromHours(1);
+
+  private IReadOnlyDictionary<string, string> _errors = new Dictionary<string, string>();
+  private IReadOnlyList<TimeZoneOption> _timeZones = [];
+  private ApplicationEventType _type = ApplicationEventType.Screening;
+  private string? _zoneId;
+  private DateTime? _start;
+  private DateTime? _end;
+  private string? _callUrl;
+  private string? _calendarUrl;
+  private string? _note;
+  private bool _saving;
+
+  [CascadingParameter]
+  private IMudDialogInstance MudDialog { get; set; } = null!;
+
+  [Parameter, EditorRequired]
+  public Guid VacancyId { get; set; }
+
+  [Parameter, EditorRequired]
+  public DateTime DiscoveredAt { get; set; }
+
+  protected override void OnInitialized()
+  {
+    _timeZones = TimeZoneOption.All(TimeProvider.GetUtcNow().UtcDateTime);
+    _zoneId = Dates.ProfileTimeZoneId;
+    _start = Dates.NextFullHour();
+    _end = _start + DefaultLength;
+  }
+
+  private void OnStartChanged(DateTime? start)
+  {
+    if (start is not null && _start is not null && _end is not null)
+    {
+      _end = start + (_end.Value - _start.Value);
+    }
+
+    _start = start;
+  }
+
+  private Task<IEnumerable<string>> SearchTimeZones(string? text, CancellationToken cancellationToken)
+  {
+    return Task.FromResult(TimeZoneOption.Search(_timeZones, text));
+  }
+
+  private string TimeZoneLabel(string? id)
+  {
+    return _timeZones.FirstOrDefault(zone => zone.Id == id)?.Label ?? id ?? string.Empty;
+  }
+
+  private bool HasError(string key)
+  {
+    return _errors.ContainsKey(key);
+  }
+
+  private string? ErrorOf(string key)
+  {
+    return _errors.GetValueOrDefault(key);
+  }
+
+  private async Task SaveAsync()
+  {
+    if (_saving) return;
+
+    if (_start is null || _end is null || string.IsNullOrWhiteSpace(_zoneId))
+    {
+      _errors = new Dictionary<string, string>
+      {
+        [_start is null ? StartKey : _end is null ? EndKey : ZoneKey] = L["Meeting.Required"].Value,
+      };
+      return;
+    }
+
+    _saving = true;
+    try
+    {
+      var zone = UserTime.Find(_zoneId);
+      var startUtc = UserTime.LocalToUtc(_start.Value, zone);
+      var endUtc = UserTime.LocalToUtc(_end.Value, zone);
+      var meeting = new MeetingInput(endUtc, _zoneId, _callUrl, null, _calendarUrl);
+      var item = await VacancyService.AddEventAsync(VacancyId, new VacancyEventInput(_type, startUtc, _note, meeting));
+      MudDialog.Close(DialogResult.Ok(item));
+    }
+    catch (ValidationFailedException exception)
+    {
+      _errors = exception.Errors;
+    }
+    finally
+    {
+      _saving = false;
+    }
+  }
+
+  private void Cancel()
+  {
+    MudDialog.Cancel();
+  }
+}

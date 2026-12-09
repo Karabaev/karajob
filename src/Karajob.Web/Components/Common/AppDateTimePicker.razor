@@ -1,0 +1,58 @@
+<MudStack Row="true" Spacing="2" Class="@Class">
+  <AppDatePicker Class="datetime-date" Label="@Label" Date="_date" DateChanged="OnDateChanged" Editable="true" MinDate="MinDate"
+                 Error="Error" ErrorText="@ErrorText" />
+  <MudTimePicker Class="datetime-time" Label="@TimeLabel" Time="_time" TimeChanged="OnTimeChanged" Editable="true" Error="Error" />
+</MudStack>
+
+@code {
+  private DateTime? _date;
+  private TimeSpan? _time;
+
+  [Parameter]
+  public DateTime? Value { get; set; }
+
+  [Parameter]
+  public EventCallback<DateTime?> ValueChanged { get; set; }
+
+  [Parameter]
+  public string? Label { get; set; }
+
+  [Parameter]
+  public string? TimeLabel { get; set; }
+
+  [Parameter]
+  public DateTime? MinDate { get; set; }
+
+  [Parameter]
+  public bool Error { get; set; }
+
+  [Parameter]
+  public string? ErrorText { get; set; }
+
+  [Parameter]
+  public string? Class { get; set; }
+
+  protected override void OnParametersSet()
+  {
+    _date = Value?.Date;
+    _time = Value?.TimeOfDay;
+  }
+
+  private Task OnDateChanged(DateTime? date)
+  {
+    _date = date;
+    return Publish();
+  }
+
+  private Task OnTimeChanged(TimeSpan? time)
+  {
+    _time = time;
+    return Publish();
+  }
+
+  private Task Publish()
+  {
+    var value = _date is { } date ? date.Date + (_time ?? TimeSpan.Zero) : (DateTime?)null;
+    return ValueChanged.InvokeAsync(value);
+  }
+}

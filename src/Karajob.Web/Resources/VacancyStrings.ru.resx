@@ -72,6 +72,21 @@
   <data name="Timeline.Delete" xml:space="preserve"><value>Удалить событие</value></data>
   <data name="Timeline.Discovered" xml:space="preserve"><value>Найдена</value></data>
   <data name="Timeline.Stage" xml:space="preserve"><value>Стадия: {0}</value></data>
+  <data name="Timeline.Schedule" xml:space="preserve"><value>Назначить встречу</value></data>
+  <data name="Timeline.JoinCall" xml:space="preserve"><value>Подключиться</value></data>
+  <data name="Timeline.OpenCalendar" xml:space="preserve"><value>Открыть в Google Calendar</value></data>
+  <data name="Timeline.MeetingZone" xml:space="preserve"><value>Назначена в поясе {0}</value></data>
+  <data name="Page.NewMeeting" xml:space="preserve"><value>Назначить встречу</value></data>
+  <data name="Meeting.Type" xml:space="preserve"><value>Тип встречи</value></data>
+  <data name="Meeting.TimeZone" xml:space="preserve"><value>Часовой пояс</value></data>
+  <data name="Meeting.Start" xml:space="preserve"><value>Дата начала</value></data>
+  <data name="Meeting.StartTime" xml:space="preserve"><value>Время начала</value></data>
+  <data name="Meeting.End" xml:space="preserve"><value>Дата окончания</value></data>
+  <data name="Meeting.EndTime" xml:space="preserve"><value>Время окончания</value></data>
+  <data name="Meeting.CallUrl" xml:space="preserve"><value>Ссылка на звонок</value></data>
+  <data name="Meeting.CalendarUrl" xml:space="preserve"><value>Ссылка на событие Google Calendar</value></data>
+  <data name="Meeting.Save" xml:space="preserve"><value>Назначить</value></data>
+  <data name="Meeting.Required" xml:space="preserve"><value>Заполните это поле</value></data>
   <data name="Page.NotFound" xml:space="preserve"><value>Вакансия не найдена</value></data>
   <data name="Page.ToInbox" xml:space="preserve"><value>В Inbox</value></data>
   <data name="Page.Title" xml:space="preserve"><value>Вакансия</value></data>

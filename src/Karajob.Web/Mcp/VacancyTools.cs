@@ -136,18 +136,44 @@ public class VacancyTools
     "Adds an event to the timeline of a vacancy, for example a screening invitation. "
     + "Allowed types: Screening, TechInterview and TestTask (the vacancy must already have an application) and Note (always). "
     + "Stage changes, Rejected and Offer are written by move_vacancy and not accepted here. "
-    + "The date cannot be earlier than the day the vacancy was found.")]
+    + "The date cannot be earlier than the day the vacancy was found. "
+    + "To record a meeting (Screening, TechInterview or TestTask only), pass occurredAt as the meeting start and meetingEnd as its end, both in UTC, "
+    + "after creating the event in Google Calendar: put its id in calendarEventId and its link in calendarEventUrl. "
+    + "timeZone is the IANA zone the meeting was planned in (omitted: the profile's zone); callUrl is the video call link. "
+    + "The other meeting fields are accepted only together with meetingEnd. A meeting never changes the vacancy stage.")]
   public static Task<TimelineItem> AddEventAsync(
     VacancyService service,
     TimeProvider timeProvider,
     [Description("A vacancy id.")] Guid vacancyId,
     ApplicationEventType type,
-    [Description("When it happened, in UTC. Omitted: now.")] DateTime? occurredAt = null,
+    [Description("When it happened, in UTC. Omitted: now. For a meeting, its start.")] DateTime? occurredAt = null,
     string? note = null,
+    [Description("The meeting end, in UTC. Makes the event a meeting.")] DateTime? meetingEnd = null,
+    [Description("IANA time zone of the meeting, for example \"Europe/Belgrade\".")] string? timeZone = null,
+    [Description("Link to the video call.")] string? callUrl = null,
+    [Description("Id of the Google Calendar event.")] string? calendarEventId = null,
+    [Description("Link to the Google Calendar event.")] string? calendarEventUrl = null,
     CancellationToken cancellationToken = default)
   {
-    var at = occurredAt is { } given ? given.Kind == DateTimeKind.Local ? given.ToUniversalTime() : DateTime.SpecifyKind(given, DateTimeKind.Utc) : timeProvider.GetUtcNow().UtcDateTime;
-    return CallForVacancyAsync(vacancyId, () => service.AddEventAsync(vacancyId, new VacancyEventInput(type, at, note), cancellationToken));
+    var at = occurredAt is { } given ? ToUtc(given) : timeProvider.GetUtcNow().UtcDateTime;
+    var hasMeetingFields = new[] { timeZone, callUrl, calendarEventId, calendarEventUrl }.Any(value => !string.IsNullOrWhiteSpace(value));
+    if (meetingEnd is null && hasMeetingFields)
+    {
+      throw new McpException("timeZone, callUrl, calendarEventId and calendarEventUrl need meetingEnd: pass the end of the meeting.");
+    }
+
+    if (meetingEnd is not null && occurredAt is null)
+    {
+      throw new McpException("A meeting needs occurredAt: pass its start in UTC.");
+    }
+
+    var meeting = meetingEnd is { } end ? new MeetingInput(ToUtc(end), timeZone, callUrl, calendarEventId, calendarEventUrl) : null;
+    return CallForVacancyAsync(vacancyId, () => service.AddEventAsync(vacancyId, new VacancyEventInput(type, at, note, meeting), cancellationToken));
+  }
+
+  private static DateTime ToUtc(DateTime value)
+  {
+    return value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc);
   }
 
   private static async Task<T> CallForVacancyAsync<T>(Guid vacancyId, Func<Task<T>> call)

@@ -18,6 +18,9 @@
   <data name="Error.TrackRequired" xml:space="preserve"><value>Выберите хотя бы один трек</value></data>
   <data name="Error.CannotDismissAtStage" xml:space="preserve"><value>Вакансию на этой стадии нельзя отклонить</value></data>
   <data name="Error.EventBeforeDiscovered" xml:space="preserve"><value>Дата события раньше даты, когда вакансия найдена</value></data>
+  <data name="Error.MeetingEndInvalid" xml:space="preserve"><value>Встреча должна заканчиваться позже начала</value></data>
+  <data name="Error.MeetingTimeZoneInvalid" xml:space="preserve"><value>Выберите часовой пояс из списка</value></data>
+  <data name="Error.MeetingUrlInvalid" xml:space="preserve"><value>Введите полную ссылку, начинающуюся с http:// или https://</value></data>
   <data name="Error.TransitionDeleteForbidden" xml:space="preserve"><value>Переходы между стадиями удалять нельзя</value></data>
   <data name="Error.NotInInbox" xml:space="preserve"><value>Вакансия уже не в Inbox</value></data>
   <data name="Error.StageChanged" xml:space="preserve"><value>Стадия вакансии уже изменилась</value></data>

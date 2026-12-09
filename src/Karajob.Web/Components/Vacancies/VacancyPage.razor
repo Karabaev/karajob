@@ -215,7 +215,7 @@ else if (_loaded)
           <VacancyCoverLetter Text="@_details.CoverLetter" />
         }
         <VacancyTimeline Items="_details.Timeline" DiscoveredAt="_details.DiscoveredAt"
-                         OnAdd="AddEventAsync" OnDelete="DeleteEventAsync" />
+                         HasApplication="_details.HasApplication" OnAdd="AddEventAsync" OnSchedule="ScheduleMeetingAsync" OnDelete="DeleteEventAsync" />
       </MudItem>
     }
   </MudGrid>
@@ -651,6 +651,21 @@ else if (_loaded)
       { d => d.DiscoveredAt, _details.DiscoveredAt },
     };
     var reference = await DialogService.ShowAsync<AddVacancyEventDialog>(L["Page.NewEvent"], parameters);
+    var result = await reference.Result;
+    if (result is { Canceled: false })
+    {
+      await ReloadTimelineAsync();
+    }
+  }
+
+  private async Task ScheduleMeetingAsync()
+  {
+    var parameters = new DialogParameters<ScheduleMeetingDialog>
+    {
+      { d => d.VacancyId, _details!.Id },
+      { d => d.DiscoveredAt, _details.DiscoveredAt },
+    };
+    var reference = await DialogService.ShowAsync<ScheduleMeetingDialog>(L["Page.NewMeeting"], parameters);
     var result = await reference.Result;
     if (result is { Canceled: false })
     {

@@ -77,11 +77,21 @@ public record TimelineItem(
   DateTime OccurredAt,
   VacancyStage? FromStage,
   VacancyStage? ToStage,
-  string? Note);
+  string? Note,
+  MeetingItem? Meeting = null);
+
+public record MeetingItem(DateTime EndUtc, string TimeZoneId, string? CallUrl, string? CalendarEventId, string? CalendarEventUrl);
+
+public record MeetingInput(
+  DateTime EndUtc,
+  string? TimeZoneId = null,
+  string? CallUrl = null,
+  string? CalendarEventId = null,
+  string? CalendarEventUrl = null);
 
 public record SimilarVacancy(Guid Id, string Url, VacancyStage Stage, DateTime DiscoveredAt);
 
-public record VacancyEventInput(ApplicationEventType Type, DateTime OccurredAt, string? Note);
+public record VacancyEventInput(ApplicationEventType Type, DateTime OccurredAt, string? Note, MeetingInput? Meeting = null);
 
 public record QuickAddInput(string Url, string? Note, string? Title = null);
 

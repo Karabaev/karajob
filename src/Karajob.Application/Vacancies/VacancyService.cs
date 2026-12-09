@@ -21,6 +21,14 @@ public partial class VacancyService(
 {
   private static readonly TimeSpan SimilarWindow = TimeSpan.FromDays(30);
 
+  private static readonly Dictionary<string, (string Key, string Message)> MeetingErrors = new()
+  {
+    [nameof(MeetingDetails.EndUtc)] = ("Meeting.EndUtc", "Error.MeetingEndInvalid"),
+    [nameof(MeetingDetails.TimeZoneId)] = ("Meeting.TimeZoneId", "Error.MeetingTimeZoneInvalid"),
+    [nameof(MeetingDetails.CallUrl)] = ("Meeting.CallUrl", "Error.MeetingUrlInvalid"),
+    [nameof(MeetingDetails.CalendarEventUrl)] = ("Meeting.CalendarEventUrl", "Error.MeetingUrlInvalid"),
+  };
+
   public async Task<IReadOnlyList<VacancyListItem>> ListAsync(VacancyStage stage, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -243,7 +251,7 @@ public partial class VacancyService(
     ApplicationEvent added;
     try
     {
-      added = vacancy.AddEvent(input.Type, input.OccurredAt, BlankToNull(input.Note), currentUser.TimeZone);
+      added = vacancy.AddEvent(input.Type, input.OccurredAt, BlankToNull(input.Note), currentUser.TimeZone, ToMeetingDetails(input.Meeting));
     }
     catch (ArgumentException ex) when (ex.ParamName == "at")
     {
@@ -251,6 +259,10 @@ public partial class VacancyService(
       {
         ["OccurredAt"] = localizer["Error.EventBeforeDiscovered"],
       });
+    }
+    catch (ArgumentException ex) when (MeetingErrors.TryGetValue(ex.ParamName ?? string.Empty, out var error))
+    {
+      throw new ValidationFailedException(new Dictionary<string, string> { [error.Key] = localizer[error.Message] });
     }
     catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
     {
@@ -608,7 +620,18 @@ public partial class VacancyService(
 
   internal static TimelineItem ToItem(ApplicationEvent e)
   {
-    return new TimelineItem(e.Id, e.Type, e.OccurredAt, e.FromStage, e.ToStage, e.Note);
+    var meeting = e.IsMeeting
+      ? new MeetingItem(e.MeetingEndUtc!.Value, e.MeetingTimeZoneId!, e.MeetingCallUrl, e.CalendarEventId, e.CalendarEventUrl)
+      : null;
+    return new TimelineItem(e.Id, e.Type, e.OccurredAt, e.FromStage, e.ToStage, e.Note, meeting);
+  }
+
+  private MeetingDetails? ToMeetingDetails(MeetingInput? meeting)
+  {
+    if (meeting is null) return null;
+
+    var zoneId = string.IsNullOrWhiteSpace(meeting.TimeZoneId) ? UserTime.NormalizeId(currentUser.TimeZone.Id) : meeting.TimeZoneId;
+    return new MeetingDetails(meeting.EndUtc, zoneId, meeting.CallUrl, meeting.CalendarEventId, meeting.CalendarEventUrl);
   }
 
   private string NormalizeUrlOrFail(string url)

@@ -773,4 +773,36 @@ public class DatabaseTransferTests : IAsyncLifetime
       Directory.Delete(path, true);
     }
   }
+
+  [Fact]
+  public async Task Roundtrip_MeetingEvent_KeepsAllMeetingFields()
+  {
+    await SeedBothProfilesAsync();
+    var start = Moment.AddDays(3);
+    var end = start.AddMinutes(45);
+    await using (var context = source.CreateContext(SeedData.OwnerId))
+    {
+      var vacancy = await context.Vacancies.Include(v => v.Events).Include(v => v.Application).SingleAsync();
+      vacancy.AddEvent(
+        ApplicationEventType.Screening,
+        start,
+        "intro call",
+        TimeZoneInfo.Utc,
+        new MeetingDetails(end, "Europe/Belgrade", "https://meet.example.com/abc", "cal-1", "https://calendar.example.com/e/1"));
+      await context.SaveChangesAsync();
+    }
+
+    var exported = await ExportAsync(source, sourceStorage);
+    await CreateService(target, targetStorage).ImportAsync(new MemoryStream(exported));
+
+    await using var verify = target.CreateContext(SeedData.OwnerId);
+    var imported = await verify.ApplicationEvents.SingleAsync(e => e.Type == ApplicationEventType.Screening);
+    Assert.True(imported.IsMeeting);
+    Assert.Equal(start, imported.OccurredAt);
+    Assert.Equal(end, imported.MeetingEndUtc);
+    Assert.Equal("Europe/Belgrade", imported.MeetingTimeZoneId);
+    Assert.Equal("https://meet.example.com/abc", imported.MeetingCallUrl);
+    Assert.Equal("cal-1", imported.CalendarEventId);
+    Assert.Equal("https://calendar.example.com/e/1", imported.CalendarEventUrl);
+  }
 }
