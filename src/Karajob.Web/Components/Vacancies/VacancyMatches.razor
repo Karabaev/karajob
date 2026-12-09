@@ -1,4 +1,57 @@
+<MudPaper Class="vacancy-matches pa-4 mb-4">
+  <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">@L["Matches.Title"]</MudText>
+  @if (Items.Count == 0)
+  {
+    <MudText Class="vacancy-matches-empty mud-text-secondary" Typo="Typo.body2">@L["Matches.Empty"]</MudText>
+  }
+  else
+  {
+    <MudStack Spacing="3">
+      @foreach (var match in Items)
+      {
+        <div class="vacancy-match">
+          <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+            <MudText Typo="Typo.subtitle2">@match.TrackName</MudText>
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+              <MudText Class="vacancy-match-author mud-text-secondary" Typo="Typo.caption">@AuthorLabel(match.MatchedBy)</MudText>
+              @if (match.Score is { } score)
+              {
+                <MudChip T="string" Class="vacancy-match-score" Size="Size.Small" Color="ScoreColor(score)">@score</MudChip>
+              }
+            </MudStack>
+          </MudStack>
+          @if (!string.IsNullOrWhiteSpace(match.Rationale))
+          {
+            <MudText Class="vacancy-match-rationale" Typo="Typo.body2"
+                     Style="white-space: pre-wrap; overflow-wrap: anywhere;">@match.Rationale</MudText>
+          }
+        </div>
+      }
+    </MudStack>
+  }
+</MudPaper>
+
 @code {
   [Parameter, EditorRequired]
   public IReadOnlyList<VacancyMatchInfo> Items { get; set; } = null!;
+
+  private string AuthorLabel(MatchAuthor author)
+  {
+    return author switch
+    {
+      MatchAuthor.Ai => L["Matches.Author.Ai"],
+      MatchAuthor.Scanner => L["Matches.Author.Scanner"],
+      _ => L["Matches.Author.Human"],
+    };
+  }
+
+  private static Color ScoreColor(int score)
+  {
+    return score switch
+    {
+      >= 75 => Color.Success,
+      >= 50 => Color.Warning,
+      _ => Color.Default,
+    };
+  }
 }

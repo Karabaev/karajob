@@ -513,6 +513,16 @@ public partial class VacancyService(
         .FirstAsync(cancellationToken);
     }
 
+    var matchTrackIds = vacancy.Matches.Select(m => m.TrackId).ToList();
+    var trackNames = await db.Tracks.AsNoTracking()
+      .Where(t => matchTrackIds.Contains(t.Id))
+      .ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken);
+    var matches = vacancy.Matches
+      .Select(m => new VacancyMatchInfo(m.TrackId, trackNames[m.TrackId], m.Score, m.Rationale, m.MatchedBy))
+      .OrderByDescending(m => m.Score)
+      .ThenBy(m => m.TrackName)
+      .ToList();
+
     IReadOnlyList<SimilarVacancy> similar = [];
     if (vacancy.CompanyId is { } similarCompanyId && vacancy.RoleId is { } similarRoleId)
     {
@@ -549,7 +559,7 @@ public partial class VacancyService(
       similar,
       vacancy.ClosedFromStage,
       vacancy.ReopenTarget,
-      []);
+      matches);
   }
 
   private static async Task<IReadOnlyList<SimilarVacancy>> FindSimilarAsync(

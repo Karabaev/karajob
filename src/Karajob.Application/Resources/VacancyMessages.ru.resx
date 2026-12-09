@@ -49,4 +49,9 @@
   <data name="Warning.WorkFormatInvalid" xml:space="preserve"><value>Неизвестный формат работы {0}: не сохранён</value></data>
   <data name="Warning.CurrencyRequired" xml:space="preserve"><value>У зарплаты не указана валюта: не сохранена</value></data>
   <data name="Error.SearchLimitInvalid" xml:space="preserve"><value>Лимит должен быть от {0} до {1}</value></data>
+  <data name="Error.ScoreRange" xml:space="preserve"><value>Оценка должна быть от 0 до 100</value></data>
+  <data name="Error.RationaleRequired" xml:space="preserve"><value>Нужно обоснование</value></data>
+  <data name="Error.MoveToAppliedViaDialog" xml:space="preserve"><value>В «Откликнулся» вакансия переводится только через диалог «Я откликнулся» в приложении</value></data>
+  <data name="Error.DismissReasonRequired" xml:space="preserve"><value>Для отклонения вакансии нужна причина</value></data>
+  <data name="Error.OutcomeRequired" xml:space="preserve"><value>Для закрытия вакансии нужен исход</value></data>
 </root>

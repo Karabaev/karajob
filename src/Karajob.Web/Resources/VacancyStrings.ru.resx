@@ -126,4 +126,9 @@
   <data name="Page.ReopenTitle" xml:space="preserve"><value>Вернуть вакансию в работу</value></data>
   <data name="Api.Inbox.Added" xml:space="preserve"><value>Добавлено во входящие</value></data>
   <data name="Api.Inbox.AlreadyExists" xml:space="preserve"><value>Вакансия уже существует</value></data>
+  <data name="Matches.Title" xml:space="preserve"><value>Соответствие трекам</value></data>
+  <data name="Matches.Empty" xml:space="preserve"><value>Ни один трек для этой вакансии ещё не оценён.</value></data>
+  <data name="Matches.Author.Ai" xml:space="preserve"><value>ИИ</value></data>
+  <data name="Matches.Author.Scanner" xml:space="preserve"><value>Сканер</value></data>
+  <data name="Matches.Author.Human" xml:space="preserve"><value>Человек</value></data>
 </root>

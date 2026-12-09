@@ -74,43 +74,70 @@ public class VacancyTools
   }
 
   [McpServerTool(Name = "set_match", Destructive = false, Idempotent = true, UseStructuredContent = true)]
-  [Description("Skeleton.")]
+  [Description(
+    "Records how well a vacancy fits a track: a score from 0 to 100 and a short rationale, marked as given by AI. "
+    + "Calling it again for the same vacancy and track replaces the score and rationale. "
+    + "If the vacancy is not matched to the track yet, the match is created (created = true); a disabled track or a track whose role "
+    + "does not fit the vacancy is refused. Track ids come from get_search_context.")]
   public static Task<VacancyMatchResult> SetMatchAsync(
     VacancyService service,
-    Guid vacancyId,
-    Guid trackId,
-    int score,
-    string rationale,
+    [Description("A vacancy id.")] Guid vacancyId,
+    [Description("A track id (from get_search_context).")] Guid trackId,
+    [Description("The fit, 0 (none) to 100 (perfect).")] int score,
+    [Description("Why this score: what fits and what does not, in a few sentences.")] string rationale,
     CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    return CallForVacancyAsync(vacancyId, () => service.SetMatchAsync(vacancyId, trackId, score, rationale, cancellationToken));
   }
 
   [McpServerTool(Name = "move_vacancy", Destructive = false, UseStructuredContent = true)]
-  [Description("Skeleton.")]
+  [Description(
+    "Moves a vacancy to another stage by the same rules as the app; every move writes a timeline event. "
+    + "Moving to Applied is refused: the user does that in the app with the \"I applied\" dialog. "
+    + "Dismissed requires dismissReason, Closed requires outcome. From Inbox (or Dismissed) to Targeted, the vacancy's existing track matches are used "
+    + "unless trackIds is given, which replaces them; at least one track is required. Closed can be reopened to Interviewing.")]
   public static Task<VacancyMoveResult> MoveVacancyAsync(
     VacancyService service,
-    Guid vacancyId,
-    VacancyStage stage,
-    ApplicationOutcome? outcome = null,
-    DismissReason? dismissReason = null,
-    string? comment = null,
-    Guid[]? trackIds = null,
+    [Description("A vacancy id.")] Guid vacancyId,
+    [Description("The target stage.")] VacancyStage stage,
+    [Description("Required when closing.")] ApplicationOutcome? outcome = null,
+    [Description("Required when dismissing.")] DismissReason? dismissReason = null,
+    [Description("A note for the timeline when dismissing.")] string? comment = null,
+    [Description("Track ids to match when moving from Inbox or Dismissed onto the board.")] Guid[]? trackIds = null,
     CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    var input = new VacancyMoveInput(stage, outcome, dismissReason, comment, trackIds);
+    return CallForVacancyAsync(vacancyId, () => service.MoveVacancyAsync(vacancyId, input, cancellationToken));
   }
 
   [McpServerTool(Name = "add_event", Destructive = false, UseStructuredContent = true)]
-  [Description("Skeleton.")]
+  [Description(
+    "Adds an event to the timeline of a vacancy, for example a screening invitation. "
+    + "Allowed types: Screening, TechInterview and TestTask (the vacancy must already have an application) and Note (always). "
+    + "Stage changes, Rejected and Offer are written by move_vacancy and not accepted here. "
+    + "The date cannot be earlier than the day the vacancy was found.")]
   public static Task<TimelineItem> AddEventAsync(
     VacancyService service,
-    Guid vacancyId,
+    TimeProvider timeProvider,
+    [Description("A vacancy id.")] Guid vacancyId,
     ApplicationEventType type,
-    DateTime? occurredAt = null,
+    [Description("When it happened, in UTC. Omitted: now.")] DateTime? occurredAt = null,
     string? note = null,
     CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    var at = occurredAt is { } given ? DateTime.SpecifyKind(given.ToUniversalTime(), DateTimeKind.Utc) : timeProvider.GetUtcNow().UtcDateTime;
+    return CallForVacancyAsync(vacancyId, () => service.AddEventAsync(vacancyId, new VacancyEventInput(type, at, note), cancellationToken));
+  }
+
+  private static async Task<T> CallForVacancyAsync<T>(Guid vacancyId, Func<Task<T>> call)
+  {
+    try
+    {
+      return await McpValidation.ReportingValidationAsync(call);
+    }
+    catch (KeyNotFoundException)
+    {
+      throw new McpException($"Vacancy {vacancyId} was not found.");
+    }
   }
 }

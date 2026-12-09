@@ -207,6 +207,7 @@ else if (_loaded)
     @if (_details is not null)
     {
       <MudItem xs="12" md="5">
+        <VacancyMatches Items="_details.Matches" />
         @if (_details.HasApplication)
         {
           <VacancyCoverLetter Text="@_details.CoverLetter" />
