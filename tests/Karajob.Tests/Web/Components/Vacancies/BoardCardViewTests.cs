@@ -99,7 +99,7 @@ public class BoardCardViewTests : VacancyWebFixture
   {
     var cut = RenderCard(Card("https://example.com/jobs/1", stageDays: days));
 
-    Assert.Equal($"{days} d ago", cut.Find(".board-stage-age").TextContent.Trim());
+    Assert.Equal($"{days}d ago", cut.Find(".board-stage-age").TextContent.Trim());
   }
 
   [Fact]
