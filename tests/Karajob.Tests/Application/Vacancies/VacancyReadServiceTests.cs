@@ -360,6 +360,45 @@ public class VacancyReadServiceTests : VacancyServiceFixture
   }
 
   [Fact]
+  public async Task FindAsync_VacancyWithCoverLetterDraft_ReturnsDraftOnCard()
+  {
+    var vacancy = await Service.CreateAsync(Input() with { CoverLetterDraft = "Dear team,\nDraft" });
+
+    var card = await Reads.FindAsync(vacancy.Id);
+
+    Assert.Equal("Dear team,\nDraft", card!.CoverLetterDraft);
+  }
+
+  [Fact]
+  public async Task FindAsync_VacancyWithoutCoverLetterDraft_ReturnsNullDraft()
+  {
+    var vacancy = await Service.CreateAsync(Input());
+
+    var card = await Reads.FindAsync(vacancy.Id);
+
+    Assert.Null(card!.CoverLetterDraft);
+  }
+
+  [Fact]
+  public async Task FindAsync_AppliedVacancy_ReturnsDraftSeparatelyFromApplicationLetter()
+  {
+    var trackId = await CreateTrackAsync();
+    var cvVersionId = await CreatePrimaryCvVersionAsync(trackId);
+    var id = await CreateOnBoardAsync(VacancyStage.Targeted, trackId);
+    await Service.SaveCoverLetterDraftAsync(id, "Draft text");
+    await Service.ApplyAsync(
+      id,
+      VacancyStage.Targeted,
+      new ApplyInput(trackId, cvVersionId, ApplicationChannel.Website, Now, "Sent text"));
+
+    var card = await Reads.FindAsync(id);
+
+    Assert.NotNull(card);
+    Assert.Equal("Draft text", card.CoverLetterDraft);
+    Assert.Equal("Sent text", card.Application!.CoverLetter);
+  }
+
+  [Fact]
   public async Task FindAsync_BareVacancy_ReturnsEmptyListsAndNoCompanyOrApplication()
   {
     var vacancy = await Service.CreateAsync(Input());

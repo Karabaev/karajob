@@ -31,6 +31,7 @@ public class Vacancy : IUserOwned
   public SalaryRange? Salary { get; set; }
   public string? Description { get; set; }
   public string? Notes { get; set; }
+  public string? CoverLetterDraft { get; set; }
   public AtsProvider? ExternalProvider { get; private set; }
   public string? ExternalPostingId { get; private set; }
   public VacancySource Source { get; private set; }

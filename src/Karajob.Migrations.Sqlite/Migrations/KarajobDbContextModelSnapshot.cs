@@ -1318,6 +1318,9 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.Property<Guid?>("CompanyId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CoverLetterDraft")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 

@@ -197,6 +197,8 @@ else if (_loaded)
             <MarkdownField @key="_currentId" Class="vacancy-description"Label="@L["Page.Description"]" @bind-Value="_description" />
             <MudTextField T="string" Class="vacancy-notes" Label="@L["Page.Notes"]" Lines="3" Sizing="InputSizing.Auto"
                           @bind-Value="_notes" />
+            <MudTextField T="string" Class="vacancy-cover-letter-draft" Label="@L["Page.CoverLetterDraft"]" Lines="4" Sizing="InputSizing.Auto" Immediate="true"
+                          @bind-Value="_coverLetterDraft" />
 
             <MudButton Class="vacancy-save" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving || _fetchingTitle" OnClick="SaveAsync">@L["Common.Save"]</MudButton>
           </MudStack>
@@ -256,6 +258,7 @@ else if (_loaded)
   private IReadOnlyCollection<Guid> _trackIds = [];
   private string? _description;
   private string? _notes;
+  private string? _coverLetterDraft;
 
   [Parameter]
   public Guid? Id { get; set; }
@@ -324,6 +327,7 @@ else if (_loaded)
     _trackIds = _details?.TrackIds.ToList() ?? [];
     _description = _details?.Description;
     _notes = _details?.Notes;
+    _coverLetterDraft = _details?.CoverLetterDraft;
     _similar = _details?.Similar ?? [];
   }
 
@@ -581,7 +585,8 @@ else if (_loaded)
       hasSalary ? _salaryCurrency : null,
       _trackIds.ToList(),
       _description,
-      _notes);
+      _notes,
+      _coverLetterDraft == _details?.CoverLetterDraft ? null : _coverLetterDraft ?? "");
 
     _saving = true;
     try

@@ -132,6 +132,7 @@ public class VacancyReadService(
       vacancy.Salary?.Currency,
       vacancy.Description,
       vacancy.Notes,
+      vacancy.CoverLetterDraft,
       vacancy.Matches
         .Select(m => new VacancyMatchInfo(m.TrackId, trackNames[m.TrackId], m.Score, m.Rationale, m.MatchedBy))
         .OrderBy(m => m.TrackName, StringComparer.OrdinalIgnoreCase)

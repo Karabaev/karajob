@@ -40,6 +40,27 @@ public class VacancyTools
     return McpValidation.ReportingValidationAsync(() => service.IngestVacancyAsync(input, cancellationToken));
   }
 
+  [McpServerTool(Name = "save_cover_letter_draft", Destructive = true, Idempotent = true, UseStructuredContent = true)]
+  [Description(
+    "Saves the cover letter draft on a vacancy; it is shown on the card and prefilled into the \"I applied\" dialog. "
+    + "It REPLACES any existing draft (replacedExisting = true tells you one was there: ask the user before overwriting a draft they may have edited). "
+    + "Blank text clears the draft (saved = false). Works at any stage; the application's own cover letter is never touched.")]
+  public static async Task<CoverLetterDraftResult> SaveCoverLetterDraftAsync(
+    VacancyService service,
+    [Description("A vacancy id (from search_vacancies or ingest_vacancy).")] Guid id,
+    [Description("The full cover letter text.")] string? text,
+    CancellationToken cancellationToken = default)
+  {
+    try
+    {
+      return await service.SaveCoverLetterDraftAsync(id, text, cancellationToken);
+    }
+    catch (KeyNotFoundException)
+    {
+      throw new McpException($"Vacancy {id} was not found.");
+    }
+  }
+
   [McpServerTool(Name = "search_vacancies", ReadOnly = true, UseStructuredContent = true)]
   [Description(
     "Searches the vacancies of the profile, newest first, and returns them in brief: id, link, title, company, role, stage, source, "
@@ -61,7 +82,7 @@ public class VacancyTools
 
   [McpServerTool(Name = "get_vacancy", ReadOnly = true, UseStructuredContent = true)]
   [Description(
-    "Returns the full card of a vacancy: description, notes, track matches with scores and rationales, "
+    "Returns the full card of a vacancy: description, notes, the cover letter draft, track matches with scores and rationales, "
     + "the application (track, CV version, channel, cover letter, outcome), the event timeline (newest first), "
     + "and the company with its projects, the profile's note about it and its blacklist flag. Times are UTC.")]
   public static async Task<VacancyCard> GetVacancyAsync(

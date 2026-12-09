@@ -54,6 +54,7 @@ public record VacancyCard(
   string? SalaryCurrency,
   string? Description,
   string? Notes,
+  string? CoverLetterDraft,
   IReadOnlyList<VacancyMatchInfo> Matches,
   VacancyApplicationInfo? Application,
   IReadOnlyList<TimelineItem> Timeline,
