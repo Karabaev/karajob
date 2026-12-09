@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations.Schema;
 using Karajob.Domain.Common;
 using Karajob.Domain.Vacancies;
 
@@ -14,15 +13,10 @@ public class ApplicationEvent : IUserOwned
   public VacancyStage? FromStage { get; private set; }
   public VacancyStage? ToStage { get; private set; }
   public string? Note { get; set; }
-  [NotMapped]
   public DateTime? MeetingEndUtc { get; private set; }
-  [NotMapped]
   public string? MeetingTimeZoneId { get; private set; }
-  [NotMapped]
   public string? MeetingCallUrl { get; private set; }
-  [NotMapped]
   public string? CalendarEventId { get; private set; }
-  [NotMapped]
   public string? CalendarEventUrl { get; private set; }
   public bool IsMeeting => MeetingEndUtc is not null;
 
@@ -36,8 +30,6 @@ public class ApplicationEvent : IUserOwned
     string? note,
     MeetingDetails? meeting = null)
   {
-    if (meeting is not null) throw new NotImplementedException();
-
     if (type == ApplicationEventType.StageChanged)
     {
       if (toStage is null) throw new ArgumentException("StageChanged requires a target stage.", nameof(toStage));
@@ -56,9 +48,58 @@ public class ApplicationEvent : IUserOwned
     FromStage = fromStage;
     ToStage = toStage;
     Note = note;
+    ApplyMeeting(meeting);
   }
 
   private ApplicationEvent()
   {
+  }
+
+  private void ApplyMeeting(MeetingDetails? meeting)
+  {
+    if (meeting is null) return;
+
+    if (Type is not (ApplicationEventType.Screening or ApplicationEventType.TechInterview or ApplicationEventType.TestTask))
+    {
+      throw new ArgumentException($"{Type} events cannot carry meeting data.", nameof(Type));
+    }
+
+    UtcGuard.Ensure(meeting.EndUtc, nameof(MeetingDetails.EndUtc));
+    if (meeting.EndUtc <= OccurredAt)
+    {
+      throw new ArgumentException("The meeting must end after it starts.", nameof(MeetingDetails.EndUtc));
+    }
+
+    MeetingEndUtc = meeting.EndUtc;
+    MeetingTimeZoneId = NormalizeZone(meeting.TimeZoneId);
+    MeetingCallUrl = NormalizeUrl(meeting.CallUrl, nameof(MeetingDetails.CallUrl));
+    CalendarEventId = BlankToNull(meeting.CalendarEventId);
+    CalendarEventUrl = NormalizeUrl(meeting.CalendarEventUrl, nameof(MeetingDetails.CalendarEventUrl));
+  }
+
+  private static string NormalizeZone(string timeZoneId)
+  {
+    try
+    {
+      return UserTime.NormalizeId(timeZoneId);
+    }
+    catch (ArgumentException exception)
+    {
+      throw new ArgumentException(exception.Message, nameof(MeetingDetails.TimeZoneId), exception);
+    }
+  }
+
+  private static string? NormalizeUrl(string? value, string paramName)
+  {
+    var trimmed = BlankToNull(value);
+    if (trimmed is null) return null;
+
+    var valid = Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
+    return valid ? trimmed : throw new ArgumentException($"'{trimmed}' is not an http(s) URL.", paramName);
+  }
+
+  private static string? BlankToNull(string? value)
+  {
+    return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
   }
 }

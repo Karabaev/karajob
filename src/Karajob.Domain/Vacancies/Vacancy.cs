@@ -120,8 +120,6 @@ public class Vacancy : IUserOwned
 
   public ApplicationEvent AddEvent(ApplicationEventType type, DateTime at, string? note, TimeZoneInfo zone, MeetingDetails? meeting = null)
   {
-    if (meeting is not null) throw new NotImplementedException();
-
     UtcGuard.Ensure(at);
     if (type is ApplicationEventType.StageChanged or ApplicationEventType.Rejected or ApplicationEventType.Offer)
     {
@@ -138,7 +136,7 @@ public class Vacancy : IUserOwned
       throw new InvalidOperationException($"{type} requires an application.");
     }
 
-    var added = new ApplicationEvent(UserId, Id, type, at, null, null, note);
+    var added = new ApplicationEvent(UserId, Id, type, at, null, null, note, meeting);
     events.Add(added);
     return added;
   }
