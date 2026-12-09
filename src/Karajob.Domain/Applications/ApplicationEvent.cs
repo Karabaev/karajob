@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using Karajob.Domain.Common;
 using Karajob.Domain.Vacancies;
 
@@ -13,6 +14,17 @@ public class ApplicationEvent : IUserOwned
   public VacancyStage? FromStage { get; private set; }
   public VacancyStage? ToStage { get; private set; }
   public string? Note { get; set; }
+  [NotMapped]
+  public DateTime? MeetingEndUtc { get; private set; }
+  [NotMapped]
+  public string? MeetingTimeZoneId { get; private set; }
+  [NotMapped]
+  public string? MeetingCallUrl { get; private set; }
+  [NotMapped]
+  public string? CalendarEventId { get; private set; }
+  [NotMapped]
+  public string? CalendarEventUrl { get; private set; }
+  public bool IsMeeting => MeetingEndUtc is not null;
 
   public ApplicationEvent(
     Guid userId,
@@ -21,8 +33,11 @@ public class ApplicationEvent : IUserOwned
     DateTime occurredAt,
     VacancyStage? fromStage,
     VacancyStage? toStage,
-    string? note)
+    string? note,
+    MeetingDetails? meeting = null)
   {
+    if (meeting is not null) throw new NotImplementedException();
+
     if (type == ApplicationEventType.StageChanged)
     {
       if (toStage is null) throw new ArgumentException("StageChanged requires a target stage.", nameof(toStage));
@@ -41,5 +56,9 @@ public class ApplicationEvent : IUserOwned
     FromStage = fromStage;
     ToStage = toStage;
     Note = note;
+  }
+
+  private ApplicationEvent()
+  {
   }
 }

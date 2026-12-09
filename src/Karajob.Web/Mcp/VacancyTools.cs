@@ -144,6 +144,11 @@ public class VacancyTools
     ApplicationEventType type,
     [Description("When it happened, in UTC. Omitted: now.")] DateTime? occurredAt = null,
     string? note = null,
+    DateTime? meetingEnd = null,
+    string? timeZone = null,
+    string? callUrl = null,
+    string? calendarEventId = null,
+    string? calendarEventUrl = null,
     CancellationToken cancellationToken = default)
   {
     var at = occurredAt is { } given ? given.Kind == DateTimeKind.Local ? given.ToUniversalTime() : DateTime.SpecifyKind(given, DateTimeKind.Utc) : timeProvider.GetUtcNow().UtcDateTime;

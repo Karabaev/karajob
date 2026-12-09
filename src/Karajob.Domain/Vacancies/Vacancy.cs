@@ -118,8 +118,10 @@ public class Vacancy : IUserOwned
     matches.RemoveAll(m => m.TrackId == trackId);
   }
 
-  public ApplicationEvent AddEvent(ApplicationEventType type, DateTime at, string? note, TimeZoneInfo zone)
+  public ApplicationEvent AddEvent(ApplicationEventType type, DateTime at, string? note, TimeZoneInfo zone, MeetingDetails? meeting = null)
   {
+    if (meeting is not null) throw new NotImplementedException();
+
     UtcGuard.Ensure(at);
     if (type is ApplicationEventType.StageChanged or ApplicationEventType.Rejected or ApplicationEventType.Offer)
     {

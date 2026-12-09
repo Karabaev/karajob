@@ -231,4 +231,258 @@ public class VacancyServiceEventTests : VacancyServiceFixture
 
     Assert.Contains("OccurredAt", ex.Errors.Keys);
   }
+
+  private async Task<Guid> CreateAppliedAsync()
+  {
+    var trackId = await CreateTrackAsync();
+    return await CreateOnBoardAsync(VacancyStage.Applied, trackId, DefaultUrl);
+  }
+
+  private static VacancyEventInput MeetingEvent(
+    MeetingInput meeting,
+    ApplicationEventType type = ApplicationEventType.Screening,
+    DateTime? at = null)
+  {
+    return new VacancyEventInput(type, at ?? Now.AddDays(1), "call", meeting);
+  }
+
+  [Fact]
+  public async Task AddEventAsync_MeetingWithAllFields_ReturnsMeetingItem()
+  {
+    var id = await CreateAppliedAsync();
+    var start = Now.AddDays(1);
+
+    var item = await Service.AddEventAsync(id, MeetingEvent(new MeetingInput(
+      start.AddMinutes(45), "Europe/Belgrade", "https://meet.example.com/abc", "cal-1", "https://calendar.example.com/e/1"), at: start));
+
+    Assert.Equal(ApplicationEventType.Screening, item.Type);
+    Assert.Equal(start, item.OccurredAt);
+    Assert.Equal(
+      new MeetingItem(start.AddMinutes(45), "Europe/Belgrade", "https://meet.example.com/abc", "cal-1", "https://calendar.example.com/e/1"),
+      item.Meeting);
+  }
+
+  [Fact]
+  public async Task AddEventAsync_MeetingWithAllFields_AppearsInVacancyTimelineAfterReload()
+  {
+    var id = await CreateAppliedAsync();
+    var start = Now.AddDays(1);
+    var item = await Service.AddEventAsync(id, MeetingEvent(new MeetingInput(
+      start.AddHours(1), "Europe/Belgrade", "https://meet.example.com/abc", "cal-1", "https://calendar.example.com/e/1"), at: start));
+
+    var found = await Service.FindAsync(id);
+
+    var stored = Assert.Single(found!.Timeline, t => t.Id == item.Id);
+    Assert.Equal(item, stored);
+    Assert.NotNull(stored.Meeting);
+  }
+
+  [Fact]
+  public async Task AddEventAsync_MeetingWithAllFields_AppearsInReadServiceCardTimeline()
+  {
+    var id = await CreateAppliedAsync();
+    var start = Now.AddDays(1);
+    var item = await Service.AddEventAsync(id, MeetingEvent(new MeetingInput(
+      start.AddHours(1), "Europe/Belgrade", "https://meet.example.com/abc", "cal-1", "https://calendar.example.com/e/1"), at: start));
+    var reads = TestDbContextFactory.CreateVacancyReadService(Database, SeedData.OwnerId);
+
+    var card = await reads.FindAsync(id);
+
+    var stored = Assert.Single(card!.Timeline, t => t.Id == item.Id);
+    Assert.Equal(item.Meeting, stored.Meeting);
+    Assert.NotNull(stored.Meeting);
+  }
+
+  [Fact]
+  public async Task AddEventAsync_NoteWithoutMeeting_ItemHasNoMeeting()
+  {
+    var id = await CreateAppliedAsync();
+
+    var item = await Service.AddEventAsync(id, new VacancyEventInput(ApplicationEventType.Note, Now.AddHours(1), "text"));
+
+    Assert.Null(item.Meeting);
+  }
+
+  [Fact]
+  public async Task AddEventAsync_MeetingOnlyEnd_OptionalFieldsAreNullAndZoneIsUserZone()
+  {
+    var id = await CreateAppliedAsync();
+
+    var item = await Service.AddEventAsync(id, MeetingEvent(new MeetingInput(Now.AddDays(1).AddHours(1))));
+
+    Assert.NotNull(item.Meeting);
+    Assert.Equal("UTC", item.Meeting.TimeZoneId);
+    Assert.Null(item.Meeting.CallUrl);
+    Assert.Null(item.Meeting.CalendarEventId);
+    Assert.Null(item.Meeting.CalendarEventUrl);
+  }
+
+  [Theory]
+  [InlineData(null)]
+  [InlineData("")]
+  [InlineData("   ")]
+  public async Task AddEventAsync_MeetingWithoutTimeZone_UsesCurrentUserTimeZone(string? zone)
+  {
+    var id = await CreateAppliedAsync();
+    var tokyoService = TestDbContextFactory.CreateVacancyService(
+      Database, SeedData.OwnerId, Clock, null, TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo"));
+
+    var item = await tokyoService.AddEventAsync(id, MeetingEvent(new MeetingInput(Now.AddDays(1).AddHours(1), zone)));
+
+    Assert.Equal("Asia/Tokyo", item.Meeting!.TimeZoneId);
+  }
+
+  [Fact]
+  public async Task AddEventAsync_MeetingWithExplicitTimeZone_KeepsItInsteadOfUserZone()
+  {
+    var id = await CreateAppliedAsync();
+    var tokyoService = TestDbContextFactory.CreateVacancyService(
+      Database, SeedData.OwnerId, Clock, null, TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo"));
+
+    var item = await tokyoService.AddEventAsync(id, MeetingEvent(new MeetingInput(Now.AddDays(1).AddHours(1), "Europe/Belgrade")));
+
+    Assert.Equal("Europe/Belgrade", item.Meeting!.TimeZoneId);
+  }
+
+  [Fact]
+  public async Task AddEventAsync_MeetingBlankOptionalStrings_StoredAsNull()
+  {
+    var id = await CreateAppliedAsync();
+
+    var item = await Service.AddEventAsync(id, MeetingEvent(new MeetingInput(Now.AddDays(1).AddHours(1), "UTC", " ", "", "  ")));
+
+    var found = await Service.FindAsync(id);
+    var stored = Assert.Single(found!.Timeline, t => t.Id == item.Id).Meeting!;
+    Assert.Null(stored.CallUrl);
+    Assert.Null(stored.CalendarEventId);
+    Assert.Null(stored.CalendarEventUrl);
+  }
+
+  [Fact]
+  public async Task AddEventAsync_MeetingOnAppliedVacancy_DoesNotChangeStage()
+  {
+    var id = await CreateAppliedAsync();
+
+    await Service.AddEventAsync(id, MeetingEvent(new MeetingInput(Now.AddDays(1).AddHours(1))));
+
+    var found = await Service.FindAsync(id);
+    Assert.Equal(VacancyStage.Applied, found!.Stage);
+  }
+
+  [Fact]
+  public async Task AddEventAsync_MeetingInTheFuture_IsAllowed()
+  {
+    var id = await CreateAppliedAsync();
+    var start = Now.AddYears(5);
+
+    var item = await Service.AddEventAsync(id, MeetingEvent(new MeetingInput(start.AddHours(1)), at: start));
+
+    Assert.Equal(start, item.OccurredAt);
+  }
+
+  [Theory]
+  [InlineData(0)]
+  [InlineData(-30)]
+  public async Task AddEventAsync_MeetingEndNotAfterStart_FailsWithEndError(int minutesAfterStart)
+  {
+    var id = await CreateAppliedAsync();
+    var start = Now.AddDays(1);
+
+    var ex = await Assert.ThrowsAsync<ValidationFailedException>(() =>
+      Service.AddEventAsync(id, MeetingEvent(new MeetingInput(start.AddMinutes(minutesAfterStart)), at: start)));
+
+    Assert.Contains("Meeting.EndUtc", ex.Errors.Keys);
+    Assert.DoesNotContain(
+      (await Service.FindAsync(id))!.Timeline,
+      t => t.Type == ApplicationEventType.Screening);
+  }
+
+  [Theory]
+  [InlineData(DateTimeKind.Local)]
+  [InlineData(DateTimeKind.Unspecified)]
+  public async Task AddEventAsync_MeetingEndNotUtc_FailsWithEndError(DateTimeKind kind)
+  {
+    var id = await CreateAppliedAsync();
+    var end = DateTime.SpecifyKind(Now.AddDays(1).AddHours(1), kind);
+
+    var ex = await Assert.ThrowsAsync<ValidationFailedException>(() =>
+      Service.AddEventAsync(id, MeetingEvent(new MeetingInput(end))));
+
+    Assert.Contains("Meeting.EndUtc", ex.Errors.Keys);
+  }
+
+  [Fact]
+  public async Task AddEventAsync_MeetingUnknownTimeZone_FailsWithTimeZoneError()
+  {
+    var id = await CreateAppliedAsync();
+
+    var ex = await Assert.ThrowsAsync<ValidationFailedException>(() =>
+      Service.AddEventAsync(id, MeetingEvent(new MeetingInput(Now.AddDays(1).AddHours(1), "Mars/Base"))));
+
+    Assert.Contains("Meeting.TimeZoneId", ex.Errors.Keys);
+  }
+
+  [Theory]
+  [InlineData("not a url")]
+  [InlineData("ftp://example.com/room")]
+  [InlineData("/relative")]
+  public async Task AddEventAsync_MeetingInvalidCallUrl_FailsWithCallUrlError(string url)
+  {
+    var id = await CreateAppliedAsync();
+
+    var ex = await Assert.ThrowsAsync<ValidationFailedException>(() =>
+      Service.AddEventAsync(id, MeetingEvent(new MeetingInput(Now.AddDays(1).AddHours(1), CallUrl: url))));
+
+    Assert.Contains("Meeting.CallUrl", ex.Errors.Keys);
+  }
+
+  [Theory]
+  [InlineData("not a url")]
+  [InlineData("javascript:alert(1)")]
+  public async Task AddEventAsync_MeetingInvalidCalendarEventUrl_FailsWithCalendarEventUrlError(string url)
+  {
+    var id = await CreateAppliedAsync();
+
+    var ex = await Assert.ThrowsAsync<ValidationFailedException>(() =>
+      Service.AddEventAsync(id, MeetingEvent(new MeetingInput(Now.AddDays(1).AddHours(1), CalendarEventUrl: url))));
+
+    Assert.Contains("Meeting.CalendarEventUrl", ex.Errors.Keys);
+  }
+
+  [Fact]
+  public async Task AddEventAsync_MeetingOnNote_FailsWithTypeError()
+  {
+    var id = await CreateAppliedAsync();
+
+    var ex = await Assert.ThrowsAsync<ValidationFailedException>(() =>
+      Service.AddEventAsync(id, MeetingEvent(new MeetingInput(Now.AddDays(1).AddHours(1)), ApplicationEventType.Note)));
+
+    Assert.Contains("Type", ex.Errors.Keys);
+  }
+
+  [Theory]
+  [InlineData(ApplicationEventType.StageChanged)]
+  [InlineData(ApplicationEventType.Offer)]
+  [InlineData(ApplicationEventType.Rejected)]
+  public async Task AddEventAsync_MeetingOnReservedType_FailsWithTypeError(ApplicationEventType type)
+  {
+    var id = await CreateAppliedAsync();
+
+    var ex = await Assert.ThrowsAsync<ValidationFailedException>(() =>
+      Service.AddEventAsync(id, MeetingEvent(new MeetingInput(Now.AddDays(1).AddHours(1)), type)));
+
+    Assert.Contains("Type", ex.Errors.Keys);
+  }
+
+  [Fact]
+  public async Task AddEventAsync_MeetingWithoutApplication_FailsWithTypeError()
+  {
+    var created = await Service.CreateAsync(Input());
+
+    var ex = await Assert.ThrowsAsync<ValidationFailedException>(() =>
+      Service.AddEventAsync(created.Id, MeetingEvent(new MeetingInput(Now.AddDays(1).AddHours(1)))));
+
+    Assert.Contains("Type", ex.Errors.Keys);
+    Assert.Empty((await Service.FindAsync(created.Id))!.Timeline);
+  }
 }

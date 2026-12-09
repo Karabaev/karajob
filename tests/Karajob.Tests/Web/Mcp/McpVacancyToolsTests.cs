@@ -727,4 +727,212 @@ public class McpVacancyToolsTests : IDisposable
   {
     factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.UseSetting("Files:RootDirectory", root));
   }
+
+  [Fact]
+  public async Task AddEvent_MeetingWithAllFields_ReturnsMeetingInTimelineItem()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+    var start = DateTime.UtcNow.AddDays(2);
+    var end = start.AddMinutes(45);
+
+    var item = StructuredOf(await client.CallToolAsync(AddEventTool, MeetingArgs(id, start, end, new Dictionary<string, object?>
+    {
+      ["timeZone"] = "Europe/Belgrade",
+      ["callUrl"] = "https://meet.example.com/abc",
+      ["calendarEventId"] = "cal-1",
+      ["calendarEventUrl"] = "https://calendar.example.com/e/1",
+    })));
+
+    Assert.Equal("Screening", item.GetProperty("type").GetString());
+    var meeting = item.GetProperty("meeting");
+    Assert.Equal(end, meeting.GetProperty("endUtc").GetDateTime().ToUniversalTime(), TimeSpan.FromSeconds(1));
+    Assert.Equal("Europe/Belgrade", meeting.GetProperty("timeZoneId").GetString());
+    Assert.Equal("https://meet.example.com/abc", meeting.GetProperty("callUrl").GetString());
+    Assert.Equal("cal-1", meeting.GetProperty("calendarEventId").GetString());
+    Assert.Equal("https://calendar.example.com/e/1", meeting.GetProperty("calendarEventUrl").GetString());
+  }
+
+  [Fact]
+  public async Task AddEvent_MeetingWithAllFields_AppearsInGetVacancyTimeline()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+    var start = DateTime.UtcNow.AddDays(2);
+    var end = start.AddMinutes(45);
+    await client.CallToolAsync(AddEventTool, MeetingArgs(id, start, end, new Dictionary<string, object?>
+    {
+      ["timeZone"] = "Europe/Belgrade",
+      ["callUrl"] = "https://meet.example.com/abc",
+    }));
+
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+
+    var entry = Assert.Single(card.GetProperty("timeline").EnumerateArray(), e => e.GetProperty("type").GetString() == "Screening");
+    var meeting = entry.GetProperty("meeting");
+    Assert.Equal(end, meeting.GetProperty("endUtc").GetDateTime().ToUniversalTime(), TimeSpan.FromSeconds(1));
+    Assert.Equal("Europe/Belgrade", meeting.GetProperty("timeZoneId").GetString());
+    Assert.Equal("https://meet.example.com/abc", meeting.GetProperty("callUrl").GetString());
+    Assert.Equal("Applied", card.GetProperty("stage").GetString());
+  }
+
+  [Fact]
+  public async Task AddEvent_MeetingEndWithoutOffset_TreatsItAsUtc()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+    var start = new DateTime(2099, 3, 1, 10, 0, 0, DateTimeKind.Utc);
+
+    var item = StructuredOf(await client.CallToolAsync(AddEventTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["type"] = "TechInterview",
+      ["occurredAt"] = start.ToString("O"),
+      ["meetingEnd"] = "2099-03-01T11:30:00",
+    }));
+
+    var end = item.GetProperty("meeting").GetProperty("endUtc").GetDateTime().ToUniversalTime();
+    Assert.Equal(new DateTime(2099, 3, 1, 11, 30, 0, DateTimeKind.Utc), end);
+  }
+
+  [Fact]
+  public async Task AddEvent_MeetingEndWithOffset_IsConvertedToUtc()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+    var start = new DateTime(2099, 3, 1, 10, 0, 0, DateTimeKind.Utc);
+
+    var item = StructuredOf(await client.CallToolAsync(AddEventTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["type"] = "TechInterview",
+      ["occurredAt"] = start.ToString("O"),
+      ["meetingEnd"] = "2099-03-01T13:30:00+02:00",
+    }));
+
+    var end = item.GetProperty("meeting").GetProperty("endUtc").GetDateTime().ToUniversalTime();
+    Assert.Equal(new DateTime(2099, 3, 1, 11, 30, 0, DateTimeKind.Utc), end);
+  }
+
+  [Fact]
+  public async Task AddEvent_MeetingWithoutTimeZone_UsesProfileTimeZone()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+    var start = DateTime.UtcNow.AddDays(2);
+
+    var item = StructuredOf(await client.CallToolAsync(AddEventTool, MeetingArgs(id, start, start.AddHours(1))));
+
+    Assert.False(string.IsNullOrWhiteSpace(item.GetProperty("meeting").GetProperty("timeZoneId").GetString()));
+  }
+
+  [Theory]
+  [InlineData("timeZone", "Europe/Belgrade")]
+  [InlineData("callUrl", "https://meet.example.com/abc")]
+  [InlineData("calendarEventId", "cal-1")]
+  [InlineData("calendarEventUrl", "https://calendar.example.com/e/1")]
+  public async Task AddEvent_MeetingFieldWithoutMeetingEnd_ReturnsErrorAndAddsNothing(string name, string value)
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+
+    var result = await client.CallToolAsync(AddEventTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["type"] = "Screening",
+      [name] = value,
+    });
+
+    Assert.True(result.IsError);
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    Assert.DoesNotContain(card.GetProperty("timeline").EnumerateArray(), e => e.GetProperty("type").GetString() == "Screening");
+  }
+
+  [Fact]
+  public async Task AddEvent_MeetingEndBeforeStart_ReturnsError()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+    var start = DateTime.UtcNow.AddDays(2);
+
+    var result = await client.CallToolAsync(AddEventTool, MeetingArgs(id, start, start.AddMinutes(-10)));
+
+    Assert.True(result.IsError);
+    Assert.False(string.IsNullOrWhiteSpace(TextOf(result)));
+  }
+
+  [Fact]
+  public async Task AddEvent_MeetingInvalidCallUrl_ReturnsError()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+    var start = DateTime.UtcNow.AddDays(2);
+
+    var result = await client.CallToolAsync(AddEventTool, MeetingArgs(id, start, start.AddHours(1), new Dictionary<string, object?>
+    {
+      ["callUrl"] = "not a url",
+    }));
+
+    Assert.True(result.IsError);
+  }
+
+  [Fact]
+  public async Task AddEvent_MeetingOnNote_ReturnsError()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+    var start = DateTime.UtcNow.AddDays(2);
+
+    var result = await client.CallToolAsync(AddEventTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["type"] = "Note",
+      ["occurredAt"] = start.ToString("O"),
+      ["meetingEnd"] = start.AddHours(1).ToString("O"),
+    });
+
+    Assert.True(result.IsError);
+  }
+
+  [Fact]
+  public async Task AddEvent_MeetingWithoutApplication_ReturnsError()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+    var start = DateTime.UtcNow.AddDays(2);
+
+    var result = await client.CallToolAsync(AddEventTool, MeetingArgs(id, start, start.AddHours(1)));
+
+    Assert.True(result.IsError);
+  }
+
+  private static Dictionary<string, object?> MeetingArgs(
+    Guid vacancyId,
+    DateTime start,
+    DateTime end,
+    Dictionary<string, object?>? extra = null)
+  {
+    var args = new Dictionary<string, object?>
+    {
+      ["vacancyId"] = vacancyId,
+      ["type"] = "Screening",
+      ["occurredAt"] = start.ToString("O"),
+      ["meetingEnd"] = end.ToString("O"),
+    };
+    foreach (var (key, value) in extra ?? [])
+    {
+      args[key] = value;
+    }
+
+    return args;
+  }
 }

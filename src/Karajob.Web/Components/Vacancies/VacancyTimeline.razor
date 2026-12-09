@@ -43,6 +43,12 @@
   public EventCallback OnAdd { get; set; }
 
   [Parameter]
+  public bool HasApplication { get; set; }
+
+  [Parameter]
+  public EventCallback OnSchedule { get; set; }
+
+  [Parameter]
   public EventCallback<TimelineItem> OnDelete { get; set; }
 
   private string Title(TimelineItem item)
