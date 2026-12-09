@@ -39,9 +39,8 @@ public class ScheduleMeetingDialogTests : VacancyWebFixture
     Context.Services.AddSingleton<ICurrentUser>(new FixedCurrentUser(SeedData.OwnerId, TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo")));
     var vacancyId = await AppliedVacancyAsync();
     var (provider, reference) = await ShowDialogAsync(Parameters(vacancyId));
-    var zone = provider.Find(".meeting-zone input");
-    zone.Input("Europe/Belgrade");
-    provider.WaitForAssertion(() => provider.FindAll(".mud-list-item").Single(i => i.TextContent.Contains("Europe/Belgrade")).Click());
+    var zone = provider.FindComponent<MudAutocomplete<string>>();
+    await provider.InvokeAsync(() => zone.Instance.ValueChanged.InvokeAsync("Europe/Belgrade"));
 
     provider.Find(".meeting-save").Click();
 

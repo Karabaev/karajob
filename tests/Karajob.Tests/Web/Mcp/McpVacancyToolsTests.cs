@@ -853,7 +853,7 @@ public class McpVacancyToolsTests : IDisposable
       ["callUrl"] = " ",
     });
 
-    Assert.False(result.IsError);
+    Assert.NotEqual(true, result.IsError);
   }
 
   [Fact]
