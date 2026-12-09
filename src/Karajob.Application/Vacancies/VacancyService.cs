@@ -235,6 +235,10 @@ public partial class VacancyService(
     var vacancy = await FindVacancyAsync(db, vacancyId, cancellationToken);
 
     UtcGuard.Ensure(input.OccurredAt);
+    if (!Enum.IsDefined(input.Type))
+    {
+      throw new ValidationFailedException(new Dictionary<string, string> { [nameof(VacancyEventInput.Type)] = localizer["Error.ValueInvalid"] });
+    }
 
     ApplicationEvent added;
     try
@@ -513,6 +517,16 @@ public partial class VacancyService(
         .FirstAsync(cancellationToken);
     }
 
+    var matchTrackIds = vacancy.Matches.Select(m => m.TrackId).ToList();
+    var trackNames = await db.Tracks.AsNoTracking()
+      .Where(t => matchTrackIds.Contains(t.Id))
+      .ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken);
+    var matches = vacancy.Matches
+      .Select(m => new VacancyMatchInfo(m.TrackId, trackNames[m.TrackId], m.Score, m.Rationale, m.MatchedBy))
+      .OrderByDescending(m => m.Score)
+      .ThenBy(m => m.TrackName)
+      .ToList();
+
     IReadOnlyList<SimilarVacancy> similar = [];
     if (vacancy.CompanyId is { } similarCompanyId && vacancy.RoleId is { } similarRoleId)
     {
@@ -548,7 +562,8 @@ public partial class VacancyService(
       vacancy.Events.OrderByDescending(e => e.OccurredAt).Select(ToItem).ToList(),
       similar,
       vacancy.ClosedFromStage,
-      vacancy.ReopenTarget);
+      vacancy.ReopenTarget,
+      matches);
   }
 
   private static async Task<IReadOnlyList<SimilarVacancy>> FindSimilarAsync(

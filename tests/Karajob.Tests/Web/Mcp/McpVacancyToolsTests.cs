@@ -1,5 +1,14 @@
+using System.Security.Claims;
 using System.Text.Json;
+using Karajob.Application.Cvs;
+using Karajob.Application.Tracks;
 using Karajob.Application.Users;
+using Karajob.Application.Vacancies;
+using Karajob.Domain.Applications;
+using Karajob.Domain.Tracks;
+using Karajob.Domain.Vacancies;
+using Karajob.Infrastructure.Persistence;
+using Karajob.Web.Users;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
@@ -12,6 +21,9 @@ public class McpVacancyToolsTests : IDisposable
   private const string IngestTool = "ingest_vacancy";
   private const string SearchTool = "search_vacancies";
   private const string GetTool = "get_vacancy";
+  private const string SetMatchTool = "set_match";
+  private const string MoveTool = "move_vacancy";
+  private const string AddEventTool = "add_event";
   private const string Url = "https://example.com/jobs/mcp-1";
 
   private readonly string root = Path.Combine(Path.GetTempPath(), "karajob-web-mcp-vacancies-" + Guid.NewGuid().ToString("N"));
@@ -166,6 +178,331 @@ public class McpVacancyToolsTests : IDisposable
     Assert.Equal(0, content.GetProperty("items").GetArrayLength());
   }
 
+  [Fact]
+  public async Task ListTools_ValidToken_ContainsVacancyWriteTools()
+  {
+    await using var client = await ConnectAsync();
+
+    var tools = await client.ListToolsAsync();
+
+    Assert.Contains(tools, t => t.Name == SetMatchTool);
+    Assert.Contains(tools, t => t.Name == MoveTool);
+    Assert.Contains(tools, t => t.Name == AddEventTool);
+  }
+
+  [Fact]
+  public async Task SetMatch_NewMatch_ReturnsCreatedResultAndGetVacancyShowsIt()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await IngestAsync(client);
+    var trackId = await CreateTrackAsync(userId, "Unity RU");
+
+    var result = StructuredOf(await client.CallToolAsync(SetMatchTool, SetMatchArgs(id, trackId, 85, "Great fit")));
+
+    Assert.True(result.GetProperty("created").GetBoolean());
+    Assert.Equal(85, result.GetProperty("score").GetInt32());
+    Assert.Equal("Ai", result.GetProperty("matchedBy").GetString());
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    var match = Assert.Single(card.GetProperty("matches").EnumerateArray());
+    Assert.Equal(trackId, match.GetProperty("trackId").GetGuid());
+    Assert.Equal("Unity RU", match.GetProperty("trackName").GetString());
+    Assert.Equal(85, match.GetProperty("score").GetInt32());
+    Assert.Equal("Great fit", match.GetProperty("rationale").GetString());
+    Assert.Equal("Ai", match.GetProperty("matchedBy").GetString());
+  }
+
+  [Fact]
+  public async Task SetMatch_CalledTwice_UpdatesMatchAndReportsNotCreated()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await IngestAsync(client);
+    var trackId = await CreateTrackAsync(userId, "Unity RU");
+    await client.CallToolAsync(SetMatchTool, SetMatchArgs(id, trackId, 40, "First"));
+
+    var second = StructuredOf(await client.CallToolAsync(SetMatchTool, SetMatchArgs(id, trackId, 90, "Second")));
+
+    Assert.False(second.GetProperty("created").GetBoolean());
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    var match = Assert.Single(card.GetProperty("matches").EnumerateArray());
+    Assert.Equal(90, match.GetProperty("score").GetInt32());
+    Assert.Equal("Second", match.GetProperty("rationale").GetString());
+  }
+
+  [Fact]
+  public async Task SetMatch_ScoreOutOfRange_ReturnsError()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await IngestAsync(client);
+    var trackId = await CreateTrackAsync(userId, "Unity RU");
+
+    var result = await client.CallToolAsync(SetMatchTool, SetMatchArgs(id, trackId, 101, "Too high"));
+
+    Assert.True(result.IsError);
+    Assert.Contains("between 0 and 100", TextOf(result));
+  }
+
+  [Fact]
+  public async Task SetMatch_UnknownVacancy_ReturnsError()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var trackId = await CreateTrackAsync(userId, "Unity RU");
+
+    var result = await client.CallToolAsync(SetMatchTool, SetMatchArgs(Guid.NewGuid(), trackId, 50, "Why"));
+
+    Assert.True(result.IsError);
+    Assert.Contains("was not found", TextOf(result));
+  }
+
+  [Fact]
+  public async Task MoveVacancy_InboxToTargetedWithTrackIds_MovesAndTimelineHasStageChanged()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await IngestAsync(client);
+    var trackId = await CreateTrackAsync(userId, "Unity RU");
+
+    var result = StructuredOf(await client.CallToolAsync(MoveTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["stage"] = "Targeted",
+      ["trackIds"] = new[] { trackId },
+    }));
+
+    Assert.Equal("Inbox", result.GetProperty("from").GetString());
+    Assert.Equal("Targeted", result.GetProperty("to").GetString());
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    Assert.Equal("Targeted", card.GetProperty("stage").GetString());
+    Assert.Contains(card.GetProperty("timeline").EnumerateArray(), e =>
+      e.GetProperty("type").GetString() == "StageChanged"
+      && e.GetProperty("fromStage").GetString() == "Inbox"
+      && e.GetProperty("toStage").GetString() == "Targeted");
+  }
+
+  [Fact]
+  public async Task MoveVacancy_ToApplied_ReturnsError()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await IngestAsync(client);
+    var trackId = await CreateTrackAsync(userId, "Unity RU");
+    await client.CallToolAsync(MoveTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["stage"] = "Targeted",
+      ["trackIds"] = new[] { trackId },
+    });
+
+    var result = await client.CallToolAsync(MoveTool, new Dictionary<string, object?> { ["vacancyId"] = id, ["stage"] = "Applied" });
+
+    Assert.True(result.IsError);
+    Assert.Contains("I applied", TextOf(result));
+  }
+
+  [Fact]
+  public async Task MoveVacancy_InvalidTransition_ReturnsErrorAndKeepsStage()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+
+    var result = await client.CallToolAsync(MoveTool, new Dictionary<string, object?> { ["vacancyId"] = id, ["stage"] = "Interviewing" });
+
+    Assert.True(result.IsError);
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    Assert.Equal("Inbox", card.GetProperty("stage").GetString());
+  }
+
+  [Fact]
+  public async Task MoveVacancy_ClosedWithoutOutcome_ReturnsErrorAndKeepsStage()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+
+    var result = await client.CallToolAsync(MoveTool, new Dictionary<string, object?> { ["vacancyId"] = id, ["stage"] = "Closed" });
+
+    Assert.True(result.IsError);
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    Assert.Equal("Applied", card.GetProperty("stage").GetString());
+  }
+
+  [Fact]
+  public async Task MoveVacancy_ClosedWithOutcome_ClosesVacancy()
+  {
+    var (client, userId) = await ConnectWithProfileAsync();
+    await using var _ = client;
+    var id = await SeedAppliedVacancyAsync(userId);
+
+    var result = StructuredOf(await client.CallToolAsync(MoveTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["stage"] = "Closed",
+      ["outcome"] = "Rejected",
+    }));
+
+    Assert.Equal("Applied", result.GetProperty("from").GetString());
+    Assert.Equal("Closed", result.GetProperty("to").GetString());
+  }
+
+  [Fact]
+  public async Task MoveVacancy_DismissedWithoutReason_ReturnsError()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+
+    var result = await client.CallToolAsync(MoveTool, new Dictionary<string, object?> { ["vacancyId"] = id, ["stage"] = "Dismissed" });
+
+    Assert.True(result.IsError);
+  }
+
+  [Fact]
+  public async Task MoveVacancy_DismissedWithReason_DismissesVacancy()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+
+    var result = StructuredOf(await client.CallToolAsync(MoveTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["stage"] = "Dismissed",
+      ["dismissReason"] = "WrongRole",
+      ["comment"] = "Not for me",
+    }));
+
+    Assert.Equal("Dismissed", result.GetProperty("to").GetString());
+  }
+
+  [Fact]
+  public async Task MoveVacancy_UnknownVacancy_ReturnsError()
+  {
+    await using var client = await ConnectAsync();
+
+    var result = await client.CallToolAsync(MoveTool, new Dictionary<string, object?> { ["vacancyId"] = Guid.NewGuid(), ["stage"] = "Targeted" });
+
+    Assert.True(result.IsError);
+  }
+
+  [Fact]
+  public async Task AddEvent_Note_AppearsInGetVacancyTimeline()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+
+    var item = StructuredOf(await client.CallToolAsync(AddEventTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["type"] = "Note",
+      ["note"] = "Recruiter replied",
+    }));
+
+    Assert.Equal("Note", item.GetProperty("type").GetString());
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    Assert.Contains(card.GetProperty("timeline").EnumerateArray(), e =>
+      e.GetProperty("type").GetString() == "Note" && e.GetProperty("note").GetString() == "Recruiter replied");
+  }
+
+  [Fact]
+  public async Task AddEvent_WithoutOccurredAt_DefaultsToNowUtc()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+    var before = DateTime.UtcNow.AddMinutes(-1);
+
+    var item = StructuredOf(await client.CallToolAsync(AddEventTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["type"] = "Note",
+      ["note"] = "now",
+    }));
+
+    var occurredAt = item.GetProperty("occurredAt").GetDateTime().ToUniversalTime();
+    Assert.InRange(occurredAt, before, DateTime.UtcNow.AddMinutes(1));
+  }
+
+  [Fact]
+  public async Task AddEvent_NoteWithExplicitOccurredAt_UsesGivenTime()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+    var at = DateTime.UtcNow.AddMinutes(-5);
+
+    var item = StructuredOf(await client.CallToolAsync(AddEventTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["type"] = "Note",
+      ["occurredAt"] = at.ToString("O"),
+      ["note"] = "explicit",
+    }));
+
+    Assert.Equal(at, item.GetProperty("occurredAt").GetDateTime().ToUniversalTime());
+  }
+
+  [Fact]
+  public async Task AddEvent_NoteWithOccurredAtWithoutOffset_TreatsItAsUtc()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+    var at = DateTime.UtcNow.AddSeconds(-30);
+
+    var item = StructuredOf(await client.CallToolAsync(AddEventTool, new Dictionary<string, object?>
+    {
+      ["vacancyId"] = id,
+      ["type"] = "Note",
+      ["occurredAt"] = at.ToString("yyyy-MM-ddTHH:mm:ss"),
+    }));
+
+    Assert.Equal(at.ToString("yyyy-MM-ddTHH:mm:ss"), item.GetProperty("occurredAt").GetDateTime().ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss"));
+  }
+
+  [Fact]
+  public async Task AddEvent_Rejected_ReturnsError()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+
+    var result = await client.CallToolAsync(AddEventTool, new Dictionary<string, object?> { ["vacancyId"] = id, ["type"] = "Rejected" });
+
+    Assert.True(result.IsError);
+  }
+
+  [Fact]
+  public async Task AddEvent_ScreeningWithoutApplication_ReturnsError()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+
+    var result = await client.CallToolAsync(AddEventTool, new Dictionary<string, object?> { ["vacancyId"] = id, ["type"] = "Screening" });
+
+    Assert.True(result.IsError);
+  }
+
+  [Fact]
+  public async Task AddEvent_UnknownVacancy_ReturnsError()
+  {
+    await using var client = await ConnectAsync();
+
+    var result = await client.CallToolAsync(AddEventTool, new Dictionary<string, object?> { ["vacancyId"] = Guid.NewGuid(), ["type"] = "Note" });
+
+    Assert.True(result.IsError);
+  }
+
+  [Fact]
+  public async Task WriteTools_AnotherProfilesVacancy_ReturnError()
+  {
+    await using var owner = await ConnectAsync();
+    var id = await IngestAsync(owner);
+    await using var stranger = await ConnectAsync("Stranger");
+
+    var move = await stranger.CallToolAsync(MoveTool, new Dictionary<string, object?> { ["vacancyId"] = id, ["stage"] = "Dismissed", ["dismissReason"] = "Other" });
+    var note = await stranger.CallToolAsync(AddEventTool, new Dictionary<string, object?> { ["vacancyId"] = id, ["type"] = "Note" });
+
+    Assert.True(move.IsError);
+    Assert.True(note.IsError);
+  }
+
   public void Dispose()
   {
     factory.Dispose();
@@ -197,13 +534,81 @@ public class McpVacancyToolsTests : IDisposable
     return content.GetProperty("vacancyId").GetGuid();
   }
 
+  private static Dictionary<string, object?> SetMatchArgs(Guid vacancyId, Guid trackId, int score, string rationale)
+  {
+    return new Dictionary<string, object?>
+    {
+      ["vacancyId"] = vacancyId,
+      ["trackId"] = trackId,
+      ["score"] = score,
+      ["rationale"] = rationale,
+    };
+  }
+
+  private IServiceScope ScopeFor(Guid userId)
+  {
+    var scope = factory.Services.CreateScope();
+    var currentUser = Assert.IsType<ProfileCurrentUser>(scope.ServiceProvider.GetRequiredService<ICurrentUser>());
+    currentUser.SetUser(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")));
+    return scope;
+  }
+
+  private async Task<Guid> CreateTrackAsync(Guid userId, string name, Guid? primaryCvDocumentId = null)
+  {
+    using var scope = ScopeFor(userId);
+    var track = await scope.ServiceProvider.GetRequiredService<TrackService>().CreateAsync(new TrackInput(
+      name,
+      SeedData.UnityDeveloperRoleId,
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      WorkFormat.Remote,
+      SeedData.EnglishLanguageId,
+      null,
+      primaryCvDocumentId,
+      TrackStatus.Active,
+      []));
+    return track.Id;
+  }
+
+  private async Task<Guid> SeedAppliedVacancyAsync(Guid userId)
+  {
+    using var scope = ScopeFor(userId);
+    var vacancies = scope.ServiceProvider.GetRequiredService<VacancyService>();
+    var cvs = scope.ServiceProvider.GetRequiredService<CvService>();
+    var content = new byte[] { 0x25, 0x50, 0x44, 0x46, 1, 2, 3 };
+    var cv = await cvs.CreateAsync(
+      new CvInput("Main CV", SeedData.EnglishLanguageId, []),
+      new CvUpload("cv.pdf", content.Length, () => new MemoryStream(content), null));
+    var trackId = await CreateTrackAsync(userId, "Unity RU", cv.Id);
+    var vacancy = await vacancies.CreateAsync(new VacancyInput(
+      Url, "Applied vacancy", null, null, null, null, [], [], null, null, null, null, null, [trackId], null, null));
+    await vacancies.MoveToBoardAsync(vacancy.Id, [trackId]);
+    await vacancies.ApplyAsync(
+      vacancy.Id,
+      VacancyStage.Targeted,
+      new ApplyInput(trackId, cv.Versions[0].Id, ApplicationChannel.Website, DateTime.UtcNow, null));
+    return vacancy.Id;
+  }
+
   private async Task<McpClient> ConnectAsync(string profileName = "Vacancies")
   {
+    var (client, _) = await ConnectWithProfileAsync(profileName);
+    return client;
+  }
+
+  private async Task<(McpClient Client, Guid UserId)> ConnectWithProfileAsync(string profileName = "Vacancies")
+  {
     string token;
+    Guid userId;
     using (var scope = factory.Services.CreateScope())
     {
       var users = scope.ServiceProvider.GetRequiredService<UserService>();
       var profile = await users.CreateAsync(new UserInput(profileName, "#26a69a"));
+      userId = profile.Id;
       token = await users.IssueApiTokenAsync(profile.Id);
     }
 
@@ -216,7 +621,7 @@ public class McpVacancyToolsTests : IDisposable
         AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = "Bearer " + token },
       },
       httpClient);
-    return await McpClient.CreateAsync(transport);
+    return (await McpClient.CreateAsync(transport), userId);
   }
 
   public McpVacancyToolsTests()

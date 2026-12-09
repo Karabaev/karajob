@@ -126,4 +126,9 @@
   <data name="Page.ReopenTitle" xml:space="preserve"><value>Reopen vacancy</value></data>
   <data name="Api.Inbox.Added" xml:space="preserve"><value>Added to Inbox</value></data>
   <data name="Api.Inbox.AlreadyExists" xml:space="preserve"><value>Vacancy already exists</value></data>
+  <data name="Matches.Title" xml:space="preserve"><value>Track matches</value></data>
+  <data name="Matches.Empty" xml:space="preserve"><value>No track has been scored for this vacancy yet.</value></data>
+  <data name="Matches.Author.Ai" xml:space="preserve"><value>AI</value></data>
+  <data name="Matches.Author.Scanner" xml:space="preserve"><value>Scanner</value></data>
+  <data name="Matches.Author.Human" xml:space="preserve"><value>Human</value></data>
 </root>

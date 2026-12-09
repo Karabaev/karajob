@@ -63,7 +63,8 @@ public record VacancyDetails(
   IReadOnlyList<TimelineItem> Timeline,
   IReadOnlyList<SimilarVacancy> Similar,
   VacancyStage? ClosedFromStage,
-  VacancyStage? ReopenTarget)
+  VacancyStage? ReopenTarget,
+  IReadOnlyList<VacancyMatchInfo> Matches)
 {
   public bool HasApplication => ApplicationTrackId is not null;
 }
@@ -107,3 +108,21 @@ public record ApplyOptions(IReadOnlyList<ApplyTrackOption> Tracks);
 public record ApplyTrackOption(Guid Id, string Name, string? CvName, IReadOnlyList<TagItem> CvTags, IReadOnlyList<CvVersionOption> CvVersions);
 
 public record CvVersionOption(Guid Id, DateTime CreatedAt);
+
+public record VacancyMatchResult(
+  Guid VacancyId,
+  Guid TrackId,
+  string TrackName,
+  int Score,
+  string Rationale,
+  MatchAuthor MatchedBy,
+  bool Created);
+
+public record VacancyMoveInput(
+  VacancyStage Target,
+  ApplicationOutcome? Outcome = null,
+  DismissReason? Reason = null,
+  string? Comment = null,
+  IReadOnlyList<Guid>? TrackIds = null);
+
+public record VacancyMoveResult(Guid VacancyId, VacancyStage From, VacancyStage To);

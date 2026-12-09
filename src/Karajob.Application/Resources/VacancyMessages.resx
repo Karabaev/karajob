@@ -49,4 +49,12 @@
   <data name="Warning.WorkFormatInvalid" xml:space="preserve"><value>Unknown work format {0}: not saved</value></data>
   <data name="Warning.CurrencyRequired" xml:space="preserve"><value>The salary has no currency: not saved</value></data>
   <data name="Error.SearchLimitInvalid" xml:space="preserve"><value>The limit must be from {0} to {1}</value></data>
+  <data name="Error.ScoreRange" xml:space="preserve"><value>The score must be between 0 and 100</value></data>
+  <data name="Error.RationaleRequired" xml:space="preserve"><value>The rationale is required</value></data>
+  <data name="Error.MoveToAppliedViaDialog" xml:space="preserve"><value>A vacancy is moved to Applied only with the "I applied" dialog in the app</value></data>
+  <data name="Error.DismissReasonRequired" xml:space="preserve"><value>A reason is required to dismiss a vacancy</value></data>
+  <data name="Error.OutcomeRequired" xml:space="preserve"><value>An outcome is required to close a vacancy</value></data>
+  <data name="Error.ValueInvalid" xml:space="preserve"><value>The value is not valid</value></data>
+  <data name="Error.TrackIdsNotApplicable" xml:space="preserve"><value>Tracks can be set only when moving a vacancy from Inbox or Dismissed onto the board</value></data>
+  <data name="Error.CommentNotApplicable" xml:space="preserve"><value>A comment is accepted only when dismissing a vacancy</value></data>
 </root>
