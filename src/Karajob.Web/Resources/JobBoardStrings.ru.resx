@@ -14,6 +14,7 @@
   <data name="Page.Name" xml:space="preserve"><value>Название</value></data>
   <data name="Page.Url" xml:space="preserve"><value>URL</value></data>
   <data name="Page.Description" xml:space="preserve"><value>Описание</value></data>
+  <data name="Page.Vacancies" xml:space="preserve"><value>Вакансии</value></data>
   <data name="Page.Feed" xml:space="preserve"><value>RSS-лента</value></data>
   <data name="Page.DeleteTitle" xml:space="preserve"><value>Удаление джоб-борда</value></data>
   <data name="Page.DeleteText" xml:space="preserve"><value>Удалить джоб-борд «{0}»?</value></data>
@@ -22,6 +23,8 @@
   <data name="Dialog.Url" xml:space="preserve"><value>URL</value></data>
   <data name="Dialog.Description" xml:space="preserve"><value>Описание</value></data>
   <data name="Dialog.FeedUrl" xml:space="preserve"><value>URL RSS-ленты</value></data>
+  <data name="Dialog.RequiresPaidSubscription" xml:space="preserve"><value>Требуется платная подписка</value></data>
+  <data name="Page.RequiresPaidSubscription" xml:space="preserve"><value>Требуется платная подписка</value></data>
   <data name="Dialog.FeedUrlHelper" xml:space="preserve"><value>Необязательно. Сканер читает вакансии из этой ленты.</value></data>
   <data name="Dialog.Save" xml:space="preserve"><value>Сохранить</value></data>
   <data name="Dialog.Cancel" xml:space="preserve"><value>Отмена</value></data>

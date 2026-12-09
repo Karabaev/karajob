@@ -199,6 +199,107 @@ public class JobBoardServiceTests : JobBoardServiceFixture
   }
 
   [Fact]
+  public async Task CreateAsync_NoFlag_DoesNotRequirePaidSubscription()
+  {
+    var item = await Service.CreateAsync(Input());
+
+    Assert.False(item.RequiresPaidSubscription);
+  }
+
+  [Fact]
+  public async Task CreateAsync_RequiresPaidSubscription_PersistsFlag()
+  {
+    var item = await Service.CreateAsync(Input(requiresPaidSubscription: true));
+
+    Assert.True(item.RequiresPaidSubscription);
+    await using var context = Database.CreateContext(SeedData.OwnerId);
+    Assert.True((await context.JobBoards.SingleAsync(b => b.Id == item.Id)).RequiresPaidSubscription);
+  }
+
+  [Fact]
+  public async Task UpdateAsync_TogglesPaidSubscriptionFlag()
+  {
+    var created = await Service.CreateAsync(Input());
+
+    var on = await Service.UpdateAsync(created.Id, Input(requiresPaidSubscription: true));
+    var off = await Service.UpdateAsync(created.Id, Input(requiresPaidSubscription: false));
+
+    Assert.True(on.RequiresPaidSubscription);
+    Assert.False(off.RequiresPaidSubscription);
+  }
+
+  [Fact]
+  public async Task ListAsync_ReturnsPaidSubscriptionFlag()
+  {
+    await Service.CreateAsync(Input("Flexjobs", "https://flexjobs.com", requiresPaidSubscription: true));
+    await Service.CreateAsync(Input("Indeed", "https://indeed.com"));
+
+    var items = await Service.ListAsync(null);
+
+    Assert.True(items.Single(i => i.Name == "Flexjobs").RequiresPaidSubscription);
+    Assert.False(items.Single(i => i.Name == "Indeed").RequiresPaidSubscription);
+  }
+
+  [Fact]
+  public async Task ListAsync_BoardWithoutVacancies_CountsZero()
+  {
+    await Service.CreateAsync(Input());
+
+    var items = await Service.ListAsync(null);
+
+    Assert.Equal(0, Assert.Single(items).VacancyCount);
+  }
+
+  [Fact]
+  public async Task ListAsync_VacanciesOfBoard_CountsPerBoard()
+  {
+    var linkedIn = await Service.CreateAsync(Input("LinkedIn", "https://linkedin.com"));
+    var indeed = await Service.CreateAsync(Input("Indeed", "https://indeed.com"));
+    await PersistenceFixtures.AddVacancyWithJobBoardAsync(Database, SeedData.OwnerId, linkedIn.Id);
+    await PersistenceFixtures.AddVacancyWithJobBoardAsync(Database, SeedData.OwnerId, linkedIn.Id);
+    await PersistenceFixtures.AddVacancyWithJobBoardAsync(Database, SeedData.OwnerId, indeed.Id);
+
+    var items = await Service.ListAsync(null);
+
+    Assert.Equal(2, items.Single(i => i.Id == linkedIn.Id).VacancyCount);
+    Assert.Equal(1, items.Single(i => i.Id == indeed.Id).VacancyCount);
+  }
+
+  [Fact]
+  public async Task ListAsync_VacancyOfAnotherUser_IsNotCounted()
+  {
+    var board = await Service.CreateAsync(Input());
+    var other = await PersistenceFixtures.AddUserAsync(Database);
+    await PersistenceFixtures.AddVacancyWithJobBoardAsync(Database, other.Id, board.Id);
+
+    var items = await Service.ListAsync(null);
+
+    Assert.Equal(0, Assert.Single(items).VacancyCount);
+  }
+
+  [Fact]
+  public async Task FindAsync_VacanciesOfBoard_ReturnsCount()
+  {
+    var board = await Service.CreateAsync(Input());
+    await PersistenceFixtures.AddVacancyWithJobBoardAsync(Database, SeedData.OwnerId, board.Id);
+
+    var found = await Service.FindAsync(board.Id);
+
+    Assert.Equal(1, found!.VacancyCount);
+  }
+
+  [Fact]
+  public async Task UpdateAsync_VacanciesOfBoard_ReturnsCount()
+  {
+    var board = await Service.CreateAsync(Input());
+    await PersistenceFixtures.AddVacancyWithJobBoardAsync(Database, SeedData.OwnerId, board.Id);
+
+    var updated = await Service.UpdateAsync(board.Id, Input(description: "new"));
+
+    Assert.Equal(1, updated.VacancyCount);
+  }
+
+  [Fact]
   public async Task FindAsync_Existing_ReturnsItem()
   {
     var created = await Service.CreateAsync(Input(description: "d"));

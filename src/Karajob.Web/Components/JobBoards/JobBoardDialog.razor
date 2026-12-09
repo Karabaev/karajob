@@ -23,6 +23,7 @@
                     Error="HasError(nameof(JobBoardInput.FeedUrl))" ErrorText="@ErrorOf(nameof(JobBoardInput.FeedUrl))" />
       <MudTextField T="string" Class="job-board-form-description" Label="@L["Dialog.Description"]" @bind-Value="_description"
                     Lines="3" AutoGrow="true" />
+      <MudCheckBox T="bool" Class="job-board-form-paid" Label="@L["Dialog.RequiresPaidSubscription"]" @bind-Value="_requiresPaidSubscription" />
     </MudStack>
   </DialogContent>
   <DialogActions>
@@ -38,6 +39,7 @@
   private string _url = string.Empty;
   private string? _description;
   private string? _feedUrl;
+  private bool _requiresPaidSubscription;
   private string? _fetchedName;
   private bool _saving;
   private bool _fetchingName;
@@ -66,6 +68,7 @@
     _url = Item?.Url ?? string.Empty;
     _description = Item?.Description;
     _feedUrl = Item?.FeedUrl;
+    _requiresPaidSubscription = Item?.RequiresPaidSubscription ?? false;
   }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -144,7 +147,7 @@
     _saving = true;
     try
     {
-      var input = new JobBoardInput(_name, _url, _description, _feedUrl);
+      var input = new JobBoardInput(_name, _url, _description, _feedUrl, _requiresPaidSubscription);
       if (Item is null)
       {
         await JobBoardService.CreateAsync(input);

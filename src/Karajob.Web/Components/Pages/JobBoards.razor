@@ -37,6 +37,7 @@ else
       <MudTh>@J["Page.Name"]</MudTh>
       <MudTh>@J["Page.Url"]</MudTh>
       <MudTh>@J["Page.Description"]</MudTh>
+      <MudTh Style="text-align: right">@J["Page.Vacancies"]</MudTh>
       <MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
@@ -44,6 +45,10 @@ else
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
           <CompanyIcon Name="@context.Name" IconUrl="@context.IconUrl" Size="Size.Small" />
           <span class="job-board-name">@context.Name</span>
+          @if (context.RequiresPaidSubscription)
+          {
+            <MudIcon Class="job-board-paid" Icon="@Icons.Material.Filled.Paid" Size="Size.Small" Title="@J["Page.RequiresPaidSubscription"]" />
+          }
           @if (context.FeedUrl is not null)
           {
             <MudIconButton Class="job-board-feed" Icon="@Icons.Material.Filled.RssFeed" Size="Size.Small" Href="@context.FeedUrl"
@@ -53,6 +58,7 @@ else
       </MudTd>
       <MudTd DataLabel="@J["Page.Url"]"><MudLink Href="@context.Url" Target="_blank">@context.Url</MudLink></MudTd>
       <MudTd DataLabel="@J["Page.Description"]">@context.Description</MudTd>
+      <MudTd DataLabel="@J["Page.Vacancies"]" Style="text-align: right"><span class="job-board-vacancies">@context.VacancyCount</span></MudTd>
       <MudTd>
         <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="@J["Page.Edit"]" OnClick="() => EditAsync(context)" />
         <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="@J["Page.Delete"]" OnClick="() => DeleteAsync(context)" />
