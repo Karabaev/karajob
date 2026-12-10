@@ -5,10 +5,13 @@ namespace Karajob.Domain.Users;
 
 public class User
 {
+  public const int MaxCoverLetterInstructionsLength = 2000;
+
   public Guid Id { get; private set; }
   public string Name { get; set => field = Require.NotBlank(value); }
   public string Color { get; set => field = Normalize.HexColor(value); }
   public string TimeZoneId { get; set => field = UserTime.NormalizeId(value); }
+  public string? CoverLetterInstructions { get; set; }
   public DateTime CreatedAt { get; private set; }
   public string? ApiTokenHash { get; private set; }
   public DateTime? ApiTokenCreatedAt { get; private set; }

@@ -1284,6 +1284,10 @@ namespace Karajob.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("#7e57c2");
 
+                    b.Property<string>("CoverLetterInstructions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 

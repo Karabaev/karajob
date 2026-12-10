@@ -69,7 +69,7 @@ public class SearchContextService(IKarajobDbContextFactory dbContextFactory)
         t.PrimaryCvDocumentId is { } cvId ? cvNames[cvId] : null))
       .ToList();
 
-    return new SearchContext(goalSummary, trackSummaries, cvs);
+    return new SearchContext(goalSummary, trackSummaries, cvs, null);
   }
 
   private static IReadOnlyList<string> NamesOf(IEnumerable<Guid> ids, IReadOnlyDictionary<Guid, string> names)

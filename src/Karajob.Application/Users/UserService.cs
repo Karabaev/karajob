@@ -69,6 +69,16 @@ public class UserService(IKarajobDbContextFactory dbContextFactory, TimeProvider
     return UserTime.Find(timeZoneId);
   }
 
+  public Task<string?> GetCoverLetterInstructionsAsync(Guid userId, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
+  public Task SetCoverLetterInstructionsAsync(Guid userId, string? text, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
   public async Task<ApiTokenStatus> GetApiTokenStatusAsync(Guid userId, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
