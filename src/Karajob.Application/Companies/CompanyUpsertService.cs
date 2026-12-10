@@ -23,9 +23,23 @@ public class CompanyUpsertService(
     return UpsertAsync(input, false, cancellationToken);
   }
 
-  public Task<CompanyLookupResult> LookupAsync(CompanyLookupInput input, CancellationToken cancellationToken = default)
+  public async Task<CompanyLookupResult> LookupAsync(CompanyLookupInput input, CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    var name = RequireName(input.Name);
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+    var website = NormalizeUrl(input.Website, nameof(CompanyLookupInput.Website), "Error.WebsiteInvalid");
+    var websiteDomain = website is null ? null : NormalizeDomain(website, nameof(CompanyLookupInput.Website));
+    if (websiteDomain is not null && JobBoardHosts.Contains(websiteDomain, await GetBoardHostsAsync(db, cancellationToken)))
+    {
+      websiteDomain = null;
+    }
+
+    var slug = BlankToNull(input.Slug) is { } rawSlug ? NormalizeSlug(rawSlug) : null;
+    var existing = await FindAsync(db, slug, name, DistinctWith([], websiteDomain), [], cancellationToken);
+    return existing is null
+      ? new CompanyLookupResult(false, null)
+      : new CompanyLookupResult(true, await companies.GetProfileAsync(existing.Slug, cancellationToken));
   }
 
   private async Task<CompanyUpsertResult> UpsertAsync(CompanyUpsertInput input, bool updateExisting, CancellationToken cancellationToken)
@@ -34,12 +48,7 @@ public class CompanyUpsertService(
     var warnings = new List<string>();
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-    // A board URL may point at an IP or a single-label host, which no company domain can equal.
-    var boardHosts = (await db.JobBoards.AsNoTracking().Select(b => b.Url).ToListAsync(cancellationToken))
-      .Select(url => new Uri(url))
-      .Where(url => url.HostNameType == UriHostNameType.Dns && url.Host.Contains('.'))
-      .Select(url => Normalize.Domain(url.Host))
-      .ToList();
+    var boardHosts = await GetBoardHostsAsync(db, cancellationToken);
 
     var website = NormalizeUrl(input.Website, nameof(CompanyUpsertInput.Website), "Error.WebsiteInvalid");
     string? websiteDomain = null;
@@ -195,6 +204,16 @@ public class CompanyUpsertService(
 
     await companies.UpdateProjectAsync(existing.Id, merged, true, cancellationToken);
     return new CompanyProjectResult(existing.Id, company.Slug, existing.Name, UpsertOutcome.Updated, warnings);
+  }
+
+  private static async Task<List<string>> GetBoardHostsAsync(IKarajobDbContext db, CancellationToken cancellationToken)
+  {
+    // A board URL may point at an IP or a single-label host, which no company domain can equal.
+    return (await db.JobBoards.AsNoTracking().Select(b => b.Url).ToListAsync(cancellationToken))
+      .Select(url => new Uri(url))
+      .Where(url => url.HostNameType == UriHostNameType.Dns && url.Host.Contains('.'))
+      .Select(url => Normalize.Domain(url.Host))
+      .ToList();
   }
 
   private async Task<Company?> FindAsync(
