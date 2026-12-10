@@ -74,24 +74,29 @@ Tools give Claude capabilities, a skill gives it the procedure. They live in [`s
 | Skill | What it does |
 | --- | --- |
 | `karajob-ingest` | A vacancy link or pasted posting → a card in Inbox with a score and a rationale for each fitting track. |
+| `karajob-weekly-review` | The Weekly Review in chat: track reports → your motivation and confidence → the decision tree → the check-in and decision, recorded after you confirm. |
 
-**Claude Code**: copy the skill folder into your user skills (run from the repository root):
+**Claude Code**: copy the skill folders into your user skills (run from the repository root):
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
 ```
 
 ```powershell
-Copy-Item -Recurse -Force skills\karajob-ingest "$HOME\.claude\skills\"
+Copy-Item -Recurse -Force skills\karajob-* "$HOME\.claude\skills\"
 ```
 
-**claude.ai and Claude Desktop**: zip the folder and upload it in the Skills settings:
+**claude.ai and Claude Desktop**: zip each skill folder and upload it in the Skills settings:
 
 ```powershell
 tar -a -cf karajob-ingest.zip -C skills karajob-ingest
 ```
 
-Copy or upload it again after the skill changes.
+```powershell
+tar -a -cf karajob-weekly-review.zip -C skills karajob-weekly-review
+```
+
+Copy or upload a skill again after it changes.
 
 ## Check from a terminal
 
