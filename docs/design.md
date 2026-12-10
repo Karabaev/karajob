@@ -295,7 +295,7 @@ MCP tools are designed around scenarios, not as a mirror of CRUD: the fewer tool
 
 ### Skills
 
-Tools give AI *capabilities*, skills give a *procedure*. They are stored in the repository (`.claude/skills/*/SKILL.md`) for Claude Code, and the same files are uploaded to claude.ai. The option B worker uses them as prompts too: one truth for interactive use and for background work.
+Tools give AI *capabilities*, skills give a *procedure*. They are stored in the repository (`skills/*/SKILL.md`; `.claude/skills/` holds only the development skills), installed into Claude Code, and the same files are uploaded to claude.ai. The option B worker uses them as prompts too: one truth for interactive use and for background work.
 
 | Skill | Scenario |
 | --- | --- |
