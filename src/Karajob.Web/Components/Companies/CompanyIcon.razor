@@ -1,5 +1,6 @@
 <span class="company-icon">
-  <MudAvatar Size="Size" Variant="Variant.Filled" Color="Color.Primary" Rounded="true">@Letter</MudAvatar>
+  @* Not MudAvatar: it renders a div, which breaks the markup inside a paragraph, e.g. in autocomplete items. *@
+  <span class="@AvatarClass">@Letter</span>
   @if (IconUrl is not null && !_failed)
   {
     <img src="@IconUrl" alt="" @onerror="OnError" />
@@ -20,6 +21,8 @@
   public Size Size { get; set; } = Size.Medium;
 
   private string Letter => Name.Length == 0 ? "?" : Name[..1].ToUpperInvariant();
+
+  private string AvatarClass => $"mud-avatar mud-avatar-{Size.ToString().ToLowerInvariant()} mud-avatar-rounded mud-avatar-filled mud-avatar-filled-primary mud-elevation-0";
 
   // The instance is reused when a list row or the page shows another company, so a failure is per URL.
   protected override void OnParametersSet()

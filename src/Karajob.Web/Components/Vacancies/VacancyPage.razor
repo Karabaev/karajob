@@ -99,10 +99,7 @@ else if (_loaded)
                   <ItemTemplate Context="item">
                     @if (item.Id == Guid.Empty)
                     {
-                      <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
-                        <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Small" />
-                        <MudText>@item.Name</MudText>
-                      </MudStack>
+                      @item.Name
                     }
                     else
                     {

@@ -8,5 +8,6 @@
 
 .company-label-text {
   min-width: 0;
-  overflow-wrap: anywhere;
+  /* Not "anywhere": that lets a table column shrink to one letter per line. */
+  overflow-wrap: break-word;
 }
