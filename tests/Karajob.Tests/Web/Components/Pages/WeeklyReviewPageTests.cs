@@ -1,4 +1,5 @@
 using Bunit;
+using Karajob.Application.Companies;
 using Karajob.Application.Tracks;
 using Karajob.Application.Users;
 using Karajob.Application.WeeklyReviews;
@@ -129,6 +130,54 @@ public class WeeklyReviewPageTests : TrackDecisionServiceFixture, IAsyncLifetime
       Assert.NotNull(row.QuerySelector(".stale-ghosted"));
     });
     Assert.Empty(cut.FindAll(".stale-empty"));
+  }
+
+  [Fact]
+  public async Task Render_StaleApplicationWithCompanyAndRole_ShowsCompanyLabelWithIcon()
+  {
+    var trackId = await CreateActiveAsync();
+    var company = await Companies.CreateAsync(
+      new CompanyInput("pixel-forge", "Pixel Forge", "https://pixel-forge.example", null, [], [], []));
+    var vacancyId = await ApplyAsync(trackId, Now.AddDays(-20));
+    await MutateAsync(vacancyId, v =>
+    {
+      v.CompanyId = company.Id;
+      v.RoleId = SeedData.UnityDeveloperRoleId;
+    });
+
+    var cut = RenderPage();
+
+    cut.WaitForAssertion(() =>
+    {
+      var label = cut.Find(".stale-application .company-label");
+      Assert.Contains("Pixel Forge", label.TextContent);
+      Assert.Equal(
+        "https://pixel-forge.example/favicon.ico",
+        label.QuerySelector(".company-icon img")?.GetAttribute("src"));
+      Assert.Contains("Unity Developer", cut.Find(".stale-application a").TextContent);
+    });
+  }
+
+  [Theory]
+  [InlineData(true, false)]
+  [InlineData(false, true)]
+  [InlineData(false, false)]
+  public async Task Render_StaleApplicationLabelledByTitle_HasNoCompanyIcon(bool hasCompany, bool hasRole)
+  {
+    var trackId = await CreateActiveAsync();
+    Guid? companyId = hasCompany ? await CreateCompanyAsync("pixel-forge") : null;
+    var vacancyId = await ApplyAsync(trackId, Now.AddDays(-20));
+    await MutateAsync(vacancyId, v =>
+    {
+      v.CompanyId = companyId;
+      v.RoleId = hasRole ? SeedData.UnityDeveloperRoleId : null;
+      v.Title = "Senior Unity";
+    });
+
+    var cut = RenderPage();
+
+    cut.WaitForAssertion(() => Assert.Contains("Senior Unity", cut.Find(".stale-application").TextContent));
+    Assert.Empty(cut.FindAll(".stale-application .company-label, .stale-application .company-icon"));
   }
 
   [Fact]

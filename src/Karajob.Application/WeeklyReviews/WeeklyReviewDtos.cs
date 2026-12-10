@@ -23,4 +23,5 @@ public record StaleApplication(
   string TrackName,
   DateTime AppliedAt,
   DateTime LastActivityAt,
-  int IdleDays);
+  int IdleDays,
+  string? CompanyIconUrl = null);

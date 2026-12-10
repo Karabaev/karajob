@@ -1,3 +1,4 @@
+using Karajob.Application.Companies;
 using Karajob.Application.Persistence;
 using Karajob.Domain.Applications;
 using Karajob.Domain.Vacancies;
@@ -34,7 +35,7 @@ public class ApplicationService(IKarajobDbContextFactory dbContextFactory)
 
     var companies = await db.Companies.AsNoTracking()
       .Where(c => companyIds.Contains(c.Id))
-      .ToDictionaryAsync(c => c.Id, c => new { c.Name, c.Slug }, cancellationToken);
+      .ToDictionaryAsync(c => c.Id, cancellationToken);
     var roleNames = await db.Roles.AsNoTracking()
       .Where(r => roleIds.Contains(r.Id))
       .ToDictionaryAsync(r => r.Id, r => r.Name, cancellationToken);
@@ -66,10 +67,11 @@ public class ApplicationService(IKarajobDbContextFactory dbContextFactory)
       {
         var application = v.Application!;
         var cvVersion = cvVersions[application.CvVersionId];
+        var company = v.CompanyId is { } companyId ? companies[companyId] : null;
         return new ApplicationHistoryItem(
           v.Id,
           v.Url,
-          v.CompanyId is { } companyId ? companies[companyId].Name : null,
+          company?.Name,
           v.RoleId is { } roleId ? roleNames[roleId] : null,
           v.Stage,
           application.Outcome,
@@ -82,7 +84,8 @@ public class ApplicationService(IKarajobDbContextFactory dbContextFactory)
           v.ClosedAt,
           application.CoverLetter,
           v.ClosedFromStage,
-          v.ReopenTarget);
+          v.ReopenTarget,
+          company is null ? null : CompanyService.IconUrl(company));
       })
       .ToList();
   }

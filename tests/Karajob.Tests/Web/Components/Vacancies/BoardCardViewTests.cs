@@ -9,6 +9,8 @@ namespace Karajob.Tests.Web.Components.Vacancies;
 
 public class BoardCardViewTests : VacancyWebFixture
 {
+  private const string CompanyIconUrl = "https://pixel-forge.example/favicon.ico";
+
   private static readonly Guid CardId = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
   [Theory]
@@ -146,6 +148,62 @@ public class BoardCardViewTests : VacancyWebFixture
     var cut = RenderCard(Card("https://example.com/jobs/1", VacancyStage.Applied, isStale: isStale));
 
     Assert.Contains(expectedClass, cut.Find(".board-stage-age").ClassList);
+  }
+
+  [Fact]
+  public void Render_CompanyAndTitle_ShowsCompanyLabelInSecondLine()
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1", title: "Unity Developer") with
+    {
+      CompanyName = "Pixel Forge",
+      RoleName = "Gameplay",
+      CompanyIconUrl = CompanyIconUrl,
+    });
+
+    var label = Assert.Single(cut.FindAll(".company-label"));
+    Assert.Contains("Pixel Forge", label.TextContent);
+    Assert.Equal(CompanyIconUrl, label.QuerySelector(".company-icon img")?.GetAttribute("src"));
+    Assert.Null(cut.Find($"a[href='/vacancies/{CardId}']").QuerySelector(".company-label"));
+    Assert.Contains("Gameplay", cut.Find(".board-card").TextContent);
+  }
+
+  [Fact]
+  public void Render_CompanyWithoutTitle_ShowsCompanyLabelInVacancyLink()
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1") with
+    {
+      CompanyName = "Pixel Forge",
+      RoleName = "Gameplay",
+      CompanyIconUrl = CompanyIconUrl,
+    });
+
+    var link = cut.Find($"a[href='/vacancies/{CardId}']");
+    var label = link.QuerySelector(".company-label");
+    Assert.NotNull(label);
+    Assert.Contains("Pixel Forge", label.TextContent);
+    Assert.Equal(CompanyIconUrl, label.QuerySelector(".company-icon img")?.GetAttribute("src"));
+    Assert.Contains("Gameplay", link.TextContent);
+  }
+
+  [Fact]
+  public void Render_CompanyWithoutIconUrl_ShowsLetterIconWithoutImage()
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1") with { CompanyName = "Pixel Forge" });
+
+    var icon = Assert.Single(cut.FindAll(".company-label .company-icon"));
+    Assert.Null(icon.QuerySelector("img"));
+  }
+
+  [Theory]
+  [InlineData(null, null)]
+  [InlineData("Unity Developer", null)]
+  [InlineData(null, "Gameplay")]
+  [InlineData("Unity Developer", "Gameplay")]
+  public void Render_NoCompany_HasNoCompanyIcon(string? title, string? role)
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1", title: title) with { RoleName = role });
+
+    Assert.Empty(cut.FindAll(".company-icon"));
   }
 
   private IRenderedComponent<BoardCardView> RenderCard(BoardCard card)

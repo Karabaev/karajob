@@ -590,7 +590,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     return company.Domains.Select(d => d.Value).Order(StringComparer.Ordinal).ToList();
   }
 
-  private static string? IconUrl(Company company)
+  internal static string? IconUrl(Company company)
   {
     var host = company.Website is null ? SortedDomains(company).FirstOrDefault() : new Uri(company.Website).Host;
     return host is null ? null : $"https://{host}/favicon.ico";

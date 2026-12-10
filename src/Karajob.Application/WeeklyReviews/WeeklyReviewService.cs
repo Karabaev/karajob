@@ -1,3 +1,4 @@
+using Karajob.Application.Companies;
 using Karajob.Application.Metrics;
 using Karajob.Application.Persistence;
 using Karajob.Application.Users;
@@ -53,9 +54,9 @@ public class WeeklyReviewService(
     var roleIds = stale.Where(x => x.Vacancy.RoleId is not null).Select(x => x.Vacancy.RoleId!.Value).Distinct().ToList();
     var trackIds = stale.Select(x => x.Vacancy.Application!.TrackId).Distinct().ToList();
 
-    var companyNames = await db.Companies.AsNoTracking()
+    var companies = await db.Companies.AsNoTracking()
       .Where(c => companyIds.Contains(c.Id))
-      .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+      .ToDictionaryAsync(c => c.Id, cancellationToken);
     var roleNames = await db.Roles.AsNoTracking()
       .Where(r => roleIds.Contains(r.Id))
       .ToDictionaryAsync(r => r.Id, r => r.Name, cancellationToken);
@@ -68,17 +69,19 @@ public class WeeklyReviewService(
       {
         var v = x.Vacancy;
         var application = v.Application!;
+        var company = v.CompanyId is { } companyId ? companies[companyId] : null;
         return new StaleApplication(
           v.Id,
           v.Url,
           v.Title,
-          v.CompanyId is { } companyId ? companyNames[companyId] : null,
+          company?.Name,
           v.RoleId is { } roleId ? roleNames[roleId] : null,
           application.TrackId,
           trackNames[application.TrackId],
           application.AppliedAt,
           x.LastActivity,
-          StaleApplicationRule.IdleDays(x.LastActivity, now, zone));
+          StaleApplicationRule.IdleDays(x.LastActivity, now, zone),
+          company is null ? null : CompanyService.IconUrl(company));
       })
       .OrderByDescending(s => s.IdleDays)
       .ThenBy(s => s.AppliedAt)

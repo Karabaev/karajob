@@ -1,0 +1,24 @@
+<span class="company-label">
+  <CompanyIcon Name="@Name" IconUrl="@IconUrl" Size="Size.Small" />
+  <span class="company-label-text">
+    @if (ChildContent is null)
+    {
+      @Name
+    }
+    else
+    {
+      @ChildContent
+    }
+  </span>
+</span>
+
+@code {
+  [Parameter, EditorRequired]
+  public string Name { get; set; } = null!;
+
+  [Parameter]
+  public string? IconUrl { get; set; }
+
+  [Parameter]
+  public RenderFragment? ChildContent { get; set; }
+}

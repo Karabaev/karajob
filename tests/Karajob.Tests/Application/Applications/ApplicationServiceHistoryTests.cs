@@ -39,6 +39,46 @@ public class ApplicationServiceHistoryTests : VacancyServiceFixture
     return company.Id;
   }
 
+  [Theory]
+  [InlineData("https://pixel-forge.example/about", null)]
+  [InlineData(null, "pixel-forge.example")]
+  public async Task ListHistoryAsync_CompanyWithWebsiteOrDomain_FillsCompanyIconUrl(string? website, string? domain)
+  {
+    var company = await Companies.CreateAsync(
+      new CompanyInput("pixel-forge", "Pixel Forge", website, null, domain is null ? [] : [domain], [], []));
+    var trackId = await CreateTrackAsync();
+    var vacancyId = await CreateOnBoardAsync(VacancyStage.Applied, trackId);
+    await MutateAsync(vacancyId, v => v.CompanyId = company.Id);
+
+    var item = Assert.Single(await ListAsync());
+
+    Assert.Equal("https://pixel-forge.example/favicon.ico", item.CompanyIconUrl);
+  }
+
+  [Fact]
+  public async Task ListHistoryAsync_NoCompany_HasNullCompanyIconUrl()
+  {
+    var trackId = await CreateTrackAsync();
+    await CreateOnBoardAsync(VacancyStage.Applied, trackId);
+
+    var item = Assert.Single(await ListAsync());
+
+    Assert.Null(item.CompanyIconUrl);
+  }
+
+  [Fact]
+  public async Task ListHistoryAsync_CompanyWithoutWebsiteAndDomains_HasNullCompanyIconUrl()
+  {
+    var companyId = await CreateCompanyNamedAsync("pixel-forge", "Pixel Forge");
+    var trackId = await CreateTrackAsync();
+    var vacancyId = await CreateOnBoardAsync(VacancyStage.Applied, trackId);
+    await MutateAsync(vacancyId, v => v.CompanyId = companyId);
+
+    var item = Assert.Single(await ListAsync());
+
+    Assert.Null(item.CompanyIconUrl);
+  }
+
   [Fact]
   public async Task ListHistoryAsync_NoVacancies_ReturnsEmpty()
   {

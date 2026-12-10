@@ -83,11 +83,39 @@ else if (_loaded)
               }
             </MudStack>
 
-            <MudAutocomplete T="CompanyListItem" @key="_companyKey" Class="vacancy-company" Label="@L["Page.Company"]"
-                             Value="_company" ValueChanged="OnCompanyChangedAsync"
-                             SearchFunc="SearchCompaniesAsync" ToStringFunc="CompanyText"
-                             Clearable="true" ResetValueOnEmptyText="true" DebounceInterval="200"
-                             Error="HasError(nameof(VacancyInput.CompanyId))" ErrorText="@ErrorOf(nameof(VacancyInput.CompanyId))" />
+            <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+              <div class="@(_company is null ? "company-field" : "company-field company-field-selected")">
+                @if (_company is not null)
+                {
+                  <span class="company-field-icon">
+                    <CompanyIcon Name="@_company.Name" IconUrl="@_company.IconUrl" Size="Size.Small" />
+                  </span>
+                }
+                <MudAutocomplete T="CompanyListItem" @key="_companyKey" Class="vacancy-company" Label="@L["Page.Company"]"
+                                 Value="_company" ValueChanged="OnCompanyChangedAsync"
+                                 SearchFunc="SearchCompaniesAsync" ToStringFunc="CompanyText"
+                                 Clearable="true" ResetValueOnEmptyText="true" DebounceInterval="200"
+                                 Error="HasError(nameof(VacancyInput.CompanyId))" ErrorText="@ErrorOf(nameof(VacancyInput.CompanyId))">
+                  <ItemTemplate Context="item">
+                    @if (item.Id == Guid.Empty)
+                    {
+                      @item.Name
+                    }
+                    else
+                    {
+                      <CompanyLabel Name="@item.Name" IconUrl="@item.IconUrl" />
+                    }
+                  </ItemTemplate>
+                </MudAutocomplete>
+              </div>
+              @if (_company is { Slug.Length: > 0 })
+              {
+                <MudTooltip Text="@L["Page.OpenCompany"]">
+                  <MudIconButton Class="vacancy-open-company" Icon="@Icons.Material.Filled.OpenInNew" aria-label="@L["Page.OpenCompany"]"
+                                 Href="@CompanyHref(_company.Slug)" Target="_blank" rel="noopener noreferrer" />
+                </MudTooltip>
+              }
+            </MudStack>
 
             <MudSelect T="Guid?" Class="vacancy-role" Label="@L["Page.Role"]"
                        Value="_roleId" ValueChanged="OnRoleChangedAsync" ToStringFunc="RoleName"
@@ -309,7 +337,7 @@ else if (_loaded)
     _url = _details?.Url;
     _title = _details?.Title;
     _company = _details?.CompanyId is { } companyId
-      ? new CompanyListItem(companyId, "", _details.CompanyName ?? "", null, [], false, [])
+      ? new CompanyListItem(companyId, _details.CompanySlug!, _details.CompanyName!, _details.CompanyIconUrl, [], false, [])
       : null;
     _companyKey++;
     _roleId = _details?.RoleId;
@@ -355,6 +383,11 @@ else if (_loaded)
     return company?.Name ?? "";
   }
 
+  private static string CompanyHref(string slug)
+  {
+    return $"/companies/{Uri.EscapeDataString(slug)}";
+  }
+
   private async Task OnCompanyChangedAsync(CompanyListItem? company)
   {
     if (company is not null && company.Id == Guid.Empty)
@@ -392,7 +425,7 @@ else if (_loaded)
 
   private RenderFragment CompanyCreatedMessage(CompanyDetails details)
   {
-    var href = $"/companies/{Uri.EscapeDataString(details.Slug)}";
+    var href = CompanyHref(details.Slug);
     return builder =>
     {
       builder.AddContent(0, L["Page.CompanyCreated", details.Name].Value);

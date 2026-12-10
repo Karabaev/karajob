@@ -33,7 +33,8 @@ public record VacancyListItem(
   VacancyStage Stage,
   DateTime DiscoveredAt,
   string? Notes,
-  VacancySource Source);
+  VacancySource Source,
+  string? CompanyIconUrl = null);
 
 public record VacancyDetails(
   Guid Id,
@@ -66,7 +67,9 @@ public record VacancyDetails(
   IReadOnlyList<SimilarVacancy> Similar,
   VacancyStage? ClosedFromStage,
   VacancyStage? ReopenTarget,
-  IReadOnlyList<VacancyMatchInfo> Matches)
+  IReadOnlyList<VacancyMatchInfo> Matches,
+  string? CompanySlug = null,
+  string? CompanyIconUrl = null)
 {
   public bool HasApplication => ApplicationTrackId is not null;
 }
@@ -109,7 +112,8 @@ public record BoardCard(
   ApplicationOutcome? Outcome,
   DateTime StageEnteredAt,
   int StageDays,
-  bool IsStale);
+  bool IsStale,
+  string? CompanyIconUrl = null);
 
 public record BoardView(IReadOnlyList<BoardCard> Cards, IReadOnlyDictionary<ApplicationOutcome, int> ClosedOutcomes);
 

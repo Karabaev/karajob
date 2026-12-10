@@ -1,3 +1,4 @@
+using Karajob.Application.Companies;
 using Karajob.Application.WeeklyReviews;
 using Karajob.Domain.Applications;
 using Karajob.Domain.Goals;
@@ -177,6 +178,46 @@ public class WeeklyReviewServiceTests : TrackDecisionServiceFixture
 
     Assert.Null(stale.CompanyName);
     Assert.Null(stale.RoleName);
+  }
+
+  [Theory]
+  [InlineData("https://pixel-forge.example/about", null)]
+  [InlineData(null, "pixel-forge.example")]
+  public async Task GetAsync_StaleApplicationOfCompanyWithWebsiteOrDomain_FillsCompanyIconUrl(string? website, string? domain)
+  {
+    var trackId = await CreateActiveAsync();
+    var company = await Companies.CreateAsync(
+      new CompanyInput("pixel-forge", "Pixel Forge", website, null, domain is null ? [] : [domain], [], []));
+    var vacancyId = await ApplyAsync(trackId, Now.AddDays(-20));
+    await MutateAsync(vacancyId, v => v.CompanyId = company.Id);
+
+    var stale = Assert.Single((await Review.GetAsync()).StaleApplications);
+
+    Assert.Equal("https://pixel-forge.example/favicon.ico", stale.CompanyIconUrl);
+  }
+
+  [Fact]
+  public async Task GetAsync_StaleApplicationWithoutCompany_HasNullCompanyIconUrl()
+  {
+    var trackId = await CreateActiveAsync();
+    await ApplyAsync(trackId, Now.AddDays(-20));
+
+    var stale = Assert.Single((await Review.GetAsync()).StaleApplications);
+
+    Assert.Null(stale.CompanyIconUrl);
+  }
+
+  [Fact]
+  public async Task GetAsync_StaleApplicationOfCompanyWithoutWebsiteAndDomains_HasNullCompanyIconUrl()
+  {
+    var trackId = await CreateActiveAsync();
+    var companyId = await CreateCompanyAsync("pixel-forge");
+    var vacancyId = await ApplyAsync(trackId, Now.AddDays(-20));
+    await MutateAsync(vacancyId, v => v.CompanyId = companyId);
+
+    var stale = Assert.Single((await Review.GetAsync()).StaleApplications);
+
+    Assert.Null(stale.CompanyIconUrl);
   }
 
   [Fact]

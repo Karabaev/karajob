@@ -1,0 +1,13 @@
+.company-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+  text-decoration: inherit;
+}
+
+.company-label-text {
+  min-width: 0;
+  /* Not "anywhere": that lets a table column shrink to one letter per line. */
+  overflow-wrap: break-word;
+}

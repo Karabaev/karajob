@@ -47,7 +47,16 @@
           {
             <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="stale-application" @key="stale.VacancyId">
               <div>
-                <MudLink Href="@($"/vacancies/{stale.VacancyId}")">@VacancyLabel(stale)</MudLink>
+                <MudLink Href="@($"/vacancies/{stale.VacancyId}")">
+                  @if (HasCompanyAndRole(stale))
+                  {
+                    <CompanyLabel Name="@(stale.CompanyName!)" IconUrl="@stale.CompanyIconUrl">@VacancyLabel(stale)</CompanyLabel>
+                  }
+                  else
+                  {
+                    @VacancyLabel(stale)
+                  }
+                </MudLink>
                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
                   @stale.TrackName · @L["WeeklyReview.IdleDays", stale.IdleDays] · @L["WeeklyReview.AppliedOn", Dates.FormatDate(stale.AppliedAt)]
                 </MudText>
@@ -107,9 +116,14 @@
   private int _version;
   private int _loadCount;
 
+  private static bool HasCompanyAndRole(StaleApplication stale)
+  {
+    return !string.IsNullOrWhiteSpace(stale.CompanyName) && !string.IsNullOrWhiteSpace(stale.RoleName);
+  }
+
   private static string VacancyLabel(StaleApplication stale)
   {
-    if (!string.IsNullOrWhiteSpace(stale.CompanyName) && !string.IsNullOrWhiteSpace(stale.RoleName))
+    if (HasCompanyAndRole(stale))
     {
       return $"{stale.CompanyName} · {stale.RoleName}";
     }
