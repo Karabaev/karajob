@@ -52,6 +52,7 @@ Claude Desktop's local config starts stdio servers, so the HTTP endpoint is brid
 | `get_search_context` | The search goal, the active tracks (status Active or Expanded) in brief: id, name, role (the primary one), additional roles, locations, work formats, language, positioning, primary CV; the CV list with versions (newest first); and `coverLetterInstructions`, your free-text cover letter preferences from **Profile settings** → **Cover letter** (`null` when not set). Call it first in any scenario. |
 | `get_cv_text` | The plain text of a CV version, by a version id or by a CV id (the CV's newest version): CV id and name, version id, file name, upload time, and the text. The text is extracted on upload (PDF, DOCX); it is `null` when no text could be extracted, such as from a scanned PDF or an unreadable file. |
 | `get_master_profile` | The current master profile Markdown with its version id and save time; `exists` is `false` when the profile has none yet. |
+| `get_company` | Looks a company up by name, slug, website, domains or aliases, matching it the same way `upsert_company` does, and changes nothing. `exists` is `false` when there is none; otherwise `company` holds the stored fields, the projects, your note about it and the blacklist flag. |
 | `upsert_company` | Finds a company (by slug, domain, name or alias) or creates it. A provided value replaces the stored one (a list is replaced whole), an omitted or empty one is kept. Locations are directory names; job board and ATS hosts never become the company's website or domain. Returns the slug, whether the company was created, updated or unchanged, and warnings about values that were not saved. A name shared with a company on another website is an error until the slug says which one is meant. |
 | `add_company_project` | Adds a project (name, status, engine, genre, URL) to a company by its slug. A project with the same name is updated, not duplicated. |
 | `ingest_vacancy` | Adds a vacancy to the Inbox from its link and the fields read from the posting (title, company name and website, role, location, work format, language, salary, description), marked as added by AI. Never puts a card on the board. A link that already exists returns the existing id with `alreadyExisted`, and nothing is created. The company is matched as in `upsert_company` or created; an existing company is never changed, and a company error only leaves the card without a company; role, location, language and currency must match the directory. Warnings name unsaved values, a newly created company that needs review, and similar vacancies (same company and role). |
@@ -76,6 +77,7 @@ Tools give Claude capabilities, a skill gives it the procedure. They live in [`s
 | `karajob-ingest` | A vacancy link or pasted posting → a card in Inbox with a score and a rationale for each fitting track. |
 | `karajob-weekly-review` | The Weekly Review in chat: track reports → your motivation and confidence → the decision tree → the check-in and decision, recorded after you confirm. |
 | `karajob-apply` | A vacancy → a gap analysis against your CV and master profile in the chat, and a cover letter saved as a draft on the card, following your cover letter instructions. It uses only facts from the master profile (from the CV if there is no master profile). |
+| `karajob-company-research` | A studio website or name → a company in the directory with a description, locations, the careers page and projects, marked for review. It asks before replacing anything already stored. |
 
 **Claude Code**: copy the skill folders into your user skills (run from the repository root):
 
@@ -99,6 +101,10 @@ tar -a -cf karajob-weekly-review.zip -C skills karajob-weekly-review
 
 ```powershell
 tar -a -cf karajob-apply.zip -C skills karajob-apply
+```
+
+```powershell
+tar -a -cf karajob-company-research.zip -C skills karajob-company-research
 ```
 
 Copy or upload a skill again after it changes.

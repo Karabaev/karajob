@@ -27,6 +27,15 @@ public record CompanyUpsertResult(
   bool NeedsReview,
   IReadOnlyList<string> Warnings);
 
+public record CompanyLookupInput(
+  string Name,
+  string? Slug = null,
+  string? Website = null,
+  IReadOnlyList<string>? Domains = null,
+  IReadOnlyList<string>? Aliases = null);
+
+public record CompanyLookupResult(bool Exists, CompanyProfile? Company);
+
 public record CompanyProjectInput(
   string CompanySlug,
   string Name,

@@ -286,6 +286,7 @@ MCP tools are designed around scenarios, not as a mirror of CRUD: the fewer tool
 | `move_vacancy` | Move between stages with the same rules as in the UI. AI cannot move to Applied; that is possible only through the apply window. |
 | `add_event` | Add an event to an application ("a screening invitation arrived"). |
 | `save_cover_letter_draft` | Save a letter draft into the card. |
+| `get_company` | A company from the directory with its projects, matched like `upsert_company`, to see what an update would replace. |
 | `upsert_company` / `add_company_project` | Enrich the company directory. |
 | `get_track_report` | Track metrics for a period + a decision tree hint. |
 | `record_checkin` / `record_decision` | A well-being check-in and a decision on a track, only with your own words; AI does not decide for you. |
@@ -302,7 +303,7 @@ Tools give AI *capabilities*, skills give a *procedure*. They are stored in the 
 | `karajob-ingest` | Link → read → extract fields → `ingest_vacancy` → evaluate against the active tracks → `set_match`. Rules: do not invent the salary range, take the domain from the company website, not from the job board. |
 | `karajob-apply` | Gap analysis + a cover letter based on the track positioning and the company projects, following the free-text cover letter instructions from the profile settings. |
 | `karajob-weekly-review` | Collect the track reports, ask for motivation/confidence, go through the decision tree, record the check-in and decision after your confirmation. |
-| `karajob-company-research` | Study the studio website → description, projects, ATS board → `upsert_company`. |
+| `karajob-company-research` | `get_company` → study the studio website → description, locations, careers page (ATS board), projects → `upsert_company` / `add_company_project`, asking before replacing stored values. |
 | `karajob-interview-prep` | For a card in Interviewing: likely questions, stories from experience matched to requirements, questions for the employer. |
 
 ## 8. Roadmap, risks
