@@ -19,9 +19,11 @@ public class CompanyTools
     [Description("Company name.")] string name,
     [Description("Slug of the company, if known.")] string? slug = null,
     [Description("The company's own website. Its domain identifies the company.")] string? website = null,
+    [Description("The company's other domains, matched like in upsert_company.")] string[]? domains = null,
+    [Description("Other names of the company, matched like in upsert_company.")] string[]? aliases = null,
     CancellationToken cancellationToken = default)
   {
-    var input = new CompanyLookupInput(name, slug, website);
+    var input = new CompanyLookupInput(name, slug, website, domains, aliases);
     return McpValidation.ReportingValidationAsync(() => service.LookupAsync(input, cancellationToken));
   }
 

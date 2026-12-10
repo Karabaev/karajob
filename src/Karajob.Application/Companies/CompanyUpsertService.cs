@@ -30,13 +30,19 @@ public class CompanyUpsertService(
 
     var website = NormalizeUrl(input.Website, nameof(CompanyLookupInput.Website), "Error.WebsiteInvalid");
     var websiteDomain = website is null ? null : NormalizeDomain(website, nameof(CompanyLookupInput.Website));
-    if (websiteDomain is not null && JobBoardHosts.Contains(websiteDomain, await GetBoardHostsAsync(db, cancellationToken)))
+    var boardHosts = await GetBoardHostsAsync(db, cancellationToken);
+    if (websiteDomain is not null && JobBoardHosts.Contains(websiteDomain, boardHosts))
     {
       websiteDomain = null;
     }
 
+    var domains = Provided(input.Domains)
+      .Select(d => NormalizeDomain(d, nameof(CompanyLookupInput.Domains)))
+      .Where(d => !JobBoardHosts.Contains(d, boardHosts))
+      .ToList();
+    var aliases = Provided(input.Aliases).Select(a => Normalize.Alias(a)).Distinct().ToList();
     var slug = BlankToNull(input.Slug) is { } rawSlug ? NormalizeSlug(rawSlug) : null;
-    var existing = await FindAsync(db, slug, name, DistinctWith([], websiteDomain), [], cancellationToken);
+    var existing = await FindAsync(db, slug, name, DistinctWith(domains, websiteDomain), aliases, cancellationToken);
     return existing is null
       ? new CompanyLookupResult(false, null)
       : new CompanyLookupResult(true, await companies.GetProfileAsync(existing.Slug, cancellationToken));

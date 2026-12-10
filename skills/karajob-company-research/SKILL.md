@@ -50,13 +50,13 @@ Take only what a source actually says. An empty field is better than a guessed o
 
 Call `upsert_company`. Every value you pass **replaces** the stored one, and a list replaces the whole list. Values you omit stay as they are.
 
-**A new company:** pass everything you collected.
+**A new company:** step 2 did not know the domains and aliases you have collected since, and `upsert_company` matches on them too. If you collected any, first call `get_company` again with the name, website, domains and aliases. If it now finds a company, treat it as an existing one. Otherwise pass everything you collected.
 
 **An existing company:** pass its `slug` and `name`, and fill only what is empty in the stored entry. Where you found something different from a stored value, show both side by side and ask which to keep; pass the new one only after the user agrees. Rewording alone is not a difference worth asking about: keep the stored text. To add to a list, pass the stored items together with the new ones.
 
 If there is nothing to fill or change, skip the call.
 
-Keep the returned slug and read the warnings. A location that does not match the directory was not saved: if the warning lists a name that means the same thing, call again with it.
+Keep the returned slug and read the warnings. A location that does not match the directory was not saved: if the warning lists a name that means the same thing, call again with the **whole** locations list, that is everything stored after the first call plus the corrected name. Passing only the corrected name would remove the others.
 
 ## 6. Add the projects
 

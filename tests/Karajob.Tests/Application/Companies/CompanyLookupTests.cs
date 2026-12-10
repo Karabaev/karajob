@@ -305,6 +305,44 @@ public class CompanyLookupTests : CompanyServiceFixture
     Assert.Empty(await db.UserCompanyNotes.ToListAsync());
   }
 
+  [Fact]
+  public async Task LookupAsync_StoredDomainAmongGivenDomains_FindsCompany()
+  {
+    await Service.CreateAsync(Input(domains: ["pixelforge.example", "pf.example"]));
+
+    var result = await Upserter.LookupAsync(
+      new CompanyLookupInput("Forge Games", Website: "https://forgegames.example", Domains: ["https://www.pf.example/about"]));
+
+    Assert.Equal("pixel-forge", result.Company?.Slug);
+  }
+
+  [Fact]
+  public async Task LookupAsync_StoredAliasAmongGivenAliases_FindsCompany()
+  {
+    await Service.CreateAsync(Input(aliases: ["PF Studio"]));
+
+    var result = await Upserter.LookupAsync(new CompanyLookupInput("Forge Games", Aliases: [" PF studio "]));
+
+    Assert.Equal("pixel-forge", result.Company?.Slug);
+  }
+
+  [Fact]
+  public async Task LookupAsync_JobBoardHostAmongGivenDomains_DoesNotMatchByIt()
+  {
+    await Service.CreateAsync(Input(domains: ["jobs.lever.co"]));
+
+    var result = await Upserter.LookupAsync(new CompanyLookupInput("Forge Games", Domains: ["jobs.lever.co"]));
+
+    Assert.False(result.Exists);
+  }
+
+  [Fact]
+  public async Task LookupAsync_InvalidDomain_Throws()
+  {
+    await Assert.ThrowsAsync<ValidationFailedException>(
+      () => Upserter.LookupAsync(new CompanyLookupInput("Forge Games", Domains: ["not a domain"])));
+  }
+
   private CompanyUpsertService UpserterFor(Guid userId)
   {
     return new CompanyUpsertService(
