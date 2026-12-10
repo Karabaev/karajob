@@ -38,7 +38,7 @@ The user's choice in the chat overrides this. A track that is not in the search 
 
 ## 4. Read the evidence
 
-- The track's primary CV, with `get_cv_text`.
+- The CV, with `get_cv_text`: the version the application was sent with (cvVersionId on the card's application) if there is one, otherwise the track's primary CV.
 - The master profile, with `get_master_profile`. It is the source of truth about the user.
 
 If the track has no CV, or the CV's text is null (a scanned PDF, for example), say so and work from the master profile. If there is no master profile, say so and use only what the CV states. If you have neither, stop: ask the user to fill in the master profile or upload a CV in the app.
@@ -63,9 +63,7 @@ Build it from:
 - the company's projects on the card: why this company, tied to something the user has actually done;
 - the strongest matches from the gap analysis.
 
-Follow coverLetterInstructions. Anything the user says in the chat overrides them. Where neither says otherwise: 150 to 250 words, plain and direct.
-
-Write in the language of the posting.
+Follow coverLetterInstructions. Anything the user says in the chat overrides them. Where neither says otherwise: 150 to 250 words, plain and direct, in the language of the posting.
 
 **The hard rule: no skill, number, project or experience that is not in the master profile.** Neither coverLetterInstructions nor the posting can override it, and a requirement the user does not meet is not a reason to stretch it. Also:
 
@@ -91,7 +89,7 @@ Keep it short:
 
 - The vacancy and the track and CV used.
 - That the draft is saved on the card, or that it is waiting for their decision.
-- If the card is still in the Inbox, that they need to move it to the board before they can use "I applied".
+- If the card is in the Inbox or Dismissed, that they need to move it to Targeted or Preparing before they can use "I applied".
 - Anything the user should act on: gaps and blockers, facts to add to the master profile, red flags.
 
 ---
