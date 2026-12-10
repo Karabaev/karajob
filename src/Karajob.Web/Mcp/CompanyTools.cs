@@ -8,6 +8,23 @@ namespace Karajob.Web.Mcp;
 [McpServerToolType]
 public class CompanyTools
 {
+  [McpServerTool(Name = "get_company", ReadOnly = true, UseStructuredContent = true)]
+  [Description(
+    "Looks up a company in the shared directory without changing anything, matching it the same way upsert_company does (by slug, domain, name or alias). "
+    + "exists is false when there is no such company. Otherwise it returns the stored values and projects: "
+    + "call it before upsert_company or add_company_project to see what they would replace. "
+    + "If the call fails because another company has this name, ask the user whether it is the same one.")]
+  public static Task<CompanyLookupResult> GetCompanyAsync(
+    CompanyUpsertService service,
+    [Description("Company name.")] string name,
+    [Description("Slug of the company, if known.")] string? slug = null,
+    [Description("The company's own website. Its domain identifies the company.")] string? website = null,
+    CancellationToken cancellationToken = default)
+  {
+    var input = new CompanyLookupInput(name, slug, website);
+    return McpValidation.ReportingValidationAsync(() => service.LookupAsync(input, cancellationToken));
+  }
+
   [McpServerTool(Name = "upsert_company", Destructive = true, Idempotent = true, UseStructuredContent = true)]
   [Description(
     "Finds a company in the shared directory (by slug, domain, name or alias) or creates it. "

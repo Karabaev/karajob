@@ -168,30 +168,12 @@ public class VacancyReadService(
       application.Outcome);
   }
 
-  private async Task<VacancyCompanyInfo?> BuildCompanyAsync(IKarajobDbContext db, Guid? companyId, CancellationToken cancellationToken)
+  private async Task<CompanyProfile?> BuildCompanyAsync(IKarajobDbContext db, Guid? companyId, CancellationToken cancellationToken)
   {
     if (companyId is null) return null;
 
     var slug = await db.Companies.Where(c => c.Id == companyId).Select(c => c.Slug).SingleAsync(cancellationToken);
-    var company = await companyService.FindBySlugAsync(slug, cancellationToken)
-      ?? throw new InvalidOperationException($"Company {slug} was not found.");
-    var locations = await db.Locations.AsNoTracking()
-      .Where(l => company.LocationIds.Contains(l.Id))
-      .Select(l => l.Name)
-      .ToListAsync(cancellationToken);
-    return new VacancyCompanyInfo(
-      company.Slug,
-      company.Name,
-      company.Website,
-      company.CareersUrl,
-      company.Description,
-      company.Domains,
-      company.Aliases,
-      locations.Order(StringComparer.OrdinalIgnoreCase).ToList(),
-      company.NeedsReview,
-      company.Note,
-      company.IsBlacklisted,
-      company.Projects);
+    return await companyService.GetProfileAsync(slug, cancellationToken);
   }
 
   private static bool IsCalled(Company company, string term)

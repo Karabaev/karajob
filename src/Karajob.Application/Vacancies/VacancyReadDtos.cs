@@ -58,7 +58,7 @@ public record VacancyCard(
   IReadOnlyList<VacancyMatchInfo> Matches,
   VacancyApplicationInfo? Application,
   IReadOnlyList<TimelineItem> Timeline,
-  VacancyCompanyInfo? Company);
+  CompanyProfile? Company);
 
 public record VacancyMatchInfo(Guid TrackId, string TrackName, int? Score, string? Rationale, MatchAuthor MatchedBy);
 
@@ -73,17 +73,3 @@ public record VacancyApplicationInfo(
   DateTime AppliedAt,
   string? CoverLetter,
   ApplicationOutcome? Outcome);
-
-public record VacancyCompanyInfo(
-  string Slug,
-  string Name,
-  string? Website,
-  string? CareersUrl,
-  string? Description,
-  IReadOnlyList<string> Domains,
-  IReadOnlyList<string> Aliases,
-  IReadOnlyList<string> Locations,
-  bool NeedsReview,
-  string? Note,
-  bool IsBlacklisted,
-  IReadOnlyList<ProjectItem> Projects);

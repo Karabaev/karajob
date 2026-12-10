@@ -23,6 +23,11 @@ public class CompanyUpsertService(
     return UpsertAsync(input, false, cancellationToken);
   }
 
+  public Task<CompanyLookupResult> LookupAsync(CompanyLookupInput input, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
   private async Task<CompanyUpsertResult> UpsertAsync(CompanyUpsertInput input, bool updateExisting, CancellationToken cancellationToken)
   {
     var name = RequireName(input.Name);

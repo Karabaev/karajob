@@ -65,6 +65,31 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     return company is null ? null : await BuildDetailsAsync(db, company, cancellationToken);
   }
 
+  public async Task<CompanyProfile> GetProfileAsync(string slug, CancellationToken cancellationToken = default)
+  {
+    var company = await FindBySlugAsync(slug, cancellationToken)
+      ?? throw new InvalidOperationException($"Company {slug} was not found.");
+
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var locations = await db.Locations.AsNoTracking()
+      .Where(l => company.LocationIds.Contains(l.Id))
+      .Select(l => l.Name)
+      .ToListAsync(cancellationToken);
+    return new CompanyProfile(
+      company.Slug,
+      company.Name,
+      company.Website,
+      company.CareersUrl,
+      company.Description,
+      company.Domains,
+      company.Aliases,
+      locations.Order(StringComparer.OrdinalIgnoreCase).ToList(),
+      company.NeedsReview,
+      company.Note,
+      company.IsBlacklisted,
+      company.Projects);
+  }
+
   public Task<CompanyDetails> CreateAsync(CompanyInput input, CancellationToken cancellationToken = default)
   {
     return CreateAsync(input, false, cancellationToken);

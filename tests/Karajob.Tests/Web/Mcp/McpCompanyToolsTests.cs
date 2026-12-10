@@ -12,6 +12,7 @@ namespace Karajob.Tests.Web.Mcp;
 
 public class McpCompanyToolsTests : IDisposable
 {
+  private const string GetTool = "get_company";
   private const string UpsertTool = "upsert_company";
   private const string AddProjectTool = "add_company_project";
 
@@ -27,6 +28,84 @@ public class McpCompanyToolsTests : IDisposable
 
     Assert.Contains(tools, t => t.Name == UpsertTool);
     Assert.Contains(tools, t => t.Name == AddProjectTool);
+    Assert.Contains(tools, t => t.Name == GetTool);
+  }
+
+  [Fact]
+  public async Task GetCompany_ExistingCompany_ReturnsStructuredProfileWithProjects()
+  {
+    await using var client = await ConnectAsync();
+    await client.CallToolAsync(UpsertTool, new Dictionary<string, object?>
+    {
+      ["name"] = "Acme Games",
+      ["website"] = "https://acme.com",
+      ["description"] = "Makes games",
+      ["aliases"] = new[] { "ACME" },
+      ["locations"] = new[] { "EU" },
+      ["careersUrl"] = "https://boards.greenhouse.io/acme",
+    });
+    await client.CallToolAsync(AddProjectTool, new Dictionary<string, object?>
+    {
+      ["companySlug"] = "acme-games",
+      ["name"] = "Dragon Quest",
+      ["status"] = "InDevelopment",
+      ["engine"] = "Unity",
+    });
+
+    var result = await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["name"] = "ACME" });
+
+    var content = StructuredOf(result);
+    Assert.True(content.GetProperty("exists").GetBoolean());
+    var company = content.GetProperty("company");
+    Assert.Equal("acme-games", company.GetProperty("slug").GetString());
+    Assert.Equal("Acme Games", company.GetProperty("name").GetString());
+    Assert.Equal("https://acme.com", company.GetProperty("website").GetString());
+    Assert.Equal("https://boards.greenhouse.io/acme", company.GetProperty("careersUrl").GetString());
+    Assert.Equal("Makes games", company.GetProperty("description").GetString());
+    Assert.Equal("acme.com", Assert.Single(company.GetProperty("domains").EnumerateArray()).GetString());
+    Assert.Equal("acme", Assert.Single(company.GetProperty("aliases").EnumerateArray()).GetString());
+    Assert.Equal("EU", Assert.Single(company.GetProperty("locations").EnumerateArray()).GetString());
+    Assert.True(company.GetProperty("needsReview").GetBoolean());
+    Assert.False(company.GetProperty("isBlacklisted").GetBoolean());
+    var project = Assert.Single(company.GetProperty("projects").EnumerateArray());
+    Assert.Equal("Dragon Quest", project.GetProperty("name").GetString());
+    Assert.Equal("Unity", project.GetProperty("engineName").GetString());
+    Assert.Equal("InDevelopment", project.GetProperty("status").GetString());
+  }
+
+  [Fact]
+  public async Task GetCompany_UnknownCompany_ReturnsNotExisting()
+  {
+    await using var client = await ConnectAsync();
+
+    var result = await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["name"] = "Nobody Here" });
+
+    var content = StructuredOf(result);
+    Assert.False(content.GetProperty("exists").GetBoolean());
+    Assert.True(!content.TryGetProperty("company", out var company) || company.ValueKind == JsonValueKind.Null);
+  }
+
+  [Fact]
+  public async Task GetCompany_DomainConflict_ReturnsErrorNamingExistingCompany()
+  {
+    await using var client = await ConnectAsync();
+    await client.CallToolAsync(UpsertTool, new Dictionary<string, object?>
+    {
+      ["name"] = "Lookup Studio",
+      ["slug"] = "ls-slug",
+      ["website"] = "https://lookup-studio.example",
+    });
+
+    var result = await client.CallToolAsync(GetTool, new Dictionary<string, object?>
+    {
+      ["name"] = "Lookup Studio",
+      ["website"] = "https://other.example",
+    });
+
+    Assert.True(result.IsError);
+    var text = TextOf(result);
+    Assert.Contains("Lookup Studio", text);
+    Assert.Contains("ls-slug", text);
   }
 
   [Fact]

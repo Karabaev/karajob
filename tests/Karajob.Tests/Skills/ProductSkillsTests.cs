@@ -12,6 +12,7 @@ public partial class ProductSkillsTests
   private const string IngestSkill = "karajob-ingest";
   private const string ApplySkill = "karajob-apply";
   private const string WeeklyReviewSkill = "karajob-weekly-review";
+  private const string CompanyResearchSkill = "karajob-company-research";
   private const string LicenseFileName = "LICENSE-career-ops.txt";
   private const int MaxDescriptionLength = 1024;
 
@@ -22,6 +23,7 @@ public partial class ProductSkillsTests
   [Theory]
   [InlineData(IngestSkill)]
   [InlineData(ApplySkill)]
+  [InlineData(CompanyResearchSkill)]
   public void Skill_SkillFile_Exists(string skill)
   {
     AssertFileExists(SkillFile(skill));
@@ -97,6 +99,9 @@ public partial class ProductSkillsTests
   [InlineData(ApplySkill, "get_cv_text")]
   [InlineData(ApplySkill, "get_master_profile")]
   [InlineData(ApplySkill, "save_cover_letter_draft")]
+  [InlineData(CompanyResearchSkill, "get_company")]
+  [InlineData(CompanyResearchSkill, "upsert_company")]
+  [InlineData(CompanyResearchSkill, "add_company_project")]
   public void Skill_Text_MentionsTool(string skill, string tool)
   {
     var file = SkillFile(skill);
