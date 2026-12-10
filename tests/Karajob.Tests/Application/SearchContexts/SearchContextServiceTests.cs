@@ -377,6 +377,49 @@ public class SearchContextServiceTests : IAsyncLifetime
     Assert.Null(goal.MustHave);
   }
 
+  [Fact]
+  public async Task GetAsync_NoCoverLetterInstructions_ReturnsNull()
+  {
+    var context = await service.GetAsync();
+
+    Assert.Null(context.CoverLetterInstructions);
+  }
+
+  [Fact]
+  public async Task GetAsync_CoverLetterInstructionsSet_ReturnsThem()
+  {
+    await SetCoverLetterInstructionsAsync(SeedData.OwnerId, "Keep it short.");
+
+    var context = await service.GetAsync();
+
+    Assert.Equal("Keep it short.", context.CoverLetterInstructions);
+  }
+
+  [Fact]
+  public async Task GetAsync_OnlyAnotherProfileHasCoverLetterInstructions_ReturnsNull()
+  {
+    var other = await CreateProfileAsync();
+    await SetCoverLetterInstructionsAsync(other, "Other instructions");
+
+    var context = await service.GetAsync();
+
+    Assert.Null(context.CoverLetterInstructions);
+  }
+
+  [Fact]
+  public async Task GetAsync_BothProfilesHaveCoverLetterInstructions_EachGetsItsOwn()
+  {
+    var other = await CreateProfileAsync();
+    await SetCoverLetterInstructionsAsync(SeedData.OwnerId, "Own instructions");
+    await SetCoverLetterInstructionsAsync(other, "Other instructions");
+
+    var own = await service.GetAsync();
+    var others = await TestDbContextFactory.CreateSearchContextService(database, other).GetAsync();
+
+    Assert.Equal("Own instructions", own.CoverLetterInstructions);
+    Assert.Equal("Other instructions", others.CoverLetterInstructions);
+  }
+
   public async Task InitializeAsync()
   {
     database = await SqliteTestDatabase.CreateAsync();
@@ -453,6 +496,14 @@ public class SearchContextServiceTests : IAsyncLifetime
   {
     await using var context = database.CreateContext(SeedData.OwnerId);
     return await context.Roles.Where(r => r.Id == roleId).Select(r => r.Name).SingleAsync();
+  }
+
+  private async Task SetCoverLetterInstructionsAsync(Guid userId, string text)
+  {
+    await using var context = database.CreateContext(userId);
+    var user = await context.Users.SingleAsync(u => u.Id == userId);
+    user.CoverLetterInstructions = text;
+    await context.SaveChangesAsync();
   }
 
   private async Task<Guid> CreateProfileAsync()

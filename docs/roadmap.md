@@ -202,7 +202,7 @@ Order: A → the rest. B, C, D, E are independent after #142; the skills in F co
 Stored in `skills/karajob-*/SKILL.md` (not `.claude/skills/`, which holds the development skills), uploaded to claude.ai as is.
 
 - [x] #151 `karajob-ingest` (based on the career-ops evaluation mode): link → read → extract fields → `ingest_vacancy` → evaluate against the active tracks → `set_match`. Do not invent the salary range.
-- [ ] #152 `karajob-apply` (based on the career-ops CV mode): gap analysis vacancy vs CV and master profile, a cover letter from the track positioning and company projects → `save_cover_letter_draft`. Nothing that is absent from the master profile.
+- [x] #152 `karajob-apply` (based on the career-ops CV mode): gap analysis vacancy vs CV and master profile, a cover letter from the track positioning and company projects → `save_cover_letter_draft`. Nothing that is absent from the master profile. Free-text cover letter instructions on a Profile settings tab, returned by `get_search_context` (the `AddCoverLetterInstructions` migration).
 - [x] #153 `karajob-weekly-review`: track reports → motivation/confidence → the decision tree → check-in and decision after confirmation.
 - [ ] #154 `karajob-company-research`: the studio website → description, projects, the careers page URL → `upsert_company` / `add_company_project`.
 - [ ] #155 Meetings in the skills: an invitation in chat → a Google Calendar event through the connector → `add_event` with the event ID.

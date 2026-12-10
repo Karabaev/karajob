@@ -113,4 +113,78 @@ public class UserTests
     Assert.ThrowsAny<ArgumentException>(() => user.TimeZoneId = id);
     Assert.Equal("Asia/Tokyo", user.TimeZoneId);
   }
+
+  [Fact]
+  public void Ctor_Valid_DefaultsCoverLetterInstructionsToNull()
+  {
+    var user = new User("Anna", "#26a69a", Now);
+
+    Assert.Null(user.CoverLetterInstructions);
+  }
+
+  [Fact]
+  public void SetCoverLetterInstructions_Text_StoresIt()
+  {
+    var user = new User("Anna", "#26a69a", Now);
+
+    user.CoverLetterInstructions = "Keep it short.\nNo buzzwords.";
+
+    Assert.Equal("Keep it short.\nNo buzzwords.", user.CoverLetterInstructions);
+  }
+
+  [Fact]
+  public void SetCoverLetterInstructions_SurroundingWhitespace_StoresTrimmed()
+  {
+    var user = new User("Anna", "#26a69a", Now);
+
+    user.CoverLetterInstructions = "  \n Keep it short. \r\n ";
+
+    Assert.Equal("Keep it short.", user.CoverLetterInstructions);
+  }
+
+  [Theory]
+  [InlineData(null)]
+  [InlineData("")]
+  [InlineData("   ")]
+  [InlineData(" \r\n\t ")]
+  public void SetCoverLetterInstructions_Blank_ClearsToNull(string? text)
+  {
+    var user = new User("Anna", "#26a69a", Now) { CoverLetterInstructions = "Keep it short." };
+
+    user.CoverLetterInstructions = text;
+
+    Assert.Null(user.CoverLetterInstructions);
+  }
+
+  [Fact]
+  public void SetCoverLetterInstructions_ExactlyMaxLength_StoresIt()
+  {
+    var user = new User("Anna", "#26a69a", Now);
+    var text = new string('a', 2000);
+
+    user.CoverLetterInstructions = text;
+
+    Assert.Equal(2000, User.MaxCoverLetterInstructionsLength);
+    Assert.Equal(text, user.CoverLetterInstructions);
+  }
+
+  [Fact]
+  public void SetCoverLetterInstructions_MaxLengthAfterTrimming_StoresTrimmed()
+  {
+    var user = new User("Anna", "#26a69a", Now);
+    var text = new string('a', User.MaxCoverLetterInstructionsLength);
+
+    user.CoverLetterInstructions = $"  {text}  ";
+
+    Assert.Equal(text, user.CoverLetterInstructions);
+  }
+
+  [Fact]
+  public void SetCoverLetterInstructions_OverMaxLength_ThrowsArgumentExceptionAndKeepsOldValue()
+  {
+    var user = new User("Anna", "#26a69a", Now) { CoverLetterInstructions = "Keep it short." };
+
+    Assert.ThrowsAny<ArgumentException>(() => user.CoverLetterInstructions = new string('a', User.MaxCoverLetterInstructionsLength + 1));
+    Assert.Equal("Keep it short.", user.CoverLetterInstructions);
+  }
 }

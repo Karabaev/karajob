@@ -189,6 +189,23 @@ public class McpEndpointTests : IDisposable
   }
 
   [Fact]
+  public async Task CallTool_ProfileWithCoverLetterInstructions_ReturnsThemInStructuredContent()
+  {
+    var profile = await CreateProfileAsync("Cover letter");
+    using (var scope = factory.Services.CreateScope())
+    {
+      await scope.ServiceProvider.GetRequiredService<UserService>().SetCoverLetterInstructionsAsync(profile.Id, "Keep it short.");
+    }
+
+    var token = await IssueTokenAsync(profile.Id);
+    await using var client = await ConnectAsync(ProfileClient.CreateClient(factory), token);
+
+    var result = await client.CallToolAsync(ToolName);
+
+    Assert.Equal("Keep it short.", StructuredOf(result).GetProperty("coverLetterInstructions").GetString());
+  }
+
+  [Fact]
   public async Task CallTool_TextContentBlock_CarriesTheSameJsonAsStructuredContent()
   {
     var profile = await CreateProfileAsync("Text block");

@@ -10,22 +10,21 @@ public partial class ProductSkillsTests
 {
   private const string SkillFileName = "SKILL.md";
   private const string IngestSkill = "karajob-ingest";
+  private const string ApplySkill = "karajob-apply";
   private const string WeeklyReviewSkill = "karajob-weekly-review";
   private const string LicenseFileName = "LICENSE-career-ops.txt";
   private const int MaxDescriptionLength = 1024;
 
   private static string SkillsRoot => Path.Combine(RepositoryPaths.Root, "skills");
 
-  private static string IngestSkillFile => Path.Combine(SkillsRoot, IngestSkill, SkillFileName);
-
-  private static string IngestLicenseFile => Path.Combine(SkillsRoot, IngestSkill, LicenseFileName);
-
   private static string WeeklyReviewSkillFile => Path.Combine(SkillsRoot, WeeklyReviewSkill, SkillFileName);
 
-  [Fact]
-  public void IngestSkill_SkillFile_Exists()
+  [Theory]
+  [InlineData(IngestSkill)]
+  [InlineData(ApplySkill)]
+  public void Skill_SkillFile_Exists(string skill)
   {
-    AssertFileExists(IngestSkillFile);
+    AssertFileExists(SkillFile(skill));
   }
 
   [Fact]
@@ -90,44 +89,68 @@ public partial class ProductSkillsTests
   }
 
   [Theory]
-  [InlineData("get_search_context")]
-  [InlineData("ingest_vacancy")]
-  [InlineData("set_match")]
-  public void IngestSkill_Text_MentionsTool(string tool)
+  [InlineData(IngestSkill, "get_search_context")]
+  [InlineData(IngestSkill, "ingest_vacancy")]
+  [InlineData(IngestSkill, "set_match")]
+  [InlineData(ApplySkill, "get_search_context")]
+  [InlineData(ApplySkill, "get_vacancy")]
+  [InlineData(ApplySkill, "get_cv_text")]
+  [InlineData(ApplySkill, "get_master_profile")]
+  [InlineData(ApplySkill, "save_cover_letter_draft")]
+  public void Skill_Text_MentionsTool(string skill, string tool)
   {
-    AssertFileExists(IngestSkillFile);
+    var file = SkillFile(skill);
+    AssertFileExists(file);
 
-    var tokens = BacktickedTokens(IngestSkillFile).ToList();
+    var tokens = BacktickedTokens(file).ToList();
 
-    Assert.True(tokens.Contains(tool), $"{Relative(IngestSkillFile)} does not mention `{tool}`.");
-  }
-
-  [Fact]
-  public void IngestSkill_CareerOpsLicense_Exists()
-  {
-    AssertFileExists(IngestLicenseFile);
+    Assert.True(tokens.Contains(tool), $"{Relative(file)} does not mention `{tool}`.");
   }
 
   [Theory]
-  [InlineData("MIT License")]
-  [InlineData("Santiago Fernández de Valderrama")]
-  public void IngestSkill_CareerOpsLicense_Contains(string expected)
+  [InlineData(IngestSkill)]
+  [InlineData(ApplySkill)]
+  public void Skill_CareerOpsLicense_Exists(string skill)
   {
-    AssertFileExists(IngestLicenseFile);
-
-    var text = File.ReadAllText(IngestLicenseFile);
-
-    Assert.True(text.Contains(expected, StringComparison.Ordinal), $"{Relative(IngestLicenseFile)} does not contain '{expected}'.");
+    AssertFileExists(LicenseFile(skill));
   }
 
-  [Fact]
-  public void IngestSkill_Text_ReferencesCareerOpsLicenseFile()
+  [Theory]
+  [InlineData(IngestSkill, "MIT License")]
+  [InlineData(IngestSkill, "Santiago Fernández de Valderrama")]
+  [InlineData(ApplySkill, "MIT License")]
+  [InlineData(ApplySkill, "Santiago Fernández de Valderrama")]
+  public void Skill_CareerOpsLicense_Contains(string skill, string expected)
   {
-    AssertFileExists(IngestSkillFile);
+    var file = LicenseFile(skill);
+    AssertFileExists(file);
 
-    var text = File.ReadAllText(IngestSkillFile);
+    var text = File.ReadAllText(file);
 
-    Assert.True(text.Contains(LicenseFileName, StringComparison.Ordinal), $"{Relative(IngestSkillFile)} does not reference {LicenseFileName}.");
+    Assert.True(text.Contains(expected, StringComparison.Ordinal), $"{Relative(file)} does not contain '{expected}'.");
+  }
+
+  [Theory]
+  [InlineData(IngestSkill)]
+  [InlineData(ApplySkill)]
+  public void Skill_Text_ReferencesCareerOpsLicenseFile(string skill)
+  {
+    var file = SkillFile(skill);
+    AssertFileExists(file);
+
+    var text = File.ReadAllText(file);
+
+    Assert.True(text.Contains(LicenseFileName, StringComparison.Ordinal), $"{Relative(file)} does not reference {LicenseFileName}.");
+  }
+
+  private static string SkillFile(string skill)
+  {
+    return Path.Combine(SkillsRoot, skill, SkillFileName);
+  }
+
+  private static string LicenseFile(string skill)
+  {
+    return Path.Combine(SkillsRoot, skill, LicenseFileName);
   }
 
   [Fact]

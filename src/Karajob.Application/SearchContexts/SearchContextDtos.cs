@@ -2,7 +2,7 @@ using Karajob.Domain.Tracks;
 
 namespace Karajob.Application.SearchContexts;
 
-public record SearchContext(SearchGoalSummary Goal, IReadOnlyList<TrackSummary> Tracks, IReadOnlyList<CvSummary> Cvs);
+public record SearchContext(SearchGoalSummary Goal, IReadOnlyList<TrackSummary> Tracks, IReadOnlyList<CvSummary> Cvs, string? CoverLetterInstructions);
 
 public record SearchGoalSummary(
   string? Role,

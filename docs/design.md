@@ -54,7 +54,7 @@ The system is for a family: several users, no passwords or roles. `UserId` is in
 
 | Entity | Key fields | Relations |
 | --- | --- | --- |
-| **User** (profile) | name, avatar/color, UI language, token for REST/MCP, own Claude token for background jobs (optional), answer bank for forms | 1:1 MasterProfile, 1:1 SearchGoal, 1:N tracks, CVs, vacancies, applications |
+| **User** (profile) | name, avatar/color, UI language, token for REST/MCP, own Claude token for background jobs (optional), answer bank for forms, cover letter instructions (free-text preferences for AI-written letters) | 1:1 MasterProfile, 1:1 SearchGoal, 1:N tracks, CVs, vacancies, applications |
 | **MasterProfile** | A single Markdown document with fixed sections: contacts, experience (all jobs and responsibilities), projects, achievements with numbers, skills, education, languages, interview stories (STAR). Version history. | 1:1 User. The source of truth for generating and adapting CVs, cover letters and interview preparation |
 
 The master profile is everything that is true about the person, with no length limit. A CV is a selection from it for a track, 1–2 pages long. The fabrication check compares the CV against it. First fill: upload your current CVs and a LinkedIn export, AI assembles a draft, and you complete it from there.
@@ -300,7 +300,7 @@ Tools give AI *capabilities*, skills give a *procedure*. They are stored in the 
 | Skill | Scenario |
 | --- | --- |
 | `karajob-ingest` | Link → read → extract fields → `ingest_vacancy` → evaluate against the active tracks → `set_match`. Rules: do not invent the salary range, take the domain from the company website, not from the job board. |
-| `karajob-apply` | Gap analysis + a cover letter based on the track positioning and the company projects, with length and tone from settings. |
+| `karajob-apply` | Gap analysis + a cover letter based on the track positioning and the company projects, following the free-text cover letter instructions from the profile settings. |
 | `karajob-weekly-review` | Collect the track reports, ask for motivation/confidence, go through the decision tree, record the check-in and decision after your confirmation. |
 | `karajob-company-research` | Study the studio website → description, projects, ATS board → `upsert_company`. |
 | `karajob-interview-prep` | For a card in Interviewing: likely questions, stories from experience matched to requirements, questions for the employer. |

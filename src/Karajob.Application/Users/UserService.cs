@@ -69,6 +69,31 @@ public class UserService(IKarajobDbContextFactory dbContextFactory, TimeProvider
     return UserTime.Find(timeZoneId);
   }
 
+  public async Task<string?> GetCoverLetterInstructionsAsync(Guid userId, CancellationToken cancellationToken = default)
+  {
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId, cancellationToken)
+      ?? throw new KeyNotFoundException($"Profile {userId} not found.");
+    return user.CoverLetterInstructions;
+  }
+
+  public async Task SetCoverLetterInstructionsAsync(Guid userId, string? text, CancellationToken cancellationToken = default)
+  {
+    if (text?.Trim().Length > User.MaxCoverLetterInstructionsLength)
+    {
+      throw new ValidationFailedException(new Dictionary<string, string>
+      {
+        [nameof(User.CoverLetterInstructions)] = localizer["Error.CoverLetterInstructionsTooLong", User.MaxCoverLetterInstructionsLength],
+      });
+    }
+
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var user = await db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken)
+      ?? throw new KeyNotFoundException($"Profile {userId} not found.");
+    user.CoverLetterInstructions = text;
+    await db.SaveChangesAsync(cancellationToken);
+  }
+
   public async Task<ApiTokenStatus> GetApiTokenStatusAsync(Guid userId, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
