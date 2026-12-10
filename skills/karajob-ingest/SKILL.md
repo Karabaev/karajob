@@ -48,7 +48,7 @@ Pass only what the posting actually says. A missing field is better than a guess
 
 Call `ingest_vacancy`. Keep the returned id and read the warnings.
 
-- A value was not saved because it does not match the directory: if the warning lists a name that means the same thing, tell the user which one to pick on the card. Calling the tool again does not update an existing card.
+- A value was not saved because it does not match the directory: if the warning lists a name that means the same thing, set it with `update_vacancy`, passing the id and that field only. Otherwise tell the user. Calling `ingest_vacancy` again does not update an existing card. If the card was already there, follow step 5 instead.
 - A company was created: it is marked "needs review" in the app.
 - A similar vacancy exists: tell the user, with its link.
 
@@ -58,12 +58,14 @@ Call `get_vacancy` with the id. It shows the existing matches, the stage and the
 
 If `ingest_vacancy` returned `alreadyExisted = true`: tell the user the card was already there and in which stage, show its scores, and score **only the tracks that have no score yet**. Replace an existing score only if the user asks.
 
+Nothing from this posting was saved to that card. If the card has empty fields the posting fills, or values that differ from it, say which and offer to update it with the karajob-vacancy-update skill (the `update_vacancy` tool). Do not overwrite anything without the user's agreement.
+
 ## 6. Score the tracks
 
 Which tracks to score: every active track whose primary or additional roles include the vacancy's role. If the vacancy has no role saved, it depends on why:
 
 - the role is unclear from the posting: every active track;
-- the posting's role is a track role under another name (the warning lists the directory names): the tracks with that role, and tell the user to set it on the card;
+- the posting's role is a track role under another name (the warning lists the directory names): the tracks with that role, after setting it on the card as in step 4;
 - the posting is clearly a role no track has: none.
 
 Score each of the chosen tracks, **including bad fits**: a low score with its reason is useful. If no track fits the role, say so and record nothing.

@@ -56,6 +56,7 @@ Claude Desktop's local config starts stdio servers, so the HTTP endpoint is brid
 | `upsert_company` | Finds a company (by slug, domain, name or alias) or creates it. A provided value replaces the stored one (a list is replaced whole), an omitted or empty one is kept. Locations are directory names; job board and ATS hosts never become the company's website or domain. Returns the slug, whether the company was created, updated or unchanged, and warnings about values that were not saved. A name shared with a company on another website is an error until the slug says which one is meant. |
 | `add_company_project` | Adds a project (name, status, engine, genre, URL) to a company by its slug. A project with the same name is updated, not duplicated. |
 | `ingest_vacancy` | Adds a vacancy to the Inbox from its link and the fields read from the posting (title, company name and website, role, location, work format, language, salary, description), marked as added by AI. Never puts a card on the board. A link that already exists returns the existing id with `alreadyExisted`, and nothing is created. The company is matched as in `upsert_company` or created; an existing company is never changed, and a company error only leaves the card without a company; role, location, language and currency must match the directory. Warnings name unsaved values, a newly created company that needs review, and similar vacancies (same company and role). |
+| `update_vacancy` | Changes the fields of an existing vacancy by id, at any stage: link, title, company, role, location, work format, language, salary, description, job board, platforms, engines. An omitted or blank value is kept; `clearFields` empties fields. `platforms` and `engines` replace the whole list; `salaryMin` or `salaryMax` replaces the whole salary and needs the currency. A value that does not match the directory is kept as it was and named in the warnings. The company is matched or created as in `ingest_vacancy`. An invalid or duplicate link, a role that does not fit a matched track, clearing the link, or a field both set and cleared is refused, and nothing is saved. Returns the changed fields with old and new values, and the warnings. Stage, scores, cover letter draft and notes are not touched, and no timeline event is written. |
 | `search_vacancies` | The profile's vacancies in brief, newest first: id, link, title, company, role, stage, source, matched tracks with scores, discovery, last stage change and application dates, outcome. Optional filters, combined: stage, track id, company (part of the name, slug or alias), text (part of the title, role or company name). Without a stage it covers all of them, including Closed and Dismissed. Returns at most `limit` items (50 by default, up to 200) and the `total` number of matches. |
 | `get_vacancy` | The full card by id: fields with directory names, description, notes, the cover letter draft, matches with scores and rationales, the application (track, CV version, channel, cover letter, outcome), the timeline (newest first), and the company with its projects, your note about it and the blacklist flag. Another profile's vacancy is "not found". |
 | `set_match` | Records how well a vacancy fits a track: score 0–100 and a rationale, marked as given by AI. A repeated call for the same vacancy and track replaces both; a vacancy not yet matched to the track gets the match (`created`). Disabled tracks and tracks whose role does not fit the vacancy are refused. The matches are shown on the vacancy card. |
@@ -75,6 +76,7 @@ Tools give Claude capabilities, a skill gives it the procedure. They live in [`s
 | Skill | What it does |
 | --- | --- |
 | `karajob-ingest` | A vacancy link or pasted posting → a card in Inbox with a score and a rationale for each fitting track. |
+| `karajob-vacancy-update` | A tracked vacancy → its empty fields filled from the posting and wrong or outdated ones corrected. It asks before overwriting or clearing anything already filled in, and offers to score it again. |
 | `karajob-weekly-review` | The Weekly Review in chat: track reports → your motivation and confidence → the decision tree → the check-in and decision, recorded after you confirm. |
 | `karajob-apply` | A vacancy → a gap analysis against your CV and master profile in the chat, and a cover letter saved as a draft on the card, following your cover letter instructions. It uses only facts from the master profile (from the CV if there is no master profile). |
 | `karajob-company-research` | A studio website or name → a company in the directory with a description, locations, the careers page and projects, marked for review. It asks before replacing anything already stored. |
@@ -93,6 +95,10 @@ Copy-Item -Recurse -Force skills\karajob-* "$HOME\.claude\skills\"
 
 ```powershell
 tar -a -cf karajob-ingest.zip -C skills karajob-ingest
+```
+
+```powershell
+tar -a -cf karajob-vacancy-update.zip -C skills karajob-vacancy-update
 ```
 
 ```powershell
