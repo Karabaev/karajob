@@ -65,7 +65,7 @@ else if (_loaded)
               <MudTextField T="string" Class="vacancy-title" Label="@L["Page.VacancyTitle"]"
                             MaxLength="Vacancy.TitleMaxLength" @bind-Value="_title" />
               <MudTooltip Text="@L["Page.FetchTitle"]">
-                <MudIconButton Class="vacancy-fetch-title" Icon="@Icons.Material.Filled.Download" AriaLabel="@L["Page.FetchTitle"]"
+                <MudIconButton Class="vacancy-fetch-title" Icon="@Icons.Material.Filled.Download" aria-label="@L["Page.FetchTitle"]"
                                Disabled="_fetchingTitle || _saving" OnClick="FetchTitleAsync" />
               </MudTooltip>
             </MudStack>
@@ -77,7 +77,7 @@ else if (_loaded)
               @if (OpenUrl is { } openUrl)
               {
                 <MudTooltip Text="@L["Page.OpenLink"]">
-                  <MudIconButton Class="vacancy-open-link" Icon="@Icons.Material.Filled.OpenInNew" AriaLabel="@L["Page.OpenLink"]"
+                  <MudIconButton Class="vacancy-open-link" Icon="@Icons.Material.Filled.OpenInNew" aria-label="@L["Page.OpenLink"]"
                                  Href="@openUrl" Target="_blank" rel="noopener noreferrer" />
                 </MudTooltip>
               }

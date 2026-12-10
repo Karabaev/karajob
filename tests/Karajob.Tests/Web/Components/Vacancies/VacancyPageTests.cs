@@ -106,6 +106,18 @@ public class VacancyPageTests : VacancyWebFixture
     });
   }
 
+  [Theory]
+  [InlineData(".vacancy-fetch-title", "Fetch the title from the link")]
+  [InlineData(".vacancy-open-link", "Open the link")]
+  public async Task Render_IconButton_HasAccessibleLabel(string selector, string label)
+  {
+    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1"));
+
+    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
+
+    cut.WaitForAssertion(() => Assert.Equal(label, cut.Find(selector).GetAttribute("aria-label")));
+  }
+
   [Fact]
   public async Task Input_AnotherValidUrl_UpdatesOpenLinkHref()
   {
