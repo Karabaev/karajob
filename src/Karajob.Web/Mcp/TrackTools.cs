@@ -26,7 +26,7 @@ public class TrackTools
     {
       return await service.GetAsync(trackId, cancellationToken);
     }
-    catch (KeyNotFoundException)
+    catch (KeyNotFoundException) when (trackId is not null)
     {
       throw new McpException($"Track {trackId} was not found.");
     }
@@ -59,7 +59,7 @@ public class TrackTools
   public static Task<DecisionResult> RecordDecisionAsync(
     TrackDecisionService service,
     [Description("A track id.")] Guid trackId,
-    TrackDecisionKind kind,
+    [Description("The user's decision: Continue, Expand or Disable.")] TrackDecisionKind kind,
     [Description("Why, in the user's words. Required to Disable.")] string? reason = null,
     [Description("What was widened. Required to Expand.")] string? changes = null,
     [Description("Only with Disable: a draft track id (from get_track_report drafts) to activate.")] Guid? activateDraftId = null,

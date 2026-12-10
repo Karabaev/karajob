@@ -63,6 +63,7 @@ public class McpTrackToolsTests : IDisposable
 
     var tool = Assert.Single(tools, t => t.Name == name);
     Assert.Contains("confirm", tool.Description, StringComparison.OrdinalIgnoreCase);
+    Assert.Contains("themselves", tool.Description, StringComparison.OrdinalIgnoreCase);
     Assert.NotEqual(true, tool.ProtocolTool.Annotations?.ReadOnlyHint);
   }
 
