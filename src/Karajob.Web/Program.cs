@@ -140,6 +140,7 @@ if (scanOptions.Enabled)
 builder.Services.AddScoped<TrackMetricsService>();
 builder.Services.AddScoped<TrackDecisionService>();
 builder.Services.AddScoped<WeeklyReviewService>();
+builder.Services.AddScoped<TrackReportService>();
 builder.Services.AddScoped<UserDates>();
 builder.Services.AddScoped<InboxNotifier>();
 

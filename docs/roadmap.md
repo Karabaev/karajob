@@ -195,7 +195,7 @@ Order: A → the rest. B, C, D, E are independent after #142; the skills in F co
 
 ### E. Weekly Review
 
-- [ ] #150 Tools `get_track_report` (metrics for a period + the decision tree hint), `record_checkin`, `record_decision` (only with the user's own words and after confirmation).
+- [x] #150 Tools `get_track_report` (metrics for a period + the decision tree hint), `record_checkin`, `record_decision` (only with the user's own words and after confirmation).
 
 ### F. Skills
 

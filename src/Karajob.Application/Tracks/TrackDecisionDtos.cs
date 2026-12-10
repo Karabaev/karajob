@@ -7,6 +7,10 @@ public record CheckInInput(DateOnly Day, int Motivation, int Confidence, string?
 
 public record CheckInDetails(Guid Id, DateOnly Week, int Motivation, int Confidence, string? Note, int AverageTenths);
 
+public record CheckInRecordInput(DateOnly? Day, int Motivation, int Confidence, string? Note);
+
+public record CheckInRecordResult(CheckInDetails CheckIn, bool UpdatedExisting);
+
 public record TrackReview(TrackMetrics Metrics, WellBeingSummary WellBeing, int WellBeingThreshold, DecisionHint Hint);
 
 public record DraftOption(Guid Id, string Name);
