@@ -21,4 +21,5 @@ public record ApplicationHistoryItem(
   DateTime? ClosedAt,
   string? CoverLetter,
   VacancyStage? ClosedFromStage,
-  VacancyStage? ReopenTarget);
+  VacancyStage? ReopenTarget,
+  string? CompanyIconUrl = null);

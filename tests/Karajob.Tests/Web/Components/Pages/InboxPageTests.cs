@@ -1,4 +1,5 @@
 using Bunit;
+using Karajob.Application.Companies;
 using Karajob.Application.Vacancies;
 using Karajob.Domain.Vacancies;
 using Karajob.Tests.Web.Components.Vacancies;
@@ -148,6 +149,37 @@ public class InboxPageTests : VacancyWebFixture
       var link = cut.FindAll("a").Single(a => LinksTo(a, created.Id));
       Assert.Contains("https://example.com/jobs/1", link.TextContent);
     });
+  }
+
+  [Fact]
+  public async Task Render_VacancyWithCompany_ShowsCompanyLabelWithIconInCompanyCell()
+  {
+    var company = await Companies.CreateAsync(
+      new CompanyInput("pixel-forge", "Pixel Forge", "https://pixel-forge.example", null, [], [], []));
+    await Vacancies.CreateAsync(Input("https://example.com/jobs/1", company.Id));
+
+    var cut = Context.Render<InboxPage>();
+
+    cut.WaitForAssertion(() =>
+    {
+      var label = cut.Find("td[data-label='Company'] .company-label");
+      Assert.Contains("Pixel Forge", label.TextContent);
+      Assert.Equal(
+        "https://pixel-forge.example/favicon.ico",
+        label.QuerySelector(".company-icon img")?.GetAttribute("src"));
+    });
+  }
+
+  [Fact]
+  public async Task Render_VacancyWithoutCompany_ShowsDashWithoutIcon()
+  {
+    await Vacancies.CreateAsync(Input("https://example.com/jobs/1"));
+
+    var cut = Context.Render<InboxPage>();
+
+    cut.WaitForElement("td[data-label='Company']");
+    Assert.Equal("—", cut.Find("td[data-label='Company']").TextContent.Trim());
+    Assert.Empty(cut.FindAll(".company-icon"));
   }
 
   private (IRenderedComponent<InboxPage> Page, IRenderedComponent<MudDialogProvider> Dialogs) RenderWithDialogs()

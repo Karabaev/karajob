@@ -228,6 +228,41 @@ public class ApplicationsPageTests : VacancyWebFixture
     Assert.Equal(VacancyStage.Applied, vacancy!.Stage);
   }
 
+  [Fact]
+  public async Task Render_RowWithCompany_ShowsCompanyLabelWithIcon()
+  {
+    var trackId = await CreateTrackAsync();
+    var company = await Companies.CreateAsync(
+      new CompanyInput("pixel-forge", "Pixel Forge", "https://pixel-forge.example", null, [], [], []));
+    var id = await CreateOnBoardAsync(VacancyStage.Applied, trackId, "https://example.com/jobs/1");
+    await MutateAsync(id, v => v.CompanyId = company.Id);
+
+    var cut = Context.Render<ApplicationsPage>();
+
+    cut.WaitForAssertion(() =>
+    {
+      var label = RowFor(cut, id)?.QuerySelector(".company-label");
+      Assert.NotNull(label);
+      Assert.Contains("Pixel Forge", label.TextContent);
+      Assert.Equal(
+        "https://pixel-forge.example/favicon.ico",
+        label.QuerySelector(".company-icon img")?.GetAttribute("src"));
+    });
+  }
+
+  [Fact]
+  public async Task Render_RowWithoutCompany_ShowsUrlHostWithoutIcon()
+  {
+    var trackId = await CreateTrackAsync();
+    var id = await CreateOnBoardAsync(VacancyStage.Applied, trackId, "https://example.com/jobs/1");
+
+    var cut = Context.Render<ApplicationsPage>();
+
+    cut.WaitForAssertion(() => Assert.NotNull(RowFor(cut, id)));
+    Assert.Contains("example.com", RowFor(cut, id)!.TextContent);
+    Assert.Empty(RowFor(cut, id)!.QuerySelectorAll(".company-label, .company-icon"));
+  }
+
   private static IElement? RowFor(IRenderedComponent<ApplicationsPage> cut, Guid vacancyId)
   {
     return cut.FindAll(".application-row").SingleOrDefault(row => row
