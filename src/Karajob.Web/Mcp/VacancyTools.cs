@@ -40,6 +40,35 @@ public class VacancyTools
     return McpValidation.ReportingValidationAsync(() => service.IngestVacancyAsync(input, cancellationToken));
   }
 
+  [McpServerTool(Name = "update_vacancy", Destructive = true, Idempotent = true, UseStructuredContent = true)]
+  [Description("Changes the fields of an existing vacancy. Omitted fields stay as they are; clearFields empties them.")]
+  public static Task<VacancyUpdateResult> UpdateVacancyAsync(
+    IngestService service,
+    [Description("A vacancy id (from search_vacancies or ingest_vacancy).")] Guid id,
+    string? url = null,
+    string? title = null,
+    string? companyName = null,
+    string? companyWebsite = null,
+    string? role = null,
+    string? location = null,
+    WorkFormat? workFormat = null,
+    string? language = null,
+    long? salaryMin = null,
+    long? salaryMax = null,
+    string? salaryCurrency = null,
+    string? description = null,
+    string? jobBoard = null,
+    string[]? platforms = null,
+    string[]? engines = null,
+    VacancyField[]? clearFields = null,
+    CancellationToken cancellationToken = default)
+  {
+    var input = new VacancyUpdateInput(
+      url, title, companyName, companyWebsite, role, location, workFormat, language, salaryMin, salaryMax, salaryCurrency, description,
+      jobBoard, platforms, engines, clearFields);
+    return CallForVacancyAsync(id, () => service.UpdateVacancyAsync(id, input, cancellationToken));
+  }
+
   [McpServerTool(Name = "save_cover_letter_draft", Destructive = true, Idempotent = true, UseStructuredContent = true)]
   [Description(
     "Saves the cover letter draft on a vacancy; it is shown on the card and prefilled into the \"I applied\" dialog. "

@@ -12,7 +12,7 @@ using Microsoft.Extensions.Localization;
 
 namespace Karajob.Application.Vacancies;
 
-public class IngestService(
+public partial class IngestService(
   IKarajobDbContextFactory dbContextFactory,
   ICurrentUser currentUser,
   TimeProvider timeProvider,

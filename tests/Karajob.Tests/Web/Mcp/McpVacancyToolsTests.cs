@@ -25,6 +25,7 @@ public class McpVacancyToolsTests : IDisposable
   private const string SetMatchTool = "set_match";
   private const string MoveTool = "move_vacancy";
   private const string AddEventTool = "add_event";
+  private const string UpdateTool = "update_vacancy";
   private const string Url = "https://example.com/jobs/mcp-1";
 
   private readonly string root = Path.Combine(Path.GetTempPath(), "karajob-web-mcp-vacancies-" + Guid.NewGuid().ToString("N"));
@@ -600,6 +601,127 @@ public class McpVacancyToolsTests : IDisposable
     Assert.True(result.IsError);
     var card = StructuredOf(await owner.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
     Assert.Equal(JsonValueKind.Null, card.GetProperty("coverLetterDraft").ValueKind);
+  }
+
+  [Fact]
+  public async Task ListTools_ValidToken_ContainsUpdateVacancyToolMarkedDestructiveAndIdempotent()
+  {
+    await using var client = await ConnectAsync();
+
+    var tools = await client.ListToolsAsync();
+
+    var tool = Assert.Single(tools, t => t.Name == UpdateTool);
+    Assert.True(tool.ProtocolTool.Annotations?.DestructiveHint);
+    Assert.True(tool.ProtocolTool.Annotations?.IdempotentHint);
+  }
+
+  [Fact]
+  public async Task UpdateVacancy_NewTitle_ReturnsChangeAndGetVacancyShowsIt()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+
+    var result = StructuredOf(await client.CallToolAsync(UpdateTool, new Dictionary<string, object?>
+    {
+      ["id"] = id,
+      ["title"] = "Senior Unity Developer",
+    }));
+
+    Assert.Equal(id, result.GetProperty("vacancyId").GetGuid());
+    var change = Assert.Single(result.GetProperty("changes").EnumerateArray());
+    Assert.Equal("Title", change.GetProperty("field").GetString());
+    Assert.Equal("Unity Developer at Acme", change.GetProperty("oldValue").GetString());
+    Assert.Equal("Senior Unity Developer", change.GetProperty("newValue").GetString());
+    Assert.Empty(result.GetProperty("warnings").EnumerateArray());
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    Assert.Equal("Senior Unity Developer", card.GetProperty("title").GetString());
+  }
+
+  [Fact]
+  public async Task UpdateVacancy_ListsAndClearFields_AreBoundFromArguments()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+
+    var result = StructuredOf(await client.CallToolAsync(UpdateTool, new Dictionary<string, object?>
+    {
+      ["id"] = id,
+      ["platforms"] = new[] { "PC" },
+      ["engines"] = new[] { "Godot" },
+      ["clearFields"] = new[] { "Title" },
+    }));
+
+    var fields = result.GetProperty("changes").EnumerateArray().Select(c => c.GetProperty("field").GetString()).Order();
+    Assert.Equal(["Engines", "Platforms", "Title"], fields);
+    var card = StructuredOf(await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    Assert.Equal(JsonValueKind.Null, card.GetProperty("title").ValueKind);
+  }
+
+  [Fact]
+  public async Task UpdateVacancy_UnknownRole_ReturnsWarningWithValue()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+
+    var result = StructuredOf(await client.CallToolAsync(UpdateTool, new Dictionary<string, object?>
+    {
+      ["id"] = id,
+      ["role"] = "Wizard Supreme",
+    }));
+
+    Assert.Empty(result.GetProperty("changes").EnumerateArray());
+    Assert.Contains(result.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.Contains("Wizard Supreme"));
+  }
+
+  [Fact]
+  public async Task UpdateVacancy_UnknownId_ReturnsNotFoundError()
+  {
+    await using var client = await ConnectAsync();
+
+    var result = await client.CallToolAsync(UpdateTool, new Dictionary<string, object?>
+    {
+      ["id"] = Guid.NewGuid(),
+      ["title"] = "T",
+    });
+
+    Assert.True(result.IsError);
+    Assert.Contains("was not found", TextOf(result));
+  }
+
+  [Fact]
+  public async Task UpdateVacancy_AnotherProfilesVacancy_ReturnsNotFoundErrorAndKeepsCard()
+  {
+    await using var owner = await ConnectAsync();
+    var id = await IngestAsync(owner);
+    await using var stranger = await ConnectAsync("Stranger");
+
+    var result = await stranger.CallToolAsync(UpdateTool, new Dictionary<string, object?>
+    {
+      ["id"] = id,
+      ["title"] = "hijack",
+    });
+
+    Assert.True(result.IsError);
+    Assert.Contains("was not found", TextOf(result));
+    var card = StructuredOf(await owner.CallToolAsync(GetTool, new Dictionary<string, object?> { ["id"] = id }));
+    Assert.Equal("Unity Developer at Acme", card.GetProperty("title").GetString());
+  }
+
+  [Fact]
+  public async Task UpdateVacancy_InvalidUrl_ReturnsValidationMessage()
+  {
+    await using var client = await ConnectAsync();
+    var id = await IngestAsync(client);
+    var expected = TextOf(await client.CallToolAsync(IngestTool, new Dictionary<string, object?> { ["url"] = "not a url" }));
+
+    var result = await client.CallToolAsync(UpdateTool, new Dictionary<string, object?>
+    {
+      ["id"] = id,
+      ["url"] = "not a url",
+    });
+
+    Assert.True(result.IsError);
+    Assert.Equal(expected, TextOf(result));
   }
 
   public void Dispose()
