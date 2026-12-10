@@ -64,6 +64,32 @@ Claude Desktop's local config starts stdio servers, so the HTTP endpoint is brid
 
 Companies are shared by all profiles. A company created or changed by these tools is marked **needs review** until it is saved in the UI.
 
+## Skills
+
+Tools give Claude capabilities, a skill gives it the procedure. They live in [`skills/`](../skills) and need the MCP server connected as above.
+
+| Skill | What it does |
+| --- | --- |
+| `karajob-ingest` | A vacancy link or pasted posting → a card in Inbox with a score and a rationale for each fitting track. |
+
+**Claude Code**: copy the skill folder into your user skills (run from the repository root):
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+```
+
+```powershell
+Copy-Item -Recurse -Force skills\karajob-ingest "$HOME\.claude\skills\"
+```
+
+**claude.ai and Claude Desktop**: zip the folder and upload it in the Skills settings:
+
+```powershell
+tar -a -cf karajob-ingest.zip -C skills karajob-ingest
+```
+
+Copy or upload it again after the skill changes.
+
 ## Check from a terminal
 
 Windows PowerShell 5.1 (inner quotes escaped for the native argument parser):
