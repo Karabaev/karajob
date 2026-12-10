@@ -10,6 +10,7 @@ public partial class ProductSkillsTests
 {
   private const string SkillFileName = "SKILL.md";
   private const string IngestSkill = "karajob-ingest";
+  private const string WeeklyReviewSkill = "karajob-weekly-review";
   private const string LicenseFileName = "LICENSE-career-ops.txt";
   private const int MaxDescriptionLength = 1024;
 
@@ -18,6 +19,8 @@ public partial class ProductSkillsTests
   private static string IngestSkillFile => Path.Combine(SkillsRoot, IngestSkill, SkillFileName);
 
   private static string IngestLicenseFile => Path.Combine(SkillsRoot, IngestSkill, LicenseFileName);
+
+  private static string WeeklyReviewSkillFile => Path.Combine(SkillsRoot, WeeklyReviewSkill, SkillFileName);
 
   [Fact]
   public void IngestSkill_SkillFile_Exists()
@@ -125,6 +128,25 @@ public partial class ProductSkillsTests
     var text = File.ReadAllText(IngestSkillFile);
 
     Assert.True(text.Contains(LicenseFileName, StringComparison.Ordinal), $"{Relative(IngestSkillFile)} does not reference {LicenseFileName}.");
+  }
+
+  [Fact]
+  public void WeeklyReviewSkill_SkillFile_Exists()
+  {
+    AssertFileExists(WeeklyReviewSkillFile);
+  }
+
+  [Theory]
+  [InlineData("get_track_report")]
+  [InlineData("record_checkin")]
+  [InlineData("record_decision")]
+  public void WeeklyReviewSkill_Text_MentionsTool(string tool)
+  {
+    AssertFileExists(WeeklyReviewSkillFile);
+
+    var tokens = BacktickedTokens(WeeklyReviewSkillFile).ToList();
+
+    Assert.True(tokens.Contains(tool), $"{Relative(WeeklyReviewSkillFile)} does not mention `{tool}`.");
   }
 
   private static List<string> SkillFiles()

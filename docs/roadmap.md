@@ -203,7 +203,7 @@ Stored in `skills/karajob-*/SKILL.md` (not `.claude/skills/`, which holds the de
 
 - [x] #151 `karajob-ingest` (based on the career-ops evaluation mode): link → read → extract fields → `ingest_vacancy` → evaluate against the active tracks → `set_match`. Do not invent the salary range.
 - [ ] #152 `karajob-apply` (based on the career-ops CV mode): gap analysis vacancy vs CV and master profile, a cover letter from the track positioning and company projects → `save_cover_letter_draft`. Nothing that is absent from the master profile.
-- [ ] #153 `karajob-weekly-review`: track reports → motivation/confidence → the decision tree → check-in and decision after confirmation.
+- [x] #153 `karajob-weekly-review`: track reports → motivation/confidence → the decision tree → check-in and decision after confirmation.
 - [ ] #154 `karajob-company-research`: the studio website → description, projects, the careers page URL → `upsert_company` / `add_company_project`.
 - [ ] #155 Meetings in the skills: an invitation in chat → a Google Calendar event through the connector → `add_event` with the event ID.
 
@@ -250,7 +250,7 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 - [ ] Claude Code and Claude Desktop are connected to `/mcp` with a profile token, and the data of different profiles is not mixed.
 - [ ] "Add \<url>" in chat creates an Inbox card with an AI badge, a matched or created company and scores by track.
 - [ ] A cover letter draft written by `karajob-apply` is on the card and lands in the "I applied" dialog.
-- [ ] A Weekly Review has been run through `karajob-weekly-review`, and the check-in and decision were recorded after confirmation.
+- [x] A Weekly Review has been run through `karajob-weekly-review`, and the check-in and decision were recorded after confirmation.
 - [ ] An interview invitation became a Google Calendar event linked from the vacancy timeline.
 - [ ] A LinkedIn vacancy has been added with the bookmarklet together with its page text.
 - [ ] A new Unity posting at a scanned studio appeared in Inbox matched to its track, and a Telegram message about it arrived.
