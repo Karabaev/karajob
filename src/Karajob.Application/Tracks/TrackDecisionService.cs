@@ -20,6 +20,19 @@ public class TrackDecisionService(
 {
   public async Task<CheckInDetails> SaveCheckInAsync(Guid trackId, CheckInInput input, CancellationToken cancellationToken = default)
   {
+    var result = await StoreCheckInAsync(trackId, input, keepNoteWhenBlank: false, cancellationToken);
+    return result.CheckIn;
+  }
+
+  public Task<CheckInRecordResult> RecordCheckInAsync(Guid trackId, CheckInRecordInput input, CancellationToken cancellationToken = default)
+  {
+    var day = input.Day ?? UserTime.LocalDate(timeProvider.GetUtcNow().UtcDateTime, currentUser.TimeZone);
+    var checkIn = new CheckInInput(day, input.Motivation, input.Confidence, input.Note);
+    return StoreCheckInAsync(trackId, checkIn, keepNoteWhenBlank: true, cancellationToken);
+  }
+
+  private async Task<CheckInRecordResult> StoreCheckInAsync(Guid trackId, CheckInInput input, bool keepNoteWhenBlank, CancellationToken cancellationToken)
+  {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
     var status = await FindStatusAsync(db, trackId, cancellationToken);
     var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -53,6 +66,7 @@ public class TrackDecisionService(
     }
 
     var checkIn = await db.TrackCheckIns.FirstOrDefaultAsync(c => c.TrackId == trackId && c.Week == week, cancellationToken);
+    var updatedExisting = checkIn is not null;
     if (checkIn is null)
     {
       checkIn = new TrackCheckIn(currentUser.UserId, trackId, week, input.Motivation, input.Confidence, input.Note, now);
@@ -60,16 +74,12 @@ public class TrackDecisionService(
     }
     else
     {
-      checkIn.Update(input.Motivation, input.Confidence, input.Note, now);
+      var note = keepNoteWhenBlank && string.IsNullOrWhiteSpace(input.Note) ? checkIn.Note : input.Note;
+      checkIn.Update(input.Motivation, input.Confidence, note, now);
     }
 
     await db.SaveChangesAsync(cancellationToken);
-    return ToDetails(checkIn);
-  }
-
-  public Task<CheckInRecordResult> RecordCheckInAsync(Guid trackId, CheckInRecordInput input, CancellationToken cancellationToken = default)
-  {
-    throw new NotImplementedException();
+    return new CheckInRecordResult(ToDetails(checkIn), updatedExisting);
   }
 
   public async Task<IReadOnlyList<CheckInDetails>> ListCheckInsAsync(Guid trackId, CancellationToken cancellationToken = default)

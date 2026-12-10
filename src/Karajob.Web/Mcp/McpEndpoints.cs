@@ -23,7 +23,8 @@ public static class McpEndpoints
       .WithTools<CvTools>()
       .WithTools<MasterProfileTools>()
       .WithTools<CompanyTools>()
-      .WithTools<VacancyTools>();
+      .WithTools<VacancyTools>()
+      .WithTools<TrackTools>();
     return services;
   }
 
