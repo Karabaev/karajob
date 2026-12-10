@@ -1,0 +1,12 @@
+.company-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+  text-decoration: inherit;
+}
+
+.company-label-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

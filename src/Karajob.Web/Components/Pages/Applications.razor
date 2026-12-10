@@ -48,7 +48,18 @@ else
       <MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
-      <MudTd DataLabel="@L["Pages.ColVacancy"]"><MudLink Href="@($"/vacancies/{context.VacancyId}")">@Title(context)</MudLink></MudTd>
+      <MudTd DataLabel="@L["Pages.ColVacancy"]">
+        <MudLink Href="@($"/vacancies/{context.VacancyId}")">
+          @if (context.CompanyName is { } companyName)
+          {
+            <CompanyLabel Name="@companyName" IconUrl="@context.CompanyIconUrl">@Title(context)</CompanyLabel>
+          }
+          else
+          {
+            @Title(context)
+          }
+        </MudLink>
+      </MudTd>
       <MudTd DataLabel="@L["Pages.ColStatus"]">
         <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
           <MudChip T="string" Size="Size.Small" Color="@VacancyText.StageColor(context.Stage)">@VacancyText.Stage(context.Stage)</MudChip>

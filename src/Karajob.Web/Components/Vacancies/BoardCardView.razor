@@ -7,10 +7,17 @@
         {
           <strong>@Card.Title</strong>
         }
-        else if (Card.CompanyName is not null || Card.RoleName is not null)
+        else if (Card.CompanyName is not null)
         {
-          <strong>@(Card.CompanyName ?? "—")</strong>
-          <span> · @(Card.RoleName ?? "—")</span>
+          <CompanyLabel Name="@Card.CompanyName" IconUrl="@Card.CompanyIconUrl">
+            <strong>@Card.CompanyName</strong>
+            <span> · @(Card.RoleName ?? "—")</span>
+          </CompanyLabel>
+        }
+        else if (Card.RoleName is not null)
+        {
+          <strong>—</strong>
+          <span> · @Card.RoleName</span>
         }
         else
         {
@@ -19,7 +26,16 @@
       </MudLink>
       @if (Card.Title is not null && (Card.CompanyName is not null || Card.RoleName is not null))
       {
-        <MudText Typo="Typo.body2">@(Card.CompanyName ?? "—") · @(Card.RoleName ?? "—")</MudText>
+        <MudText Typo="Typo.body2" HtmlTag="div">
+          @if (Card.CompanyName is not null)
+          {
+            <CompanyLabel Name="@Card.CompanyName" IconUrl="@Card.CompanyIconUrl">@Card.CompanyName · @(Card.RoleName ?? "—")</CompanyLabel>
+          }
+          else
+          {
+            @($"— · {Card.RoleName}")
+          }
+        </MudText>
       }
       <MudStack Row="true" Spacing="1" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
         <MudTooltip Text="@_enteredAt">
