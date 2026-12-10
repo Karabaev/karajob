@@ -67,6 +67,11 @@ public class TrackDecisionService(
     return ToDetails(checkIn);
   }
 
+  public Task<CheckInRecordResult> RecordCheckInAsync(Guid trackId, CheckInRecordInput input, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
   public async Task<IReadOnlyList<CheckInDetails>> ListCheckInsAsync(Guid trackId, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
