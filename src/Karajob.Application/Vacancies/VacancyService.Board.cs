@@ -1,5 +1,6 @@
 using Karajob.Application.Cvs;
 using Karajob.Application.Common;
+using Karajob.Application.Companies;
 using Karajob.Domain.Applications;
 using Karajob.Domain.Common;
 using Karajob.Domain.Vacancies;
@@ -22,9 +23,9 @@ public partial class VacancyService
     var vacancies = await query.Include(v => v.Application).ToListAsync(cancellationToken);
     var companyIds = vacancies.Where(v => v.CompanyId is not null).Select(v => v.CompanyId!.Value).Distinct().ToList();
     var roleIds = vacancies.Where(v => v.RoleId is not null).Select(v => v.RoleId!.Value).Distinct().ToList();
-    var companyNames = await db.Companies.AsNoTracking()
+    var companies = await db.Companies.AsNoTracking()
       .Where(c => companyIds.Contains(c.Id))
-      .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+      .ToDictionaryAsync(c => c.Id, cancellationToken);
     var roleNames = await db.Roles.AsNoTracking()
       .Where(r => roleIds.Contains(r.Id))
       .ToDictionaryAsync(r => r.Id, r => r.Name, cancellationToken);
@@ -49,17 +50,19 @@ public partial class VacancyService
       .Select(v =>
       {
         var events = activity[v.Id];
+        var company = v.CompanyId is { } companyId ? companies[companyId] : null;
         return new BoardCard(
           v.Id,
           v.Url,
           v.Title,
-          v.CompanyId is { } companyId ? companyNames[companyId] : null,
+          company?.Name,
           v.RoleId is { } roleId ? roleNames[roleId] : null,
           v.Stage,
           v.Application?.Outcome,
           events.StageEnteredAt,
           StaleApplicationRule.IdleDays(events.StageEnteredAt, now, zone),
-          v.Stage == VacancyStage.Applied && StaleApplicationRule.IsStale(events.LastActivity, now, maturationDays, zone));
+          v.Stage == VacancyStage.Applied && StaleApplicationRule.IsStale(events.LastActivity, now, maturationDays, zone),
+          company is null ? null : CompanyService.IconUrl(company));
       })
       .ToList();
 

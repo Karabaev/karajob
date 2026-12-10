@@ -1,0 +1,19 @@
+.company-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The offsets center the 24px icon on the input line, below the shrunk label. */
+.company-field-icon {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  pointer-events: none;
+}
+
+.company-field-selected ::deep input.mud-input-root {
+  padding-left: 32px;
+}

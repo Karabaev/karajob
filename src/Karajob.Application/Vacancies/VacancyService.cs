@@ -1,6 +1,7 @@
 using Karajob.Application.Resources;
 using Microsoft.Extensions.Localization;
 using Karajob.Application.Common;
+using Karajob.Application.Companies;
 using Karajob.Application.Persistence;
 using Karajob.Application.Users;
 using Karajob.Domain.Applications;
@@ -35,25 +36,30 @@ public partial class VacancyService(
     var vacancies = await db.Vacancies.AsNoTracking().Where(v => v.Stage == stage).ToListAsync(cancellationToken);
     var companyIds = vacancies.Where(v => v.CompanyId is not null).Select(v => v.CompanyId!.Value).Distinct().ToList();
     var roleIds = vacancies.Where(v => v.RoleId is not null).Select(v => v.RoleId!.Value).Distinct().ToList();
-    var companyNames = await db.Companies.AsNoTracking()
+    var companies = await db.Companies.AsNoTracking()
       .Where(c => companyIds.Contains(c.Id))
-      .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+      .ToDictionaryAsync(c => c.Id, cancellationToken);
     var roleNames = await db.Roles.AsNoTracking()
       .Where(r => roleIds.Contains(r.Id))
       .ToDictionaryAsync(r => r.Id, r => r.Name, cancellationToken);
 
     return vacancies
       .OrderByDescending(v => v.DiscoveredAt)
-      .Select(v => new VacancyListItem(
-        v.Id,
-        v.Url,
-        v.Title,
-        v.CompanyId is { } companyId ? companyNames[companyId] : null,
-        v.RoleId is { } roleId ? roleNames[roleId] : null,
-        v.Stage,
-        v.DiscoveredAt,
-        v.Notes,
-        v.Source))
+      .Select(v =>
+      {
+        var company = v.CompanyId is { } companyId ? companies[companyId] : null;
+        return new VacancyListItem(
+          v.Id,
+          v.Url,
+          v.Title,
+          company?.Name,
+          v.RoleId is { } roleId ? roleNames[roleId] : null,
+          v.Stage,
+          v.DiscoveredAt,
+          v.Notes,
+          v.Source,
+          company is null ? null : CompanyService.IconUrl(company));
+      })
       .ToList();
   }
 
@@ -529,14 +535,9 @@ public partial class VacancyService(
 
   private async Task<VacancyDetails> BuildDetailsAsync(IKarajobDbContext db, Vacancy vacancy, CancellationToken cancellationToken)
   {
-    string? companyName = null;
-    if (vacancy.CompanyId is { } companyId)
-    {
-      companyName = await db.Companies.AsNoTracking()
-        .Where(c => c.Id == companyId)
-        .Select(c => c.Name)
-        .FirstAsync(cancellationToken);
-    }
+    var company = vacancy.CompanyId is { } companyId
+      ? await db.Companies.AsNoTracking().FirstAsync(c => c.Id == companyId, cancellationToken)
+      : null;
 
     string? jobBoardName = null;
     if (vacancy.JobBoardId is { } jobBoardId)
@@ -568,7 +569,7 @@ public partial class VacancyService(
       vacancy.Url,
       vacancy.Title,
       vacancy.CompanyId,
-      companyName,
+      company?.Name,
       vacancy.RoleId,
       vacancy.LocationId,
       vacancy.JobBoardId,
@@ -594,7 +595,9 @@ public partial class VacancyService(
       similar,
       vacancy.ClosedFromStage,
       vacancy.ReopenTarget,
-      matches);
+      matches,
+      company?.Slug,
+      company is null ? null : CompanyService.IconUrl(company));
   }
 
   private static async Task<IReadOnlyList<SimilarVacancy>> FindSimilarAsync(
