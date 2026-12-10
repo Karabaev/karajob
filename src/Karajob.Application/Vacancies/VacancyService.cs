@@ -375,7 +375,7 @@ public partial class VacancyService(
       .FirstOrDefaultAsync(cancellationToken);
   }
 
-  private async Task<string?> FindTracksErrorAsync(
+  internal async Task<string?> FindTracksErrorAsync(
     IKarajobDbContext db,
     List<Guid> trackIds,
     Vacancy? existing,

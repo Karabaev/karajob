@@ -41,26 +41,34 @@ public class VacancyTools
   }
 
   [McpServerTool(Name = "update_vacancy", Destructive = true, Idempotent = true, UseStructuredContent = true)]
-  [Description("Changes the fields of an existing vacancy. Omitted fields stay as they are; clearFields empties them.")]
+  [Description(
+    "Changes the fields of an existing vacancy, at any stage. Pass only what should change: an omitted or blank field stays as it is, "
+    + "and clearFields empties fields. The stage, track matches and scores, notes and the cover letter draft are never touched. "
+    + "Role, location, language, currency, job board, platforms and engines must match the directory; a value that does not match is not saved, "
+    + "the current one is kept and the warnings name the known values. "
+    + "The company is found or created as in ingest_vacancy; an existing company is never changed, and if it cannot be matched the current one is kept. "
+    + "Nothing at all is saved when the link is invalid or belongs to another vacancy, the new role does not fit a matched track, "
+    + "Url is in clearFields, or a field is both passed and in clearFields. "
+    + "changes lists the old and new value of every field that actually changed. Read the warnings.")]
   public static Task<VacancyUpdateResult> UpdateVacancyAsync(
     IngestService service,
     [Description("A vacancy id (from search_vacancies or ingest_vacancy).")] Guid id,
-    string? url = null,
-    string? title = null,
-    string? companyName = null,
-    string? companyWebsite = null,
-    string? role = null,
-    string? location = null,
+    [Description("The new link to the vacancy posting.")] string? url = null,
+    [Description("The vacancy title as posted.")] string? title = null,
+    [Description("The employer's name.")] string? companyName = null,
+    [Description("The company's own website, never a job board or ATS page. Its domain identifies the company. Used only with companyName.")] string? companyWebsite = null,
+    [Description("Role name from the directory, for example \"Unity Developer\".")] string? role = null,
+    [Description("Location name from the directory, for example \"EU\" or \"Serbia\".")] string? location = null,
     WorkFormat? workFormat = null,
-    string? language = null,
-    long? salaryMin = null,
-    long? salaryMax = null,
-    string? salaryCurrency = null,
-    string? description = null,
-    string? jobBoard = null,
-    string[]? platforms = null,
-    string[]? engines = null,
-    VacancyField[]? clearFields = null,
+    [Description("The posting's language: a directory name or an ISO code, for example \"en\".")] string? language = null,
+    [Description("Only if the posting states it; never estimate. Passing salaryMin or salaryMax replaces the whole salary: min, max and currency.")] long? salaryMin = null,
+    [Description("Only if the posting states it; never estimate. A bound that is not passed is removed from the salary.")] long? salaryMax = null,
+    [Description("ISO currency code of the salary, for example \"EUR\". Required with salaryMin or salaryMax; changes nothing without them.")] string? salaryCurrency = null,
+    [Description("The posting's text. Replaces the current description.")] string? description = null,
+    [Description("Job board name from the directory.")] string? jobBoard = null,
+    [Description("Platform names from the directory, for example \"PC\". Replaces the whole list.")] string[]? platforms = null,
+    [Description("Engine names from the directory, for example \"Godot\". Replaces the whole list.")] string[]? engines = null,
+    [Description("Fields to empty. Url cannot be cleared.")] VacancyField[]? clearFields = null,
     CancellationToken cancellationToken = default)
   {
     var input = new VacancyUpdateInput(
