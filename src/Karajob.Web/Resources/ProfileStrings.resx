@@ -61,4 +61,9 @@
   <data name="Telegram.Owner1" xml:space="preserve"><value>Open @BotFather in Telegram, send /newbot and follow the prompts, then copy the token.</value></data>
   <data name="Telegram.Owner2" xml:space="preserve"><value>In the Karajob .env file set TELEGRAM__BOTTOKEN=&lt;token&gt; and KARAJOB__BASEURL=https://your-karajob-host (the address you open Karajob at; it is used for links in messages).</value></data>
   <data name="Telegram.Owner3" xml:space="preserve"><value>Run docker compose up -d to restart. No public address is needed: the bot polls Telegram.</value></data>
+  <data name="Profile.TabCoverLetter" xml:space="preserve"><value>Cover letter</value></data>
+  <data name="CoverLetter.Title" xml:space="preserve"><value>Cover letter</value></data>
+  <data name="CoverLetter.Description" xml:space="preserve"><value>Tell the assistant how your cover letters should be written: tone, length, what to mention or avoid.</value></data>
+  <data name="CoverLetter.Instructions" xml:space="preserve"><value>Instructions</value></data>
+  <data name="CoverLetter.EmptyHint" xml:space="preserve"><value>When empty, the letter is short and direct (150-250 words).</value></data>
 </root>

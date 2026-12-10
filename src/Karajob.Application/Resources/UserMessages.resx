@@ -7,4 +7,5 @@
   <data name="Error.NameRequired" xml:space="preserve"><value>Enter a name.</value></data>
   <data name="Error.ColorInvalid" xml:space="preserve"><value>Choose a color.</value></data>
   <data name="Error.TimeZoneInvalid" xml:space="preserve"><value>Choose a time zone.</value></data>
+  <data name="Error.CoverLetterInstructionsTooLong" xml:space="preserve"><value>Use at most {0} characters.</value></data>
 </root>

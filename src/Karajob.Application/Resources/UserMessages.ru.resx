@@ -7,4 +7,5 @@
   <data name="Error.NameRequired" xml:space="preserve"><value>Введите имя.</value></data>
   <data name="Error.ColorInvalid" xml:space="preserve"><value>Выберите цвет.</value></data>
   <data name="Error.TimeZoneInvalid" xml:space="preserve"><value>Выберите часовой пояс.</value></data>
+  <data name="Error.CoverLetterInstructionsTooLong" xml:space="preserve"><value>Не более {0} символов.</value></data>
 </root>

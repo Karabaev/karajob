@@ -11,7 +11,7 @@ public class User
   public string Name { get; set => field = Require.NotBlank(value); }
   public string Color { get; set => field = Normalize.HexColor(value); }
   public string TimeZoneId { get; set => field = UserTime.NormalizeId(value); }
-  public string? CoverLetterInstructions { get; set; }
+  public string? CoverLetterInstructions { get; set => field = NormalizeCoverLetterInstructions(value); }
   public DateTime CreatedAt { get; private set; }
   public string? ApiTokenHash { get; private set; }
   public DateTime? ApiTokenCreatedAt { get; private set; }
@@ -74,5 +74,18 @@ public class User
   {
     ApiTokenHash = null;
     ApiTokenCreatedAt = null;
+  }
+
+  private static string? NormalizeCoverLetterInstructions(string? value)
+  {
+    if (string.IsNullOrWhiteSpace(value)) return null;
+
+    var trimmed = value.Trim();
+    if (trimmed.Length > MaxCoverLetterInstructionsLength)
+    {
+      throw new ArgumentException($"Cover letter instructions are limited to {MaxCoverLetterInstructionsLength} characters.", nameof(value));
+    }
+
+    return trimmed;
   }
 }

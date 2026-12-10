@@ -1,1 +1,62 @@
-@* Not implemented yet. *@
+@using Karajob.Domain.Users
+@inject UserService Users
+@inject ProfileCurrentUser CurrentUser
+@inject ISnackbar Snackbar
+
+@if (_loaded)
+{
+  <MudStack Spacing="3">
+    <MudText Typo="Typo.h6" HtmlTag="h2">@L["CoverLetter.Title"]</MudText>
+    <MudText Typo="Typo.body2">@L["CoverLetter.Description"]</MudText>
+    <MudTextField T="string" Class="cover-letter-instructions" Label="@L["CoverLetter.Instructions"]" Variant="Variant.Outlined"
+                  Lines="8" Sizing="InputSizing.Auto" Immediate="true" Counter="User.MaxCoverLetterInstructionsLength"
+                  HelperText="@L["CoverLetter.EmptyHint"]"
+                  @bind-Value="_instructions" @bind-Value:after="ClearError"
+                  Error="_error is not null" ErrorText="@_error" />
+    <div class="d-flex justify-end">
+      <MudButton Class="cover-letter-save" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="SaveAsync">
+        @L["Profile.Save"]
+      </MudButton>
+    </div>
+  </MudStack>
+}
+
+@code {
+  private bool _loaded;
+  private string? _instructions;
+  private string? _error;
+  private bool _saving;
+
+  protected override async Task OnInitializedAsync()
+  {
+    _instructions = await Users.GetCoverLetterInstructionsAsync(CurrentUser.UserId);
+    _loaded = true;
+  }
+
+  private void ClearError()
+  {
+    _error = null;
+  }
+
+  private async Task SaveAsync()
+  {
+    if (_saving) return;
+
+    _saving = true;
+    try
+    {
+      await Users.SetCoverLetterInstructionsAsync(CurrentUser.UserId, _instructions);
+      _instructions = await Users.GetCoverLetterInstructionsAsync(CurrentUser.UserId);
+      _error = null;
+      Snackbar.Add(L["Profile.Saved"], Severity.Success);
+    }
+    catch (ValidationFailedException ex)
+    {
+      _error = ex.Errors.GetValueOrDefault(nameof(User.CoverLetterInstructions));
+    }
+    finally
+    {
+      _saving = false;
+    }
+  }
+}
