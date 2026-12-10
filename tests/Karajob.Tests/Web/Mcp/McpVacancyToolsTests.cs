@@ -721,7 +721,8 @@ public class McpVacancyToolsTests : IDisposable
     });
 
     Assert.True(result.IsError);
-    Assert.Equal(expected, TextOf(result));
+    // The SDK names the invoked tool in the error text; the rest must match.
+    Assert.Equal(expected.Replace(IngestTool, UpdateTool), TextOf(result));
   }
 
   public void Dispose()
