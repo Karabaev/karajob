@@ -75,13 +75,17 @@ Tools give Claude capabilities, a skill gives it the procedure. They live in [`s
 **Claude Code**: copy the skill folder into your user skills (run from the repository root):
 
 ```powershell
+New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+```
+
+```powershell
 Copy-Item -Recurse -Force skills\karajob-ingest "$HOME\.claude\skills\"
 ```
 
 **claude.ai and Claude Desktop**: zip the folder and upload it in the Skills settings:
 
 ```powershell
-Compress-Archive -Force -Path skills\karajob-ingest -DestinationPath karajob-ingest.zip
+tar -a -cf karajob-ingest.zip -C skills karajob-ingest
 ```
 
 Copy or upload it again after the skill changes.

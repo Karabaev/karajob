@@ -41,8 +41,8 @@ Pass only what the posting actually says. A missing field is better than a guess
 | `location` | A directory name, such as a country or a region. |
 | `workFormat` | Only if the posting states it. |
 | `language` | The language the posting is written in, as an ISO code. |
-| `salaryMin`, `salaryMax`, `salaryCurrency` | **Only if the posting states a salary. Never estimate**, not from the market, the title or the company. Whole amounts as written ("60k" is 60000), with the ISO currency code. Do not convert between currencies or periods. |
-| `description` | The posting's text itself (responsibilities, requirements, conditions, salary with its period), not your summary. Drop navigation and cookie banners. |
+| `salaryMin`, `salaryMax`, `salaryCurrency` | **Only if the posting states a salary. Never estimate**, not from the market, the title or the company. The tracker stores **gross amounts per month**, in whole units, with the ISO currency code. Divide a yearly figure by 12 ("60k a year" is 5000). If the salary is net, hourly or daily, leave these fields empty and tell the user. A period or gross/net that is not stated counts as unknown unless the amount makes it obvious. Never convert between currencies. |
+| `description` | The posting's text itself (responsibilities, requirements, conditions, the salary exactly as written), not your summary. Drop navigation and cookie banners. |
 
 ## 4. Add the card
 
@@ -60,15 +60,21 @@ If `ingest_vacancy` returned `alreadyExisted = true`: tell the user the card was
 
 ## 6. Score the tracks
 
-Which tracks to score: every active track whose primary or additional roles include the vacancy's role. If the vacancy has no role saved, every active track. Score each of them, **including bad fits**: a low score with its reason is useful. If no track fits the role, say so and record nothing.
+Which tracks to score: every active track whose primary or additional roles include the vacancy's role. If the vacancy has no role saved, it depends on why:
 
-For the evidence, read each track's primary CV with `get_cv_text` (once per CV). If a track has no CV or the text is empty, use `get_master_profile`. If there is neither, score from the track description alone and say so in the rationale.
+- the role is unclear from the posting: every active track;
+- the posting's role is a track role under another name (the warning lists the directory names): the tracks with that role, and tell the user to set it on the card;
+- the posting is clearly a role no track has: none.
+
+Score each of the chosen tracks, **including bad fits**: a low score with its reason is useful. If no track fits the role, say so and record nothing.
+
+For the evidence, read each track's primary CV with `get_cv_text` (once per CV). If a track has no CV or the text is empty, use `get_master_profile`. If there is neither, score from the track's positioning and the search goal alone and say so in the rationale.
 
 Judge each track on:
 
 1. **Requirements against the CV.** First decide from the posting alone which requirements are must-haves and which are nice-to-haves, then look for evidence in the CV. Count only what the CV states; do not assume skills.
 2. **Fit with the track.** Role and level, positioning, location, work format, language.
-3. **The user's goal.** Must-haves from the search goal, and salary against the desired income when the posting states one. An unstated salary is neutral.
+3. **The user's goal.** Must-haves from the search goal, and salary against the desired monthly income when the posting states one. An unstated salary is neutral.
 4. **Red flags.** A work permit or passport the user may not have, on-site only against a remote track, a blacklisted company, signs the posting is stale or not genuine.
 
 Give one overall judgement from 0 to 100, not a formula:
