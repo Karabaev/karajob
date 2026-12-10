@@ -250,7 +250,7 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 - [ ] Claude Code and Claude Desktop are connected to `/mcp` with a profile token, and the data of different profiles is not mixed.
 - [ ] "Add \<url>" in chat creates an Inbox card with an AI badge, a matched or created company and scores by track.
 - [ ] A cover letter draft written by `karajob-apply` is on the card and lands in the "I applied" dialog.
-- [ ] A Weekly Review has been run through `karajob-weekly-review`, and the check-in and decision were recorded after confirmation.
+- [x] A Weekly Review has been run through `karajob-weekly-review`, and the check-in and decision were recorded after confirmation.
 - [ ] An interview invitation became a Google Calendar event linked from the vacancy timeline.
 - [ ] A LinkedIn vacancy has been added with the bookmarklet together with its page text.
 - [ ] A new Unity posting at a scanned studio appeared in Inbox matched to its track, and a Telegram message about it arrived.
