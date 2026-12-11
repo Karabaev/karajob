@@ -95,7 +95,7 @@
   protected override void OnParametersSet()
   {
     _next = BoardMoves.Next(Card.Stage);
-    _openUrl = VacancyText.OpenableUrl(Card.Url);
+    _openUrl = WebLink.Openable(Card.Url);
     _enteredAt = Dates.FormatDateTime(Card.StageEnteredAt);
   }
 

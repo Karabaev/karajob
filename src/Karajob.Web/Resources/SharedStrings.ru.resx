@@ -8,4 +8,5 @@
   <data name="MarkdownField.Preview" xml:space="preserve"><value>Превью</value></data>
   <data name="MarkdownField.Expand" xml:space="preserve"><value>Развернуть</value></data>
   <data name="MarkdownField.Collapse" xml:space="preserve"><value>Свернуть</value></data>
+  <data name="UrlField.Open" xml:space="preserve"><value>Открыть ссылку</value></data>
 </root>

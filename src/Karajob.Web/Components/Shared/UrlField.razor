@@ -1,4 +1,22 @@
+@inject IStringLocalizer<SharedStrings> L
+
+<MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="url-field">
+  <MudTextField @ref="_field" T="string" Class="@Class" Label="@Label" Placeholder="@Placeholder" HelperText="@HelperText"
+                Required="Required" Error="Error" ErrorText="@ErrorText" OnKeyDown="OnKeyDown"
+                Value="@Value" ValueChanged="ValueChanged"
+                InputType="InputType.Url" Immediate="true" FullWidth="true" spellcheck="false" />
+  @if (WebLink.Openable(Value) is { } openUrl)
+  {
+    <MudTooltip Text="@L["UrlField.Open"]">
+      <MudIconButton Class="url-field-open" Icon="@Icons.Material.Filled.OpenInNew" aria-label="@L["UrlField.Open"]"
+                     Href="@openUrl" Target="_blank" rel="noopener noreferrer" />
+    </MudTooltip>
+  }
+</MudStack>
+
 @code {
+  private MudTextField<string> _field = null!;
+
   [Parameter]
   public string? Value { get; set; }
 
@@ -31,6 +49,6 @@
 
   public ValueTask FocusAsync()
   {
-    throw new NotImplementedException();
+    return _field.FocusAsync();
   }
 }

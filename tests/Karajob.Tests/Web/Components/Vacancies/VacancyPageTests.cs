@@ -100,7 +100,7 @@ public class VacancyPageTests : VacancyWebFixture
 
     cut.WaitForAssertion(() =>
     {
-      var link = cut.Find(".vacancy-open-link");
+      var link = cut.Find(".url-field-open");
       Assert.Equal(created.Url, link.GetAttribute("href"));
       Assert.Equal("_blank", link.GetAttribute("target"));
       Assert.Contains("noopener", link.GetAttribute("rel"));
@@ -109,7 +109,7 @@ public class VacancyPageTests : VacancyWebFixture
 
   [Theory]
   [InlineData(".vacancy-fetch-title", "Fetch the title from the link")]
-  [InlineData(".vacancy-open-link", "Open the link")]
+  [InlineData(".url-field-open", "Open the link")]
   public async Task Render_IconButton_HasAccessibleLabel(string selector, string label)
   {
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1"));
@@ -124,12 +124,12 @@ public class VacancyPageTests : VacancyWebFixture
   {
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1"));
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForElement(".vacancy-open-link");
+    cut.WaitForElement(".url-field-open");
 
     cut.Find(".vacancy-url input").Input("https://example.org/careers/7");
 
     cut.WaitForAssertion(() =>
-      Assert.Equal("https://example.org/careers/7", cut.Find(".vacancy-open-link").GetAttribute("href")));
+      Assert.Equal("https://example.org/careers/7", cut.Find(".url-field-open").GetAttribute("href")));
   }
 
   [Theory]
@@ -139,11 +139,11 @@ public class VacancyPageTests : VacancyWebFixture
   {
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1"));
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForElement(".vacancy-open-link");
+    cut.WaitForElement(".url-field-open");
 
     cut.Find(".vacancy-url input").Input(value);
 
-    cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".vacancy-open-link")));
+    cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".url-field-open")));
   }
 
   [Fact]
@@ -152,7 +152,7 @@ public class VacancyPageTests : VacancyWebFixture
     var cut = Context.Render<VacancyPage>();
 
     cut.WaitForElement(".vacancy-url");
-    Assert.Empty(cut.FindAll(".vacancy-open-link"));
+    Assert.Empty(cut.FindAll(".url-field-open"));
   }
 
   [Fact]
