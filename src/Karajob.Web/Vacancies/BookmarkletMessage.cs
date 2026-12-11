@@ -39,8 +39,16 @@ public static class BookmarkletMessage
     if (!data.TryGetProperty(name, out var property) || property.ValueKind == JsonValueKind.Null) return true;
     if (property.ValueKind != JsonValueKind.String) return false;
 
-    value = property.GetString();
-    return true;
+    try
+    {
+      value = property.GetString();
+      return true;
+    }
+    catch (InvalidOperationException)
+    {
+      // JavaScript strings may hold half of a surrogate pair, which has no .NET representation here.
+      return false;
+    }
   }
 
   // The description is Markdown, where single line breaks collapse, so every line becomes a paragraph.

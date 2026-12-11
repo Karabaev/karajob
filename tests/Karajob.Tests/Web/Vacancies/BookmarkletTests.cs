@@ -41,6 +41,7 @@ public class BookmarkletTests
   [InlineData("karajob:ready")]
   [InlineData("karajob:page")]
   [InlineData("50000")]
+  [InlineData("slice(0, 50000).toWellFormed()")]
   public void Build_BaseUri_ScriptContainsProtocolValue(string value)
   {
     Assert.Contains(value, Script("https://karajob.example/"));

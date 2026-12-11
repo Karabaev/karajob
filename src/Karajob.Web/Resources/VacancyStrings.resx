@@ -157,4 +157,5 @@
   <data name="AddVacancy.Description" xml:space="preserve"><value>Description (text of the page)</value></data>
   <data name="AddVacancy.SaveDescription" xml:space="preserve"><value>Save page text</value></data>
   <data name="AddVacancy.DescriptionSaved" xml:space="preserve"><value>Page text saved to the card</value></data>
+  <data name="AddVacancy.DescriptionExists" xml:space="preserve"><value>The card already has a description</value></data>
 </root>

@@ -13,7 +13,8 @@ public static class Bookmarklet
       const selected = String(window.getSelection()).trim();
       const main = document.querySelector('main, [role=main], article');
       const text = selected || (main && main.innerText.trim()) || document.body.innerText;
-      const page = { type: '__PAGE__', url: location.href, title: document.title, text: text.slice(0, __LIMIT__) };
+      // Cutting the text can split an emoji, and the server cannot read half of one.
+      const page = { type: '__PAGE__', url: location.href, title: document.title.toWellFormed(), text: text.slice(0, __LIMIT__).toWellFormed() };
       const popup = window.open(
         quickAdd + '&url=' + encodeURIComponent(page.url) + '&title=' + encodeURIComponent(page.title),
         '_blank',

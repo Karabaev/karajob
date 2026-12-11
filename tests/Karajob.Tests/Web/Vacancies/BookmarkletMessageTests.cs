@@ -114,6 +114,16 @@ public class BookmarkletMessageTests
     Assert.Null(BookmarkletMessage.Parse(Json(json), Origin));
   }
 
+  [Theory]
+  [InlineData("\"title\":\"a\\ud83d\"")]
+  [InlineData("\"text\":\"a\\ud83d\"")]
+  public void Parse_HalfOfSurrogatePair_ReturnsNull(string property)
+  {
+    var json = $$"""{"type":"karajob:page","url":"{{Url}}",{{property}}}""";
+
+    Assert.Null(BookmarkletMessage.Parse(Json(json), Origin));
+  }
+
   [Fact]
   public void Parse_TitleAndTextAbsent_ReturnsPageWithNulls()
   {

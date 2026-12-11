@@ -64,7 +64,8 @@
       </MudButton>
       @if (ShowsDescription)
       {
-        <MudButton Class="quick-add-save-description" Variant="Variant.Outlined" Color="Color.Primary" Disabled="_saving" OnClick="SaveDescriptionOnlyAsync">
+        <MudButton Class="quick-add-save-description" Variant="Variant.Outlined" Color="Color.Primary"
+                   Disabled="@(_saving || string.IsNullOrWhiteSpace(_description))" OnClick="SaveDescriptionOnlyAsync">
           @L["AddVacancy.SaveDescription"]
         </MudButton>
       }
@@ -326,7 +327,8 @@
     {
       if (!await SaveDescriptionAsync(existing))
       {
-        // The field is empty, or the card got a description elsewhere in the meantime.
+        // The card got a description elsewhere in the meantime.
+        Snackbar.Add(L["AddVacancy.DescriptionExists"], Severity.Warning);
         _existing = await VacancyService.FindByUrlAsync(existing.Url);
         return;
       }

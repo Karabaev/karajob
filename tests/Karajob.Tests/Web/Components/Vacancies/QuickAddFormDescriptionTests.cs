@@ -134,6 +134,34 @@ public class QuickAddFormDescriptionTests : VacancyWebFixture
   }
 
   [Fact]
+  public async Task SaveDescription_CardGotOneMeanwhile_KeepsItAndWarns()
+  {
+    var id = (await Vacancies.CreateAsync(Input(Url))).Id;
+    var cut = RenderExistingForm(PageText);
+    await MutateAsync(id, v => v.Description = "Original");
+
+    await ClickAsync(cut, SaveButton);
+
+    cut.WaitForAssertion(() =>
+    {
+      var snackbar = Assert.Single(Context.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
+      Assert.Equal(Severity.Warning, snackbar.Severity);
+    });
+    Assert.Equal("Original", (await LoadAsync(id)).Description);
+  }
+
+  [Fact]
+  public async Task SaveDescription_ClearedField_DisablesButton()
+  {
+    await Vacancies.CreateAsync(Input(Url));
+    var cut = RenderExistingForm(PageText);
+
+    await EnterDescriptionAsync(cut, string.Empty);
+
+    cut.WaitForAssertion(() => Assert.True(cut.Find(SaveButton).HasAttribute("disabled")));
+  }
+
+  [Fact]
   public async Task Open_CardWithoutDescription_DoesNotSaveIt()
   {
     var id = (await Vacancies.CreateAsync(Input(Url))).Id;
