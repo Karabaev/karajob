@@ -218,7 +218,12 @@ public partial class VacancyService
     await db.SaveChangesAsync(cancellationToken);
   }
 
-  public async Task ReopenAsync(Guid vacancyId, VacancyStage expectedStage, VacancyStage target, CancellationToken cancellationToken = default)
+  public async Task ReopenAsync(
+    Guid vacancyId,
+    VacancyStage expectedStage,
+    VacancyStage target,
+    string? note = null,
+    CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
     var vacancy = await FindVacancyAsync(db, vacancyId, cancellationToken);

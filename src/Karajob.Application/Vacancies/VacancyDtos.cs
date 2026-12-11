@@ -100,6 +100,8 @@ public record QuickAddInput(string Url, string? Note, string? Title = null);
 
 public record QuickAddResult(Guid VacancyId, bool AlreadyExisted, VacancyStage Stage);
 
+public record ExistingVacancy(Guid Id, string Url, string? Title, string? CompanyName, VacancyStage Stage, string? CompanyIconUrl = null);
+
 public record DismissInput(DismissReason Reason, string? Comment);
 
 public record BoardCard(

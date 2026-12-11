@@ -1,4 +1,5 @@
 using Bunit;
+using Karajob.Application.Vacancies;
 using Karajob.Domain.Vacancies;
 using Karajob.Tests.Web.Components.Shared;
 using Karajob.Tests.Web.Components.Vacancies;
@@ -89,6 +90,36 @@ public class QuickAddPageTests : VacancyWebFixture
     var cut = RenderAt("?url=" + Uri.EscapeDataString("https://example.com/jobs/7"));
 
     UrlFieldProbe.AssertOpens(cut, ".quick-add-url", "https://example.com/jobs/7");
+  }
+
+  [Fact]
+  public async Task Render_SharedLinkWithTitleOfExistingVacancy_ShowsExistingVacancy()
+  {
+    await Vacancies.CreateAsync(Input("https://example.com/jobs/7", title: "Stored title"));
+
+    var cut = RenderAt("?url=" + Uri.EscapeDataString("https://example.com/jobs/7") + "&title=Shared%20title");
+
+    var panel = cut.WaitForElement(".quick-add-existing", TimeSpan.FromSeconds(3));
+    Assert.Contains("Stored title", panel.TextContent);
+    Assert.Empty(cut.FindAll(".quick-add-title"));
+    Assert.Empty(cut.FindAll(".quick-add-submit"));
+  }
+
+  [Fact]
+  public async Task ReturnToInbox_SharedLinkOfDismissedVacancy_ReturnsItAndNavigatesToInbox()
+  {
+    var vacancy = await Vacancies.CreateAsync(Input("https://example.com/jobs/7", title: "Stored title"));
+    await Vacancies.DismissAsync(vacancy.Id, new DismissInput(DismissReason.WrongStack, null));
+    var cut = RenderAt("?url=" + Uri.EscapeDataString("https://example.com/jobs/7") + "&title=Shared%20title");
+    cut.WaitForElement(".quick-add-return", TimeSpan.FromSeconds(3));
+
+    await cut.InvokeAsync(() => cut.Find(".quick-add-return").Click());
+
+    var navigation = Context.Services.GetRequiredService<NavigationManager>();
+    cut.WaitForAssertion(
+      () => Assert.EndsWith("/inbox", navigation.Uri, StringComparison.OrdinalIgnoreCase),
+      TimeSpan.FromSeconds(3));
+    Assert.Equal(vacancy.Id, Assert.Single(await Vacancies.ListAsync(VacancyStage.Inbox)).Id);
   }
 
   private IRenderedComponent<QuickAddPage> RenderAt(string query)

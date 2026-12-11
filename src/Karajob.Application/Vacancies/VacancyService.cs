@@ -105,6 +105,21 @@ public partial class VacancyService(
       ?? throw new InvalidOperationException($"Saving vacancy {url} failed, and no existing vacancy has this URL.", saveError);
   }
 
+  public Task<ExistingVacancy?> FindByUrlAsync(string url, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
+  public Task ReturnToInboxAsync(Guid vacancyId, string? note, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
+  public Task AddNoteAsync(Guid vacancyId, string note, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
   public async Task<string?> FetchTitleAsync(string url, CancellationToken cancellationToken = default)
   {
     return await ReadTitleAsync(NormalizeUrlOrFail(url), cancellationToken);
