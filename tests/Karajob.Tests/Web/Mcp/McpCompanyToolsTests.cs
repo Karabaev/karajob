@@ -2,8 +2,10 @@ using System.Text.Json;
 using Karajob.Application.Companies;
 using Karajob.Application.Users;
 using Karajob.Infrastructure.Persistence;
+using Karajob.Tests.Application.Companies;
 using Karajob.Web.Users;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -261,6 +263,8 @@ public class McpCompanyToolsTests : IDisposable
 
   public McpCompanyToolsTests()
   {
-    factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.UseSetting("Files:RootDirectory", root));
+    factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
+      .UseSetting("Files:RootDirectory", root)
+      .ConfigureTestServices(services => services.AddSingleton<ISiteIconReader>(new StubSiteIconReader())));
   }
 }

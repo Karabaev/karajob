@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Karajob.Application.Companies;
 
-public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentUser currentUser, IStringLocalizer<CompanyMessages> localizer)
+public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentUser currentUser, IStringLocalizer<CompanyMessages> localizer, ISiteIconReader iconReader)
 {
   // Company pages live at /companies/{slug}; these slugs collide with fixed routes there.
   private static readonly HashSet<string> ReservedSlugs = ["new"];
@@ -108,6 +108,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       NeedsReview = needsReview,
     };
     SyncValues(company, normalized);
+    await RefreshIconAsync(company, null, cancellationToken);
 
     db.Companies.Add(company);
     await db.SaveChangesAsync(cancellationToken);
@@ -190,6 +191,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
     var company = await FindCompanyAsync(db, companyId, cancellationToken);
     var normalized = await ValidateAsync(db, input, companyId, cancellationToken);
+    var previousIconPage = IconPageUrl(company);
 
     company.ChangeSlug(normalized.Slug);
     company.Name = normalized.Name;
@@ -198,6 +200,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     company.Description = normalized.Description;
     company.NeedsReview = needsReview;
     SyncValues(company, normalized);
+    await RefreshIconAsync(company, previousIconPage, cancellationToken);
 
     await db.SaveChangesAsync(cancellationToken);
     return await BuildDetailsAsync(db, company, cancellationToken);
@@ -592,8 +595,35 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
 
   internal static string? IconUrl(Company company)
   {
-    var host = company.Website is null ? SortedDomains(company).FirstOrDefault() : new Uri(company.Website).Host;
-    return host is null ? null : $"https://{host}/favicon.ico";
+    if (company.IconUrl is not null)
+    {
+      return company.IconUrl;
+    }
+
+    var page = IconPageUrl(company);
+    return page is null ? null : $"https://{new Uri(page).Host}/favicon.ico";
+  }
+
+  private static string? IconPageUrl(Company company)
+  {
+    if (company.Website is not null)
+    {
+      return company.Website;
+    }
+
+    var domain = SortedDomains(company).FirstOrDefault();
+    return domain is null ? null : $"https://{domain}";
+  }
+
+  private async Task RefreshIconAsync(Company company, string? previousPageUrl, CancellationToken cancellationToken)
+  {
+    var pageUrl = IconPageUrl(company);
+    var icon = pageUrl is null ? null : await iconReader.ReadIconAsync(pageUrl, cancellationToken);
+    // A failed read keeps the known icon, unless it belongs to a page the company no longer points to.
+    if (icon is not null || pageUrl is null || pageUrl != previousPageUrl)
+    {
+      company.IconUrl = icon?.Url;
+    }
   }
 
   private static async Task<string?> FindEngineNameAsync(IKarajobDbContext db, Guid? engineId, CancellationToken cancellationToken)

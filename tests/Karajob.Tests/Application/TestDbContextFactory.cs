@@ -16,6 +16,7 @@ using Karajob.Application.Vacancies;
 using Karajob.Infrastructure.Cvs;
 using Karajob.Application.WeeklyReviews;
 using Karajob.Infrastructure.Users;
+using Karajob.Tests.Application.Companies;
 using Karajob.Tests.Application.Vacancies;
 using Karajob.Tests.Infrastructure.Persistence;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -24,9 +25,13 @@ namespace Karajob.Tests.Application;
 
 internal class TestDbContextFactory(SqliteTestDatabase database, Guid userId) : IKarajobDbContextFactory
 {
-  public static CompanyService CreateCompanyService(SqliteTestDatabase database, Guid userId)
+  public static CompanyService CreateCompanyService(SqliteTestDatabase database, Guid userId, ISiteIconReader? iconReader = null)
   {
-    return new CompanyService(new TestDbContextFactory(database, userId), new FixedCurrentUser(userId), TestLocalizer.For<CompanyMessages>());
+    return new CompanyService(
+      new TestDbContextFactory(database, userId),
+      new FixedCurrentUser(userId),
+      TestLocalizer.For<CompanyMessages>(),
+      iconReader ?? new StubSiteIconReader());
   }
 
   public static CompanyImportService CreateCompanyImportService(SqliteTestDatabase database, Guid userId)

@@ -189,6 +189,7 @@ Order: A → the rest. B, C, D, E are independent after #142; the skills in F co
 - [x] #147 Working with a vacancy: `set_match` (score + rationale per track, the matches are shown on the vacancy card), `move_vacancy` (same rules as the UI, never to Applied), `add_event`.
 - [x] #148 Cover letter draft: a field on the vacancy, the `save_cover_letter_draft` tool, shown on the card and prefilled into the "I applied" dialog.
 - [x] #213 Updating a vacancy: `update_vacancy` (partial update of the card fields, explicit `clearFields`; stage, scores and notes untouched) and the `karajob-vacancy-update` skill, which asks before overwriting filled fields.
+- [x] #219 Company icon from the website: on save the icon declared in the page HTML is stored, with `/favicon.ico` as the fallback (the `AddCompanyIconUrl` migration).
 
 ### D. Meetings
 

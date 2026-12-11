@@ -1,4 +1,5 @@
 using Karajob.Application.Companies;
+using Karajob.Tests.Application.Companies;
 using Karajob.Application.Cvs;
 using Karajob.Application.JobBoards;
 using Karajob.Application.Tracks;
@@ -25,6 +26,7 @@ public abstract class VacancyServiceFixture : IAsyncLifetime
   protected SqliteTestDatabase Database { get; private set; } = null!;
   protected VacancyService Service { get; private set; } = null!;
   protected CompanyService Companies { get; private set; } = null!;
+  internal StubSiteIconReader IconReader { get; } = new();
   protected JobBoardService JobBoards { get; private set; } = null!;
   protected TrackService Tracks { get; private set; } = null!;
   protected CvService Cvs { get; private set; } = null!;
@@ -232,7 +234,7 @@ public abstract class VacancyServiceFixture : IAsyncLifetime
   {
     Database = await SqliteTestDatabase.CreateAsync();
     Service = ServiceFor(SeedData.OwnerId);
-    Companies = TestDbContextFactory.CreateCompanyService(Database, SeedData.OwnerId);
+    Companies = TestDbContextFactory.CreateCompanyService(Database, SeedData.OwnerId, IconReader);
     JobBoards = TestDbContextFactory.CreateJobBoardService(Database, SeedData.OwnerId);
     Tracks = TestDbContextFactory.CreateTrackService(Database, SeedData.OwnerId, Clock);
     Cvs = CvsFor(SeedData.OwnerId);

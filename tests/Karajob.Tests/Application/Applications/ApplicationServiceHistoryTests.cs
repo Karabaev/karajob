@@ -56,6 +56,21 @@ public class ApplicationServiceHistoryTests : VacancyServiceFixture
   }
 
   [Fact]
+  public async Task ListHistoryAsync_CompanyWithDeclaredIcon_FillsDeclaredIconUrl()
+  {
+    IconReader.Icon = new SiteIcon("https://cdn.pixel-forge.example/theme/icon.png");
+    var company = await Companies.CreateAsync(
+      new CompanyInput("pixel-forge", "Pixel Forge", "https://pixel-forge.example", null, [], [], []));
+    var trackId = await CreateTrackAsync();
+    var vacancyId = await CreateOnBoardAsync(VacancyStage.Applied, trackId);
+    await MutateAsync(vacancyId, v => v.CompanyId = company.Id);
+
+    var item = Assert.Single(await ListAsync());
+
+    Assert.Equal("https://cdn.pixel-forge.example/theme/icon.png", item.CompanyIconUrl);
+  }
+
+  [Fact]
   public async Task ListHistoryAsync_NoCompany_HasNullCompanyIconUrl()
   {
     var trackId = await CreateTrackAsync();
