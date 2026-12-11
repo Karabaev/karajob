@@ -23,6 +23,7 @@
   <data name="Error.MeetingUrlInvalid" xml:space="preserve"><value>Enter a full link starting with http:// or https://</value></data>
   <data name="Error.TransitionDeleteForbidden" xml:space="preserve"><value>Stage transitions cannot be deleted</value></data>
   <data name="Error.NotInInbox" xml:space="preserve"><value>The vacancy is no longer in Inbox</value></data>
+  <data name="Error.NoteRequired" xml:space="preserve"><value>The note is empty.</value></data>
   <data name="Error.StageChanged" xml:space="preserve"><value>The vacancy stage has already changed</value></data>
   <data name="Error.TrackNotFound" xml:space="preserve"><value>Track not found</value></data>
   <data name="Error.TrackDisabled" xml:space="preserve"><value>The track is disabled</value></data>

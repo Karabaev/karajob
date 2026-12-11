@@ -40,7 +40,14 @@
   <data name="AddVacancy.Url" xml:space="preserve"><value>Ссылка на вакансию</value></data>
   <data name="AddVacancy.Title" xml:space="preserve"><value>Название (необязательно)</value></data>
   <data name="AddVacancy.Note" xml:space="preserve"><value>Заметка (необязательно)</value></data>
-  <data name="AddVacancy.AlreadyExists" xml:space="preserve"><value>Вакансия уже есть: {0}</value></data>
+  <data name="AddVacancy.Existing" xml:space="preserve"><value>Уже есть в трекере</value></data>
+  <data name="AddVacancy.OpenCard" xml:space="preserve"><value>Открыть карточку</value></data>
+  <data name="AddVacancy.ReturnToInbox" xml:space="preserve"><value>Вернуть в Inbox</value></data>
+  <data name="AddVacancy.Reopen" xml:space="preserve"><value>Переоткрыть</value></data>
+  <data name="AddVacancy.ReopenTitle" xml:space="preserve"><value>Переоткрыть вакансию</value></data>
+  <data name="AddVacancy.AddNote" xml:space="preserve"><value>Добавить заметку</value></data>
+  <data name="AddVacancy.Returned" xml:space="preserve"><value>Возвращено в Inbox</value></data>
+  <data name="AddVacancy.NoteAdded" xml:space="preserve"><value>Заметка добавлена</value></data>
   <data name="AddVacancy.Added" xml:space="preserve"><value>Добавлено в Inbox</value></data>
   <data name="AddVacancy.Open" xml:space="preserve"><value>Открыть</value></data>
   <data name="Event.Type" xml:space="preserve"><value>Тип</value></data>

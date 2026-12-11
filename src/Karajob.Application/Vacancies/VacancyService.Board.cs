@@ -218,21 +218,28 @@ public partial class VacancyService
     await db.SaveChangesAsync(cancellationToken);
   }
 
-  public async Task ReopenAsync(Guid vacancyId, VacancyStage expectedStage, VacancyStage target, CancellationToken cancellationToken = default)
+  public async Task ReopenAsync(
+    Guid vacancyId,
+    VacancyStage expectedStage,
+    VacancyStage target,
+    string? note = null,
+    CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
     var vacancy = await FindVacancyAsync(db, vacancyId, cancellationToken);
     EnsureStage(vacancy, expectedStage);
 
+    var now = timeProvider.GetUtcNow().UtcDateTime;
     try
     {
-      vacancy.Reopen(target, timeProvider.GetUtcNow().UtcDateTime);
+      vacancy.Reopen(target, now);
     }
     catch (StageTransitionException)
     {
       throw Failure(localizer["Error.CannotReopen"]);
     }
 
+    AddNoteEvent(vacancy, note, now);
     await db.SaveChangesAsync(cancellationToken);
   }
 

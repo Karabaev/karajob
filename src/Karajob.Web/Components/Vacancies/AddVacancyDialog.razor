@@ -1,6 +1,6 @@
 <MudDialog DefaultFocus="DefaultFocus.None">
   <DialogContent>
-    <QuickAddForm Completed="OnCompleted" Cancelled="OnCancelled" />
+    <QuickAddForm Completed="OnCompleted" Cancelled="OnCancelled" OpeningCard="Close" />
   </DialogContent>
 </MudDialog>
 
@@ -10,7 +10,12 @@
 
   private void OnCompleted(QuickAddResult result)
   {
-    MudDialog.Close(DialogResult.Ok(result.VacancyId));
+    Close(result.VacancyId);
+  }
+
+  private void Close(Guid vacancyId)
+  {
+    MudDialog.Close(DialogResult.Ok(vacancyId));
   }
 
   private void OnCancelled()
