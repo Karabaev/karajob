@@ -205,7 +205,7 @@ Stored in `skills/karajob-*/SKILL.md` (not `.claude/skills/`, which holds the de
 - [x] #151 `karajob-ingest` (based on the career-ops evaluation mode): link → read → extract fields → `ingest_vacancy` → evaluate against the active tracks → `set_match`. Do not invent the salary range.
 - [x] #152 `karajob-apply` (based on the career-ops CV mode): gap analysis vacancy vs CV and master profile, a cover letter from the track positioning and company projects → `save_cover_letter_draft`. Nothing that is absent from the master profile. Free-text cover letter instructions on a Profile settings tab, returned by `get_search_context` (the `AddCoverLetterInstructions` migration).
 - [x] #153 `karajob-weekly-review`: track reports → motivation/confidence → the decision tree → check-in and decision after confirmation.
-- [ ] #154 `karajob-company-research`: the studio website → description, projects, the careers page URL → `upsert_company` / `add_company_project`. A read-only `get_company` tool lets the skill ask before replacing stored values. Left to check: a run on 2 real studios.
+- [x] #154 `karajob-company-research`: the studio website → description, projects, the careers page URL → `upsert_company` / `add_company_project`. A read-only `get_company` tool lets the skill ask before replacing stored values.
 - [ ] #155 Meetings in the skills: an invitation in chat → a Google Calendar event through the connector → `add_event` with the event ID.
 
 ### G. Bookmarklet
