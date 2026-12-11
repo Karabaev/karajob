@@ -42,11 +42,11 @@ else if (_loaded)
             <MudTextField T="string" Class="company-slug" Label="Slug" Required="true"
                           Immediate="true" Value="_slug" ValueChanged="OnSlugChanged" spellcheck="false"
                           Error="HasError(nameof(CompanyInput.Slug))" ErrorText="@ErrorOf(nameof(CompanyInput.Slug))" />
-            <MudTextField T="string" Label="@L["Page.Website"]" @bind-Value="_website" spellcheck="false"
-                          Error="HasError(nameof(CompanyInput.Website))" ErrorText="@ErrorOf(nameof(CompanyInput.Website))" />
-            <MudTextField T="string" Class="company-careers" Label="@L["Page.CareersUrl"]" HelperText="@L["Page.CareersUrlHint"]"
-                          Value="_careersUrl" ValueChanged="OnCareersUrlChanged" spellcheck="false"
-                          Error="HasError(nameof(CompanyInput.CareersUrl))" ErrorText="@ErrorOf(nameof(CompanyInput.CareersUrl))" />
+            <UrlField Class="company-website" Label="@L["Page.Website"]" @bind-Value="_website"
+                      Error="HasError(nameof(CompanyInput.Website))" ErrorText="@ErrorOf(nameof(CompanyInput.Website))" />
+            <UrlField Class="company-careers" Label="@L["Page.CareersUrl"]" HelperText="@L["Page.CareersUrlHint"]"
+                      Value="@_careersUrl" ValueChanged="OnCareersUrlChanged"
+                      Error="HasError(nameof(CompanyInput.CareersUrl))" ErrorText="@ErrorOf(nameof(CompanyInput.CareersUrl))" />
             <MudStack Row="true" Spacing="2">
               <MudSelect T="AtsProvider?" Class="company-ats" Label="@L["Page.Ats"]" Clearable="true" Value="_atsProvider" ValueChanged="OnAtsProviderChanged" Style="min-width: 10rem">
                 @foreach (var provider in Enum.GetValues<AtsProvider>())

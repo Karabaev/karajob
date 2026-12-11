@@ -5,9 +5,9 @@
 <MudDialog DefaultFocus="DefaultFocus.None">
   <DialogContent>
     <MudStack Spacing="3">
-      <MudTextField T="string" Class="job-board-form-url" Label="@L["Dialog.Url"]" Placeholder="https://…" @ref="_urlField"
-                    InputType="InputType.Url" Immediate="true" @bind-Value="_url" @bind-Value:after="OnUrlChangedAsync" OnKeyDown="OnKeyDown"
-                    Error="HasError(nameof(JobBoardInput.Url))" ErrorText="@ErrorOf(nameof(JobBoardInput.Url))" />
+      <UrlField Class="job-board-form-url" Label="@L["Dialog.Url"]" Placeholder="https://…" @ref="_urlField"
+                @bind-Value="_url" @bind-Value:after="OnUrlChangedAsync" OnKeyDown="OnKeyDown"
+                Error="HasError(nameof(JobBoardInput.Url))" ErrorText="@ErrorOf(nameof(JobBoardInput.Url))" />
       <div>
         <MudTextField T="string" Class="job-board-form-name" Label="@L["Dialog.Name"]" @bind-Value="_name" Immediate="true" OnKeyDown="OnKeyDown"
                       Error="HasError(nameof(JobBoardInput.Name))" ErrorText="@ErrorOf(nameof(JobBoardInput.Name))" />
@@ -18,9 +18,9 @@
           }
         </div>
       </div>
-      <MudTextField T="string" Class="job-board-form-feed" Label="@L["Dialog.FeedUrl"]" Placeholder="https://…" InputType="InputType.Url"
-                    HelperText="@L["Dialog.FeedUrlHelper"]" Immediate="true" @bind-Value="_feedUrl" OnKeyDown="OnKeyDown"
-                    Error="HasError(nameof(JobBoardInput.FeedUrl))" ErrorText="@ErrorOf(nameof(JobBoardInput.FeedUrl))" />
+      <UrlField Class="job-board-form-feed" Label="@L["Dialog.FeedUrl"]" Placeholder="https://…"
+                HelperText="@L["Dialog.FeedUrlHelper"]" @bind-Value="_feedUrl" OnKeyDown="OnKeyDown"
+                Error="HasError(nameof(JobBoardInput.FeedUrl))" ErrorText="@ErrorOf(nameof(JobBoardInput.FeedUrl))" />
       <MudTextField T="string" Class="job-board-form-description" Label="@L["Dialog.Description"]" @bind-Value="_description"
                     Lines="3" AutoGrow="true" />
       <MudCheckBox T="bool" Class="job-board-form-paid" Label="@L["Dialog.RequiresPaidSubscription"]" @bind-Value="_requiresPaidSubscription" />
@@ -36,7 +36,7 @@
   private static readonly TimeSpan NameFetchDelay = TimeSpan.FromMilliseconds(500);
 
   private string _name = string.Empty;
-  private string _url = string.Empty;
+  private string? _url;
   private string? _description;
   private string? _feedUrl;
   private bool _requiresPaidSubscription;
@@ -44,7 +44,7 @@
   private bool _saving;
   private bool _fetchingName;
   private CancellationTokenSource? _nameFetch;
-  private MudTextField<string> _urlField = null!;
+  private UrlField _urlField = null!;
   private IReadOnlyDictionary<string, string> _errors = new Dictionary<string, string>();
 
   [CascadingParameter]
@@ -65,7 +65,7 @@
   protected override void OnInitialized()
   {
     _name = Item?.Name ?? string.Empty;
-    _url = Item?.Url ?? string.Empty;
+    _url = Item?.Url;
     _description = Item?.Description;
     _feedUrl = Item?.FeedUrl;
     _requiresPaidSubscription = Item?.RequiresPaidSubscription ?? false;
@@ -147,7 +147,7 @@
     _saving = true;
     try
     {
-      var input = new JobBoardInput(_name, _url, _description, _feedUrl, _requiresPaidSubscription);
+      var input = new JobBoardInput(_name, _url ?? string.Empty, _description, _feedUrl, _requiresPaidSubscription);
       if (Item is null)
       {
         await JobBoardService.CreateAsync(input);

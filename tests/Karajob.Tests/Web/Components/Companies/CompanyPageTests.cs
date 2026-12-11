@@ -2,7 +2,9 @@ using Bunit;
 using Karajob.Application.Companies;
 using Karajob.Domain.Companies;
 using Karajob.Infrastructure.Persistence;
+using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.Companies;
+using MudBlazor;
 
 namespace Karajob.Tests.Web.Components.Companies;
 
@@ -108,6 +110,19 @@ public class CompanyPageTests : CompanyWebFixture
     cut.WaitForAssertion(() => Assert.Equal("Pixel Forge Studio", cut.Find("h1").TextContent.Trim()));
     Assert.Equal("Pixel Forge Studio", (await Service.FindBySlugAsync("pixel-forge"))!.Name);
     Assert.Equal("draft note", cut.Find(".company-note textarea").GetAttribute("value"));
+  }
+
+  [Theory]
+  [InlineData(".company-website", "https://pixelforge.example.com/")]
+  [InlineData(".company-careers", "https://pixelforge.example.com/careers")]
+  public async Task Input_UrlField_ShowsOpenLink(string field, string url)
+  {
+    Context.Render<MudPopoverProvider>();
+    var cut = Context.Render<CompanyPage>();
+
+    await UrlFieldProbe.TypeAsync(cut, field, url);
+
+    UrlFieldProbe.AssertOpens(cut, field, url);
   }
 
   private async Task WaitForCompanyAsync(string slug)

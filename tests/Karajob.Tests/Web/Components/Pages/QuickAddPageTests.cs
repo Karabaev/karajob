@@ -1,5 +1,6 @@
 using Bunit;
 using Karajob.Domain.Vacancies;
+using Karajob.Tests.Web.Components.Shared;
 using Karajob.Tests.Web.Components.Vacancies;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -80,6 +81,14 @@ public class QuickAddPageTests : VacancyWebFixture
     cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".quick-add-url .mud-input-error")));
     Assert.Equal(before, navigation.Uri);
     Assert.Empty(await Vacancies.ListAsync(VacancyStage.Inbox));
+  }
+
+  [Fact]
+  public void Render_UrlQuery_ShowsUrlFieldOpenLink()
+  {
+    var cut = RenderAt("?url=" + Uri.EscapeDataString("https://example.com/jobs/7"));
+
+    UrlFieldProbe.AssertOpens(cut, ".quick-add-url", "https://example.com/jobs/7");
   }
 
   private IRenderedComponent<QuickAddPage> RenderAt(string query)

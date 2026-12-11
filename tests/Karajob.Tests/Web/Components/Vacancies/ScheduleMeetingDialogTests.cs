@@ -5,6 +5,7 @@ using Karajob.Domain.Applications;
 using Karajob.Domain.Vacancies;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Infrastructure.Users;
+using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.Vacancies;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
@@ -67,6 +68,18 @@ public class ScheduleMeetingDialogTests : VacancyWebFixture
     Assert.False(reference.Result!.IsCompleted);
     var found = await Vacancies.FindAsync(vacancyId);
     Assert.DoesNotContain(found!.Timeline, e => e.Meeting is not null);
+  }
+
+  [Theory]
+  [InlineData(".meeting-call-url", "https://meet.example.com/abc")]
+  [InlineData(".meeting-calendar-url", "https://calendar.example.com/event/1")]
+  public async Task Input_UrlField_ShowsOpenLink(string field, string url)
+  {
+    var (provider, _) = await ShowDialogAsync(Parameters(Guid.NewGuid()));
+
+    await UrlFieldProbe.TypeAsync(provider, field, url);
+
+    UrlFieldProbe.AssertOpens(provider, field, url);
   }
 
   private static DialogParameters<ScheduleMeetingDialog> ParametersFor(Guid vacancyId, DateTime discoveredAt)

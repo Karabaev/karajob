@@ -12,7 +12,7 @@ public class CompanyPageAtsRegionTests : CompanyWebFixture
   {
     var cut = Context.Render<CompanyPage>();
 
-    cut.Find(".company-careers input").Change("https://jobs.eu.lever.co/acme");
+    cut.Find(".company-careers input").Input("https://jobs.eu.lever.co/acme");
 
     cut.WaitForAssertion(() =>
     {
@@ -40,7 +40,7 @@ public class CompanyPageAtsRegionTests : CompanyWebFixture
     var cut = Context.Render<CompanyPage>();
     cut.Find(".company-name input").Input("Pixel Forge");
     cut.WaitForAssertion(() => Assert.Equal("pixel-forge", cut.Find(".company-slug input").GetAttribute("value")));
-    cut.Find(".company-careers input").Change("https://jobs.eu.lever.co/acme");
+    cut.Find(".company-careers input").Input("https://jobs.eu.lever.co/acme");
     cut.WaitForAssertion(() => Assert.Equal(AtsRegion.Eu, RegionSelect(cut).Instance.Value));
 
     cut.Find(".company-save").Click();

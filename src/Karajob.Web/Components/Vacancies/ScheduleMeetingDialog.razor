@@ -26,10 +26,10 @@
       <AppDateTimePicker Class="meeting-end" Label="@L["Meeting.End"]" TimeLabel="@L["Meeting.EndTime"]"
                          @bind-Value="_end"
                          Error="HasError(EndKey)" ErrorText="@ErrorOf(EndKey)" />
-      <MudTextField T="string" Class="meeting-call-url" Label="@L["Meeting.CallUrl"]" Immediate="true" @bind-Value="_callUrl"
-                    Error="HasError(CallUrlKey)" ErrorText="@ErrorOf(CallUrlKey)" />
-      <MudTextField T="string" Class="meeting-calendar-url" Label="@L["Meeting.CalendarUrl"]" Immediate="true" @bind-Value="_calendarUrl"
-                    Error="HasError(CalendarUrlKey)" ErrorText="@ErrorOf(CalendarUrlKey)" />
+      <UrlField Class="meeting-call-url" Label="@L["Meeting.CallUrl"]" @bind-Value="_callUrl"
+                Error="HasError(CallUrlKey)" ErrorText="@ErrorOf(CallUrlKey)" />
+      <UrlField Class="meeting-calendar-url" Label="@L["Meeting.CalendarUrl"]" @bind-Value="_calendarUrl"
+                Error="HasError(CalendarUrlKey)" ErrorText="@ErrorOf(CalendarUrlKey)" />
       <MudTextField T="string" Class="meeting-note" Label="@L["Event.Note"]" Lines="3" Sizing="InputSizing.Auto" Immediate="true" @bind-Value="_note" />
     </MudStack>
   </DialogContent>

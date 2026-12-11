@@ -3,6 +3,7 @@ using Karajob.Application.Catalogs;
 using Karajob.Application.Companies;
 using Karajob.Domain.Companies;
 using Karajob.Infrastructure.Persistence;
+using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.Companies;
 using MudBlazor;
 
@@ -106,6 +107,16 @@ public class ProjectDialogTests : CompanyWebFixture
 
     Assert.Equal(SeedData.DefoldEngineId, details!.Projects[0].EngineId);
     Assert.Equal("Defold", details.Projects[0].EngineName);
+  }
+
+  [Fact]
+  public async Task Input_ProjectUrl_ShowsOpenLink()
+  {
+    var (_, provider) = await OpenNewProjectDialogAsync();
+
+    await UrlFieldProbe.TypeAsync(provider, ".project-url", "https://example.com/dragon-quest");
+
+    UrlFieldProbe.AssertOpens(provider, ".project-url", "https://example.com/dragon-quest");
   }
 
   private async Task<(IRenderedComponent<CompanyPage> Cut, IRenderedComponent<MudDialogProvider> Provider)> OpenNewProjectDialogAsync()

@@ -5,9 +5,9 @@
 @inject NavigationManager Navigation
 
 <MudStack Spacing="2">
-  <MudTextField T="string" Class="quick-add-url" Label="@L["AddVacancy.Url"]" Placeholder="https://…" @ref="_urlField"
-                InputType="InputType.Url" Immediate="true" FullWidth="true" @bind-Value="_url" @bind-Value:after="OnUrlChangedAsync" OnKeyDown="OnKeyDown"
-                Error="_urlError is not null" ErrorText="@_urlError" />
+  <UrlField Class="quick-add-url" Label="@L["AddVacancy.Url"]" Placeholder="https://…" @ref="_urlField"
+            @bind-Value="_url" @bind-Value:after="OnUrlChangedAsync" OnKeyDown="OnKeyDown"
+            Error="_urlError is not null" ErrorText="@_urlError" />
   <div>
     <MudTextField T="string" Class="quick-add-title" Label="@L["AddVacancy.Title"]" MaxLength="Vacancy.TitleMaxLength"
                   Immediate="true" FullWidth="true" @bind-Value="_title" OnKeyDown="OnKeyDown" />
@@ -39,7 +39,7 @@
   private bool _saving;
   private bool _fetchingTitle;
   private CancellationTokenSource? _titleFetch;
-  private MudTextField<string> _urlField = null!;
+  private UrlField _urlField = null!;
 
   [Parameter]
   public string? InitialUrl { get; set; }

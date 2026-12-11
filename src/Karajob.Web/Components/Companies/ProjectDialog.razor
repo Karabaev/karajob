@@ -23,8 +23,8 @@
           <MudSelectItem T="ProjectStatus" Value="status">@StatusText(status)</MudSelectItem>
         }
       </MudSelect>
-      <MudTextField T="string" Label="@L["Project.Url"]" @bind-Value="_url"
-                    Error="HasError(nameof(ProjectInput.Url))" ErrorText="@ErrorOf(nameof(ProjectInput.Url))" />
+      <UrlField Class="project-url" Label="@L["Project.Url"]" @bind-Value="_url"
+                Error="HasError(nameof(ProjectInput.Url))" ErrorText="@ErrorOf(nameof(ProjectInput.Url))" />
     </MudStack>
   </DialogContent>
   <DialogActions>

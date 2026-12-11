@@ -1,17 +1,17 @@
-using Karajob.Web.Components.Vacancies;
+using Karajob.Web.Components.Shared;
 
-namespace Karajob.Tests.Web.Components.Vacancies;
+namespace Karajob.Tests.Web.Components.Shared;
 
-public class VacancyTextTests
+public class WebLinkTests
 {
   [Theory]
   [InlineData("https://example.com/jobs/1", "https://example.com/jobs/1")]
   [InlineData("http://example.com/jobs/1", "http://example.com/jobs/1")]
   [InlineData("  https://example.com/jobs/1  ", "https://example.com/jobs/1")]
   [InlineData("https://example.com", "https://example.com/")]
-  public void OpenableUrl_HttpOrHttpsUrl_ReturnsAbsoluteUri(string url, string expected)
+  public void Openable_HttpOrHttpsUrl_ReturnsAbsoluteUri(string url, string expected)
   {
-    Assert.Equal(expected, VacancyText.OpenableUrl(url));
+    Assert.Equal(expected, WebLink.Openable(url));
   }
 
   [Theory]
@@ -22,8 +22,8 @@ public class VacancyTextTests
   [InlineData("javascript:alert(1)")]
   [InlineData("ftp://x.com")]
   [InlineData("/relative/path")]
-  public void OpenableUrl_NotOpenable_ReturnsNull(string? url)
+  public void Openable_NotOpenable_ReturnsNull(string? url)
   {
-    Assert.Null(VacancyText.OpenableUrl(url));
+    Assert.Null(WebLink.Openable(url));
   }
 }
