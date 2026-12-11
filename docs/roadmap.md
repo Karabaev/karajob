@@ -211,7 +211,7 @@ Stored in `skills/karajob-*/SKILL.md` (not `.claude/skills/`, which holds the de
 
 ### G. Bookmarklet
 
-- [ ] #156 "To tracker" bookmarklet: on an open vacancy page it opens the Karajob Quick Add window and passes the URL, title and page text via `postMessage` (cookie sign-in, no token in the bookmarklet, no CORS). The text goes into the vacancy description for later parsing. An install link with instructions on the Profile Settings page.
+- [x] #156 "To tracker" bookmarklet: on an open vacancy page it opens the Karajob Quick Add window and passes the URL, title and page text (the selection, else the main content) via `postMessage` (cookie sign-in, no token in the bookmarklet, no CORS). The text goes into the vacancy description for later parsing; an existing card gets it only if its description is empty. An install link with instructions on the Profile Settings page.
 
 ### H. Scanner without AI
 

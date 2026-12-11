@@ -85,6 +85,7 @@ public partial class VacancyService(
       {
         Title = title,
         Notes = BlankToNull(input.Note),
+        Description = BlankToNull(input.Description),
       };
       db.Vacancies.Add(vacancy);
       try
@@ -124,7 +125,8 @@ public partial class VacancyService(
       company?.Name,
       vacancy.Stage,
       company is null ? null : CompanyService.IconUrl(company),
-      vacancy.ReopenTarget);
+      vacancy.ReopenTarget,
+      !string.IsNullOrWhiteSpace(vacancy.Description));
   }
 
   public async Task ReturnToInboxAsync(Guid vacancyId, string? note, CancellationToken cancellationToken = default)
@@ -150,6 +152,17 @@ public partial class VacancyService(
 
     AddNoteEvent(vacancy, note, timeProvider.GetUtcNow().UtcDateTime);
     await db.SaveChangesAsync(cancellationToken);
+  }
+
+  public async Task<bool> AddDescriptionIfEmptyAsync(Guid vacancyId, string? description, CancellationToken cancellationToken = default)
+  {
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var vacancy = await FindVacancyAsync(db, vacancyId, cancellationToken);
+    if (!string.IsNullOrWhiteSpace(vacancy.Description) || BlankToNull(description) is not { } text) return false;
+
+    vacancy.Description = text;
+    await db.SaveChangesAsync(cancellationToken);
+    return true;
   }
 
   public async Task<string?> FetchTitleAsync(string url, CancellationToken cancellationToken = default)
