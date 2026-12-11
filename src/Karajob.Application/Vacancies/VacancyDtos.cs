@@ -96,7 +96,7 @@ public record SimilarVacancy(Guid Id, string Url, VacancyStage Stage, DateTime D
 
 public record VacancyEventInput(ApplicationEventType Type, DateTime OccurredAt, string? Note, MeetingInput? Meeting = null);
 
-public record QuickAddInput(string Url, string? Note, string? Title = null);
+public record QuickAddInput(string Url, string? Note, string? Title = null, string? Description = null);
 
 public record QuickAddResult(Guid VacancyId, bool AlreadyExisted, VacancyStage Stage);
 
@@ -107,7 +107,8 @@ public record ExistingVacancy(
   string? CompanyName,
   VacancyStage Stage,
   string? CompanyIconUrl = null,
-  VacancyStage? ReopenTarget = null);
+  VacancyStage? ReopenTarget = null,
+  bool HasDescription = false);
 
 public record DismissInput(DismissReason Reason, string? Comment);
 

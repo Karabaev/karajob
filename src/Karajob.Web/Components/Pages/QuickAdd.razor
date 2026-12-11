@@ -1,4 +1,5 @@
 @page "/quick-add"
+@using System.Text.Json
 @inject NavigationManager Navigation
 
 <AppTitle Text="@L["Pages.QuickAdd"]" />
@@ -20,6 +21,15 @@
 
   [SupplyParameterFromQuery(Name = "title")]
   public string? Title { get; set; }
+
+  [SupplyParameterFromQuery(Name = "from")]
+  public string? From { get; set; }
+
+  [JSInvokable]
+  public Task OnPageReceived(JsonElement data, string origin)
+  {
+    throw new NotImplementedException();
+  }
 
   protected override void OnParametersSet()
   {

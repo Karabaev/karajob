@@ -152,6 +152,11 @@ public partial class VacancyService(
     await db.SaveChangesAsync(cancellationToken);
   }
 
+  public Task<bool> AddDescriptionIfEmptyAsync(Guid vacancyId, string? description, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
   public async Task<string?> FetchTitleAsync(string url, CancellationToken cancellationToken = default)
   {
     return await ReadTitleAsync(NormalizeUrlOrFail(url), cancellationToken);
