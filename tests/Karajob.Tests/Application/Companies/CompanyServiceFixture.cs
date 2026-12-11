@@ -9,6 +9,7 @@ public abstract class CompanyServiceFixture : IAsyncLifetime
 {
   protected SqliteTestDatabase Database { get; private set; } = null!;
   protected CompanyService Service { get; private set; } = null!;
+  internal StubSiteIconReader IconReader { get; } = new();
 
   protected static CompanyInput Input(
     string slug = "pixel-forge",
@@ -33,7 +34,7 @@ public abstract class CompanyServiceFixture : IAsyncLifetime
 
   protected CompanyService ServiceFor(Guid userId)
   {
-    return TestDbContextFactory.CreateCompanyService(Database, userId);
+    return TestDbContextFactory.CreateCompanyService(Database, userId, IconReader);
   }
 
   public async Task InitializeAsync()

@@ -21,6 +21,7 @@ public class Company
   public bool NeedsReview { get; set; }
   public string? Description { get; set; }
   public string? IconPath { get; set; }
+  public string? IconUrl { get; set => field = value is null ? null : Normalize.WebUrl(value); }
   public IReadOnlyCollection<CompanyDomain> Domains => domains;
   public IReadOnlyCollection<CompanyAlias> Aliases => aliases;
   public IReadOnlyCollection<CompanyLocation> Locations => locations;

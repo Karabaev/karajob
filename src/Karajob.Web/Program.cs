@@ -15,6 +15,7 @@ using Karajob.Application.Users;
 using Karajob.Application.Vacancies;
 using Karajob.Application.WeeklyReviews;
 using Karajob.Domain.Common;
+using Karajob.Infrastructure.Companies;
 using Karajob.Infrastructure.Cvs;
 using Karajob.Infrastructure.Files;
 using Karajob.Infrastructure.Persistence;
@@ -94,6 +95,12 @@ builder.Services.AddScoped<IngestService>();
 builder.Services.AddScoped<VacancyReadService>();
 builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddHttpClient<IPageTitleReader, HttpPageTitleReader>(client =>
+{
+  client.Timeout = TimeSpan.FromSeconds(5);
+  client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; Karajob/1.0)");
+  client.DefaultRequestHeaders.Accept.ParseAdd("text/html");
+});
+builder.Services.AddHttpClient<ISiteIconReader, HttpSiteIconReader>(client =>
 {
   client.Timeout = TimeSpan.FromSeconds(5);
   client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; Karajob/1.0)");

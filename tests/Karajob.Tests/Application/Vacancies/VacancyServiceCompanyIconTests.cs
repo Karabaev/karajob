@@ -6,6 +6,7 @@ namespace Karajob.Tests.Application.Vacancies;
 public class VacancyServiceCompanyIconTests : VacancyServiceFixture
 {
   private const string IconUrl = "https://pixel-forge.example/favicon.ico";
+  private const string DeclaredIconUrl = "https://cdn.pixel-forge.example/theme/icon.png";
 
   [Fact]
   public async Task FindAsync_CompanyWithWebsite_ReturnsSlugAndIconUrlFromWebsiteHost()
@@ -165,6 +166,42 @@ public class VacancyServiceCompanyIconTests : VacancyServiceFixture
     var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
 
     Assert.Null(card.CompanyIconUrl);
+  }
+
+  [Fact]
+  public async Task FindAsync_CompanyWithDeclaredIcon_ReturnsDeclaredIconUrl()
+  {
+    IconReader.Icon = new SiteIcon(DeclaredIconUrl);
+    var company = await CreateCompanyWithAsync("pixel-forge", "https://pixel-forge.example", []);
+    var created = await Service.CreateAsync(Input(companyId: company.Id));
+
+    var found = await Service.FindAsync(created.Id);
+
+    Assert.Equal(DeclaredIconUrl, found!.CompanyIconUrl);
+  }
+
+  [Fact]
+  public async Task ListAsync_CompanyWithDeclaredIcon_FillsDeclaredIconUrl()
+  {
+    IconReader.Icon = new SiteIcon(DeclaredIconUrl);
+    var company = await CreateCompanyWithAsync("pixel-forge", "https://pixel-forge.example", []);
+    await Service.CreateAsync(Input(companyId: company.Id));
+
+    var item = Assert.Single(await Service.ListAsync(VacancyStage.Inbox));
+
+    Assert.Equal(DeclaredIconUrl, item.CompanyIconUrl);
+  }
+
+  [Fact]
+  public async Task GetBoardAsync_CompanyWithDeclaredIcon_FillsDeclaredIconUrl()
+  {
+    IconReader.Icon = new SiteIcon(DeclaredIconUrl);
+    var company = await CreateCompanyWithAsync("pixel-forge", "https://pixel-forge.example", []);
+    await CreateBoardVacancyAsync(company.Id);
+
+    var card = Assert.Single((await Service.GetBoardAsync(null)).Cards);
+
+    Assert.Equal(DeclaredIconUrl, card.CompanyIconUrl);
   }
 
   private Task<CompanyDetails> CreateCompanyWithAsync(string slug, string? website, IReadOnlyList<string> domains)
