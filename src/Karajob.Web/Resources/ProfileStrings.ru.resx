@@ -66,4 +66,13 @@
   <data name="CoverLetter.Description" xml:space="preserve"><value>Опишите, как писать ваши сопроводительные письма: тон, объём, что упомянуть и чего избегать.</value></data>
   <data name="CoverLetter.Instructions" xml:space="preserve"><value>Пожелания</value></data>
   <data name="CoverLetter.EmptyHint" xml:space="preserve"><value>Если поле пустое, письмо будет коротким и по делу (150-250 слов).</value></data>
+  <data name="Profile.TabBookmarklet" xml:space="preserve"><value>Букмарклет</value></data>
+  <data name="Bookmarklet.Title" xml:space="preserve"><value>Букмарклет «В трекер»</value></data>
+  <data name="Bookmarklet.Description" xml:space="preserve"><value>Добавляет открытую страницу вакансии в Karajob вместе с её текстом, в том числе страницы, которые сервер прочитать не может, например LinkedIn.</value></data>
+  <data name="Bookmarklet.Install" xml:space="preserve"><value>Перетащите эту кнопку на панель закладок браузера на компьютере. Если перетащить не получается, скопируйте код и вставьте его как адрес новой закладки.</value></data>
+  <data name="Bookmarklet.LinkName" xml:space="preserve"><value>В трекер</value></data>
+  <data name="Bookmarklet.Usage" xml:space="preserve"><value>Откройте вакансию и нажмите на закладку: откроется окно быстрого добавления. Чтобы отправить только часть страницы, сначала выделите её. Если окно не открылось, разрешите всплывающие окна для этого сайта.</value></data>
+  <data name="Bookmarklet.Copy" xml:space="preserve"><value>Скопировать код</value></data>
+  <data name="Bookmarklet.Copied" xml:space="preserve"><value>Код скопирован</value></data>
+  <data name="Bookmarklet.CopyFailed" xml:space="preserve"><value>Не удалось скопировать, перетащите кнопку на панель закладок</value></data>
 </root>

@@ -1,17 +1,23 @@
 @page "/quick-add"
 @using System.Text.Json
+@implements IAsyncDisposable
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <AppTitle Text="@L["Pages.QuickAdd"]" />
 
 <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["Pages.QuickAdd"]</MudText>
 
 @* Keyed so a new share while the page is open (new query string) resets the form instead of keeping the old input. *@
-<QuickAddForm @key="_shared" InitialUrl="@_shared.Url" InitialTitle="@_shared.Title" InitialNote="@_shared.Note" AutoFocus="false"
+<QuickAddForm @key="(_shared, _page)" InitialUrl="@(_page?.Url ?? _shared.Url)" InitialTitle="@(_page is null ? _shared.Title : _page.Title)"
+              InitialNote="@_shared.Note" InitialDescription="@_page?.Text" AutoFocus="false"
               Completed="OnCompleted" Cancelled="OnCancelled" />
 
 @code {
   private SharedLinkResult _shared = new("", null, null);
+  private BookmarkletPage? _page;
+  private IJSObjectReference? _module;
+  private DotNetObjectReference<QuickAdd>? _reference;
 
   [SupplyParameterFromQuery(Name = "url")]
   public string? Url { get; set; }
@@ -28,12 +34,53 @@
   [JSInvokable]
   public Task OnPageReceived(JsonElement data, string origin)
   {
-    throw new NotImplementedException();
+    if (BookmarkletMessage.Parse(data, origin) is { } page)
+    {
+      _page = page;
+      // A call from JavaScript is not a UI event, so Blazor does not re-render on its own.
+      StateHasChanged();
+    }
+
+    return Task.CompletedTask;
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    try
+    {
+      if (_module is not null)
+      {
+        await _module.InvokeVoidAsync("stop");
+        await _module.DisposeAsync();
+      }
+    }
+    catch (JSDisconnectedException)
+    {
+      // The window was closed, and its listener went with it.
+    }
+    finally
+    {
+      _reference?.Dispose();
+    }
   }
 
   protected override void OnParametersSet()
   {
-    _shared = SharedLink.Extract(Url, Text, Title);
+    var shared = SharedLink.Extract(Url, Text, Title);
+    if (shared == _shared) return;
+
+    _shared = shared;
+    _page = null;
+  }
+
+  // JavaScript is not available while prerendering; after the first interactive render it is.
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender || From != "bookmarklet") return;
+
+    _module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/QuickAdd.razor.js");
+    _reference = DotNetObjectReference.Create(this);
+    await _module.InvokeVoidAsync("listen", _reference);
   }
 
   private void OnCompleted(QuickAddResult result)

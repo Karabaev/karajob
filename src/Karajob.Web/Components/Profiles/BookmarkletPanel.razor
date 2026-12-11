@@ -1,1 +1,44 @@
-@* Stub: not implemented yet. *@
+@using Karajob.Web.Vacancies
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+
+<MudStack Spacing="3">
+  <MudText Typo="Typo.h6" HtmlTag="h2">@L["Bookmarklet.Title"]</MudText>
+  <MudText Typo="Typo.body2">@L["Bookmarklet.Description"]</MudText>
+  <MudText Typo="Typo.body2">@L["Bookmarklet.Install"]</MudText>
+  <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3">
+    @* A plain anchor, because it is dragged to the bookmarks bar. Clicking it here would run it on Karajob itself. *@
+    <a class="bookmarklet-link mud-button-root mud-button mud-button-filled mud-button-filled-primary mud-button-filled-size-medium"
+       href="@_bookmarklet" @onclick:preventDefault="true">@L["Bookmarklet.LinkName"]</a>
+    <MudButton Class="bookmarklet-copy" Variant="Variant.Outlined" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.ContentCopy" OnClick="CopyAsync">
+      @L["Bookmarklet.Copy"]
+    </MudButton>
+  </MudStack>
+  <MudText Typo="Typo.body2">@L["Bookmarklet.Usage"]</MudText>
+</MudStack>
+
+@code {
+  private string _bookmarklet = string.Empty;
+
+  protected override void OnInitialized()
+  {
+    // The address the browser is using, so it stays right behind a reverse proxy.
+    _bookmarklet = Bookmarklet.Build(Navigation.BaseUri);
+  }
+
+  // navigator.clipboard exists only in a secure context (HTTPS or localhost); over plain HTTP the call fails.
+  private async Task CopyAsync()
+  {
+    try
+    {
+      await JS.InvokeVoidAsync("navigator.clipboard.writeText", _bookmarklet);
+      Snackbar.Add(L["Bookmarklet.Copied"], Severity.Success);
+    }
+    catch (JSException)
+    {
+      Snackbar.Add(L["Bookmarklet.CopyFailed"], Severity.Warning);
+    }
+  }
+}
