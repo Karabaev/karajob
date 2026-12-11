@@ -5,6 +5,10 @@ namespace Karajob.Infrastructure.Companies;
 
 public static partial class SiteIconParser
 {
+  private const int MaxIconUrlLength = 2048;
+  // A page full of unclosed tags makes the scan quadratic, and the HTTP timeout does not cover parsing.
+  private const int RegexTimeoutMilliseconds = 1000;
+
   /// <summary>Returns the absolute address of the icon the page declares, or null.</summary>
   public static string? Parse(string html, Uri pageUri)
   {
@@ -24,6 +28,8 @@ public static partial class SiteIconParser
       if (string.IsNullOrWhiteSpace(href) || !Uri.TryCreate(pageUri, href.Trim(), out var icon)) continue;
       if (icon.Scheme != Uri.UriSchemeHttp && icon.Scheme != Uri.UriSchemeHttps) continue;
 
+      if (icon.AbsoluteUri.Length > MaxIconUrlLength) continue;
+
       return icon.AbsoluteUri;
     }
 
@@ -42,12 +48,12 @@ public static partial class SiteIconParser
     return attributes;
   }
 
-  [GeneratedRegex(@"<!--.*?-->", RegexOptions.Singleline)]
+  [GeneratedRegex(@"<!--.*?-->", RegexOptions.Singleline, RegexTimeoutMilliseconds)]
   private static partial Regex CommentRegex();
 
-  [GeneratedRegex(@"<link\b(?:[^>""']|""[^""]*""|'[^']*')*>", RegexOptions.IgnoreCase)]
+  [GeneratedRegex(@"<link\b(?:[^>""']|""[^""]*""|'[^']*')*>", RegexOptions.IgnoreCase, RegexTimeoutMilliseconds)]
   private static partial Regex LinkTagRegex();
 
-  [GeneratedRegex(@"(?<name>[^\s""'=<>/]+)(?:\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^\s""'>]+)))?")]
+  [GeneratedRegex(@"(?<name>[^\s""'=<>/]+)(?:\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^\s""'>]+)))?", RegexOptions.None, RegexTimeoutMilliseconds)]
   private static partial Regex AttributeRegex();
 }

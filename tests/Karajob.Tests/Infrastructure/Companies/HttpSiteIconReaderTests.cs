@@ -131,6 +131,18 @@ public class HttpSiteIconReaderTests
   }
 
   [Fact]
+  public async Task ReadIconAsync_PageTooSlowToParse_ReturnsNull()
+  {
+    var reader = ReaderFor(Html(string.Concat(Enumerable.Repeat("<link ", 80_000))));
+
+    var read = Task.Run(() => reader.ReadIconAsync(Url));
+    var finished = await Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(10)));
+
+    Assert.Same(read, finished);
+    Assert.Null(await read);
+  }
+
+  [Fact]
   public async Task ReadIconAsync_CallerTokenCancelled_ThrowsOperationCanceled()
   {
     using var cts = new CancellationTokenSource();

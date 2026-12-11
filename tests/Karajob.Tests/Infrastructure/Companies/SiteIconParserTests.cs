@@ -121,6 +121,17 @@ public class SiteIconParserTests
   }
 
   [Fact]
+  public void Parse_OverlongHref_SkipsIt()
+  {
+    var html = $"""
+      <link rel="icon" href="https://cdn.example.com/icon.png?q={new string('a', 2048)}">
+      <link rel="apple-touch-icon" href="https://cdn.example.com/apple.png">
+      """;
+
+    Assert.Equal("https://cdn.example.com/apple.png", SiteIconParser.Parse(html, PageUri));
+  }
+
+  [Fact]
   public void Parse_DataIconBeforeHttpIcon_ReturnsHttpIcon()
   {
     const string html = """

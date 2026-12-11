@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Karajob.Application.Companies;
 using Karajob.Infrastructure.Http;
 using Microsoft.Extensions.Logging;
@@ -40,7 +41,7 @@ public class HttpSiteIconReader(HttpClient http, ILogger<HttpSiteIconReader> log
       logger.LogInformation("Site icon not read from {Url}: request timed out", pageUrl);
       return null;
     }
-    catch (Exception ex) when (ex is HttpRequestException or ArgumentException or DecoderFallbackException or IOException)
+    catch (Exception ex) when (ex is HttpRequestException or ArgumentException or DecoderFallbackException or IOException or RegexMatchTimeoutException)
     {
       logger.LogInformation("Site icon not read from {Url}: {Reason}", pageUrl, ex.Message);
       return null;
