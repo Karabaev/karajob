@@ -60,4 +60,10 @@
   <data name="Error.ValueInvalid" xml:space="preserve"><value>Недопустимое значение</value></data>
   <data name="Error.TrackIdsNotApplicable" xml:space="preserve"><value>Треки можно задать только при переводе вакансии из «Входящих» или «Отклонённых» на доску</value></data>
   <data name="Error.CommentNotApplicable" xml:space="preserve"><value>Комментарий принимается только при отклонении вакансии</value></data>
+  <data name="Error.UrlCannotBeCleared" xml:space="preserve"><value>Ссылку на вакансию нельзя очистить</value></data>
+  <data name="Error.SetAndCleared" xml:space="preserve"><value>Поле '{0}' нельзя одновременно задать и очистить</value></data>
+  <data name="Warning.UnknownJobBoard" xml:space="preserve"><value>Неизвестный джоб-борд '{0}': не сохранён. Известные джоб-борды: {1}</value></data>
+  <data name="Warning.UnknownPlatform" xml:space="preserve"><value>Неизвестная платформа '{0}': платформы не сохранены. Известные платформы: {1}</value></data>
+  <data name="Warning.UnknownEngine" xml:space="preserve"><value>Неизвестный движок '{0}': движки не сохранены. Известные движки: {1}</value></data>
+  <data name="Warning.CurrencyWithoutSalary" xml:space="preserve"><value>Валюта зарплаты '{0}' не использована: передайте вместе с ней минимум или максимум</value></data>
 </root>

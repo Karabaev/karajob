@@ -60,4 +60,10 @@
   <data name="Error.ValueInvalid" xml:space="preserve"><value>The value is not valid</value></data>
   <data name="Error.TrackIdsNotApplicable" xml:space="preserve"><value>Tracks can be set only when moving a vacancy from Inbox or Dismissed onto the board</value></data>
   <data name="Error.CommentNotApplicable" xml:space="preserve"><value>A comment is accepted only when dismissing a vacancy</value></data>
+  <data name="Error.UrlCannotBeCleared" xml:space="preserve"><value>The vacancy link cannot be cleared</value></data>
+  <data name="Error.SetAndCleared" xml:space="preserve"><value>The field '{0}' cannot be both set and cleared</value></data>
+  <data name="Warning.UnknownJobBoard" xml:space="preserve"><value>Unknown job board '{0}': not saved. Known job boards: {1}</value></data>
+  <data name="Warning.UnknownPlatform" xml:space="preserve"><value>Unknown platform '{0}': the platforms were not saved. Known platforms: {1}</value></data>
+  <data name="Warning.UnknownEngine" xml:space="preserve"><value>Unknown engine '{0}': the engines were not saved. Known engines: {1}</value></data>
+  <data name="Warning.CurrencyWithoutSalary" xml:space="preserve"><value>Salary currency '{0}' was not used: pass the salary minimum or maximum with it</value></data>
 </root>

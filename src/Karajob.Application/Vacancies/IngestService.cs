@@ -12,7 +12,7 @@ using Microsoft.Extensions.Localization;
 
 namespace Karajob.Application.Vacancies;
 
-public class IngestService(
+public partial class IngestService(
   IKarajobDbContextFactory dbContextFactory,
   ICurrentUser currentUser,
   TimeProvider timeProvider,
@@ -37,7 +37,7 @@ public class IngestService(
         LocationId = await FindCatalogAsync(lookupDb.Locations, input.Location, "Warning.UnknownLocation", warnings, cancellationToken),
         LanguageId = await FindLanguageAsync(lookupDb, input.Language, warnings, cancellationToken),
         WorkFormat = CheckWorkFormat(input.WorkFormat, warnings),
-        Salary = await BuildSalaryAsync(lookupDb, input, warnings, cancellationToken),
+        Salary = await BuildSalaryAsync(lookupDb, input.SalaryMin, input.SalaryMax, input.SalaryCurrency, warnings, cancellationToken),
         Description = VacancyService.BlankToNull(input.Description),
       };
     }
@@ -46,7 +46,7 @@ public class IngestService(
     vacancy.Title ??= VacancyService.CleanTitle(await titleReader.ReadTitleAsync(url, cancellationToken));
 
     // Last before the insert, so a shared company is created only when the card is about to be.
-    vacancy.CompanyId = await MatchCompanyAsync(input, warnings, cancellationToken);
+    vacancy.CompanyId = await MatchCompanyAsync(input.CompanyName, input.CompanyWebsite, warnings, cancellationToken);
 
     await using (var db = await dbContextFactory.CreateDbContextAsync(cancellationToken))
     {
@@ -77,10 +77,14 @@ public class IngestService(
     return new VacancyIngestResult(vacancy.Id, false, vacancy.CompanyId, warnings);
   }
 
-  private async Task<Guid?> MatchCompanyAsync(VacancyIngestInput input, List<string> warnings, CancellationToken cancellationToken)
+  private async Task<Guid?> MatchCompanyAsync(
+    string? companyName,
+    string? companyWebsite,
+    List<string> warnings,
+    CancellationToken cancellationToken)
   {
-    var website = VacancyService.BlankToNull(input.CompanyWebsite);
-    if (VacancyService.BlankToNull(input.CompanyName) is not { } name)
+    var website = VacancyService.BlankToNull(companyWebsite);
+    if (VacancyService.BlankToNull(companyName) is not { } name)
     {
       if (website is not null)
       {
@@ -175,13 +179,15 @@ public class IngestService(
 
   private async Task<SalaryRange?> BuildSalaryAsync(
     IKarajobDbContext db,
-    VacancyIngestInput input,
+    long? min,
+    long? max,
+    string? salaryCurrency,
     List<string> warnings,
     CancellationToken cancellationToken)
   {
-    if (input.SalaryMin is null && input.SalaryMax is null) return null;
+    if (min is null && max is null) return null;
 
-    if (VacancyService.BlankToNull(input.SalaryCurrency)?.ToUpperInvariant() is not { } currency)
+    if (VacancyService.BlankToNull(salaryCurrency)?.ToUpperInvariant() is not { } currency)
     {
       warnings.Add(localizer["Warning.CurrencyRequired"]);
       return null;
@@ -196,7 +202,7 @@ public class IngestService(
 
     try
     {
-      return new SalaryRange(input.SalaryMin, input.SalaryMax, currency);
+      return new SalaryRange(min, max, currency);
     }
     catch (ArgumentException)
     {

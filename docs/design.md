@@ -280,6 +280,7 @@ MCP tools are designed around scenarios, not as a mirror of CRUD: the fewer tool
 | --- | --- |
 | `get_search_context` | Search goal + active tracks (brief) + the list of CVs. The first call of any scenario. |
 | `ingest_vacancy` | Accepts a URL and/or already extracted fields. Does deduplication itself, upserts the company by domain, creates a card in Inbox. Returns the ID and warnings ("a similar vacancy already exists"). |
+| `update_vacancy` | Change the fields of an existing card, which `ingest_vacancy` never does. Only the passed fields change, clearing is explicit; stage, scores and notes stay untouched. |
 | `search_vacancies` | Search the board: stage, track, company, text. |
 | `get_vacancy` | The full card: description, matches, application, timeline, company with projects. |
 | `set_match` | Record the fit score of a vacancy for a track (score + rationale). |
@@ -301,6 +302,7 @@ Tools give AI *capabilities*, skills give a *procedure*. They are stored in the 
 | Skill | Scenario |
 | --- | --- |
 | `karajob-ingest` | Link → read → extract fields → `ingest_vacancy` → evaluate against the active tracks → `set_match`. Rules: do not invent the salary range, take the domain from the company website, not from the job board. |
+| `karajob-vacancy-update` | Find the card → read the posting → compare with `get_vacancy` → fill the empty fields, asking before overwriting or clearing filled ones → `update_vacancy` → offer to re-score with `set_match`. |
 | `karajob-apply` | Gap analysis + a cover letter based on the track positioning and the company projects, following the free-text cover letter instructions from the profile settings. |
 | `karajob-weekly-review` | Collect the track reports, ask for motivation/confidence, go through the decision tree, record the check-in and decision after your confirmation. |
 | `karajob-company-research` | `get_company` → study the studio website → description, locations, careers page (ATS board), projects → `upsert_company` / `add_company_project`, asking before replacing stored values. |
