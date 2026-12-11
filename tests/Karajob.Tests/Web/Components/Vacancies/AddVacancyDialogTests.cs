@@ -299,6 +299,21 @@ public class AddVacancyDialogTests : VacancyWebFixture
   }
 
   [Fact]
+  public async Task Reopen_VacancyClosedFromInterviewing_PreselectsInterviewing()
+  {
+    var id = await CreateAtStageAsync(VacancyStage.Interviewing);
+    await MutateAsync(id, v => v.Close(ApplicationOutcome.Ghosted, DateTime.UtcNow));
+    var (provider, _) = await ShowExistingAsync();
+
+    await ClickAsync(provider, ".quick-add-reopen");
+    provider.WaitForElement(".reopen-submit");
+    await ClickAsync(provider, ".reopen-submit");
+
+    AssertNavigatedToCard(provider, id);
+    Assert.Equal(VacancyStage.Interviewing, (await LoadAsync(id)).Stage);
+  }
+
+  [Fact]
   public async Task AddNote_ExistingVacancy_SavesTimelineNoteAndNavigatesToCard()
   {
     var id = await CreateAtStageAsync(VacancyStage.Applied);

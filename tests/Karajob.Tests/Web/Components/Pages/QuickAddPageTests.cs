@@ -122,6 +122,21 @@ public class QuickAddPageTests : VacancyWebFixture
     Assert.Equal(vacancy.Id, Assert.Single(await Vacancies.ListAsync(VacancyStage.Inbox)).Id);
   }
 
+  [Fact]
+  public async Task Open_SharedLinkOfExistingVacancy_NavigatesStraightToCard()
+  {
+    var vacancy = await Vacancies.CreateAsync(Input("https://example.com/jobs/7"));
+    var cut = RenderAt("?url=" + Uri.EscapeDataString("https://example.com/jobs/7"));
+    cut.WaitForElement(".quick-add-open", TimeSpan.FromSeconds(3));
+    var navigation = Context.Services.GetRequiredService<NavigationManager>();
+    var visited = new List<string>();
+    navigation.LocationChanged += (_, args) => visited.Add(new Uri(args.Location).AbsolutePath);
+
+    await cut.InvokeAsync(() => cut.Find(".quick-add-open").Click());
+
+    cut.WaitForAssertion(() => Assert.Equal([$"/vacancies/{vacancy.Id}"], visited));
+  }
+
   private IRenderedComponent<QuickAddPage> RenderAt(string query)
   {
     Context.Render<MudPopoverProvider>();

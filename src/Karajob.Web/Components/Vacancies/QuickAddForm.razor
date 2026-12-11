@@ -112,6 +112,10 @@
   [Parameter]
   public EventCallback Cancelled { get; set; }
 
+  // Raised instead of Completed when the form is about to navigate to the existing card, so the host must not navigate.
+  [Parameter]
+  public EventCallback<Guid> OpeningCard { get; set; }
+
   // The title belongs to the auto-fetch until the user types something of their own into it.
   private bool TitleIsAuto => string.IsNullOrWhiteSpace(_title) || _title == _fetchedTitle;
 
@@ -257,7 +261,7 @@
 
   private async Task OpenExistingAsync()
   {
-    await CompleteAndOpenCardAsync(_existing!);
+    await OpenCardAsync(_existing!.Id);
   }
 
   private async Task ReturnToInboxAsync()
@@ -278,7 +282,7 @@
       var parameters = new DialogParameters<ReopenVacancyDialog>
       {
         { d => d.VacancyId, existing.Id },
-        { d => d.DefaultTarget, VacancyStage.Applied },
+        { d => d.DefaultTarget, existing.ReopenTarget!.Value },
         { d => d.Note, _note },
       };
       var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
@@ -291,7 +295,7 @@
         return;
       }
 
-      await CompleteAndOpenCardAsync(existing);
+      await OpenCardAsync(existing.Id);
     });
   }
 
@@ -301,7 +305,7 @@
     {
       await VacancyService.AddNoteAsync(existing.Id, _note!);
       Snackbar.Add(L["AddVacancy.NoteAdded"], Severity.Success);
-      await CompleteAndOpenCardAsync(existing);
+      await OpenCardAsync(existing.Id);
     });
   }
 
@@ -326,11 +330,10 @@
     }
   }
 
-  // Completed goes first: the host closes the dialog or leaves the page, and the card must win that navigation.
-  private async Task CompleteAndOpenCardAsync(ExistingVacancy existing)
+  private async Task OpenCardAsync(Guid vacancyId)
   {
-    await Completed.InvokeAsync(new QuickAddResult(existing.Id, true, existing.Stage));
-    Navigation.NavigateTo(CardUrl(existing.Id));
+    await OpeningCard.InvokeAsync(vacancyId);
+    Navigation.NavigateTo(CardUrl(vacancyId));
   }
 
   private void ShowSnackbarWithLink(string message, string cardUrl)

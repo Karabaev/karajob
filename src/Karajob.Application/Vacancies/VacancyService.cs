@@ -109,7 +109,9 @@ public partial class VacancyService(
   {
     var normalized = NormalizeUrlOrFail(url);
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-    var vacancy = await db.Vacancies.AsNoTracking().FirstOrDefaultAsync(v => v.Url == normalized, cancellationToken);
+    var vacancy = await db.Vacancies.AsNoTracking()
+      .Include(v => v.Events)
+      .FirstOrDefaultAsync(v => v.Url == normalized, cancellationToken);
     if (vacancy is null) return null;
 
     var company = vacancy.CompanyId is { } companyId
@@ -121,7 +123,8 @@ public partial class VacancyService(
       vacancy.Title,
       company?.Name,
       vacancy.Stage,
-      company is null ? null : CompanyService.IconUrl(company));
+      company is null ? null : CompanyService.IconUrl(company),
+      vacancy.ReopenTarget);
   }
 
   public async Task ReturnToInboxAsync(Guid vacancyId, string? note, CancellationToken cancellationToken = default)
