@@ -1,5 +1,6 @@
 using Bunit;
 using Karajob.Domain.Vacancies;
+using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.Vacancies;
 using Karajob.Web.Vacancies;
 using Microsoft.AspNetCore.Components;
@@ -256,6 +257,16 @@ public class AddVacancyDialogTests : VacancyWebFixture
     provider.WaitForElement(".quick-add-url input");
 
     Assert.Equal([ElementReferenceId(provider, ".quick-add-url input")], ExplicitFocusTargets());
+  }
+
+  [Fact]
+  public async Task Input_Url_ShowsUrlFieldOpenLink()
+  {
+    var (provider, _) = await ShowDialogAsync(new DialogParameters<AddVacancyDialog>());
+
+    await UrlFieldProbe.TypeAsync(provider, ".quick-add-url", "https://example.com/jobs/7");
+
+    UrlFieldProbe.AssertOpens(provider, ".quick-add-url", "https://example.com/jobs/7");
   }
 
   // Keeps only explicit FocusAsync() calls (preventScroll=false), not the dialog's own focus handling.

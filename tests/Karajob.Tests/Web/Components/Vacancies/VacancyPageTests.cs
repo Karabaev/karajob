@@ -6,6 +6,7 @@ using Karajob.Domain.Applications;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.Vacancies;
 using Karajob.Infrastructure.Persistence;
+using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.Vacancies;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -152,6 +153,17 @@ public class VacancyPageTests : VacancyWebFixture
 
     cut.WaitForElement(".vacancy-url");
     Assert.Empty(cut.FindAll(".vacancy-open-link"));
+  }
+
+  [Fact]
+  public async Task Input_Url_ShowsUrlFieldOpenLink()
+  {
+    Context.Render<MudPopoverProvider>();
+    var cut = Context.Render<VacancyPage>();
+
+    await UrlFieldProbe.TypeAsync(cut, ".vacancy-url", "https://example.com/jobs/42");
+
+    UrlFieldProbe.AssertOpens(cut, ".vacancy-url", "https://example.com/jobs/42");
   }
 
   [Fact]

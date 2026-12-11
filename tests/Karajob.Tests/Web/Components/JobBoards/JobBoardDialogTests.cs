@@ -1,5 +1,6 @@
 using Bunit;
 using Karajob.Application.JobBoards;
+using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.JobBoards;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -185,6 +186,18 @@ public class JobBoardDialogTests : JobBoardWebFixture
     provider.WaitForAssertion(() => Assert.NotEmpty(provider.FindAll(".job-board-form-feed .mud-input-error")), FetchTimeout);
     Assert.False(reference.Result!.IsCompleted);
     Assert.Empty(await Service.ListAsync(null));
+  }
+
+  [Theory]
+  [InlineData(".job-board-form-url", "https://remotegamejobs.com/jobs")]
+  [InlineData(".job-board-form-feed", "https://remotegamejobs.com/rss")]
+  public async Task Input_UrlField_ShowsOpenLink(string field, string url)
+  {
+    var (provider, _) = await ShowDialogAsync(new DialogParameters<JobBoardDialog>());
+
+    await UrlFieldProbe.TypeAsync(provider, field, url);
+
+    UrlFieldProbe.AssertOpens(provider, field, url);
   }
 
   private async Task<(IRenderedComponent<MudDialogProvider> Provider, IDialogReference Reference)> ShowDialogAsync<TDialog>(
