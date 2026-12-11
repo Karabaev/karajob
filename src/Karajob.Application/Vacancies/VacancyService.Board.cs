@@ -229,15 +229,17 @@ public partial class VacancyService
     var vacancy = await FindVacancyAsync(db, vacancyId, cancellationToken);
     EnsureStage(vacancy, expectedStage);
 
+    var now = timeProvider.GetUtcNow().UtcDateTime;
     try
     {
-      vacancy.Reopen(target, timeProvider.GetUtcNow().UtcDateTime);
+      vacancy.Reopen(target, now);
     }
     catch (StageTransitionException)
     {
       throw Failure(localizer["Error.CannotReopen"]);
     }
 
+    AddNoteEvent(vacancy, note, now);
     await db.SaveChangesAsync(cancellationToken);
   }
 

@@ -243,6 +243,10 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 
 - [x] #203 Job boards page shows the number of tracker vacancies per board (Source board, all statuses, current profile), and a board has a "Requires paid subscription" flag with a marker in the list (the `AddJobBoardRequiresPaidSubscription` migration).
 
+### M. Quick Add
+
+- [x] #196 Quick Add shows an existing vacancy (title, company, stage) as soon as its link is entered: Dismissed can be returned to Inbox, Closed reopened, any other gets the typed note on its timeline; a second card for the same link cannot be added.
+
 ### Not in Phase 1
 
 `ILlmClient` and the `claude -p` worker, parsing a link with a button from the UI, CV adaptation with a button, LLM scoring of scanned postings, location and format filters in the scanner, hh.ru, the Contact entity, native Google Calendar sync from the app, a remote MCP connector with OAuth, form auto-filling, interview preparation. If you feel like adding something from this list along the way, write it into the backlog and move on.

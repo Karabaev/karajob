@@ -2,43 +2,96 @@
 @inject VacancyService VacancyService
 @inject InboxNotifier InboxNotifier
 @inject ISnackbar Snackbar
+@inject IDialogService DialogService
 @inject NavigationManager Navigation
 
 <MudStack Spacing="2">
   <UrlField Class="quick-add-url" Label="@L["AddVacancy.Url"]" Placeholder="https://…" @ref="_urlField"
             @bind-Value="_url" @bind-Value:after="OnUrlChangedAsync" OnKeyDown="OnKeyDown"
             Error="_urlError is not null" ErrorText="@_urlError" />
-  <div>
-    <MudTextField T="string" Class="quick-add-title" Label="@L["AddVacancy.Title"]" MaxLength="Vacancy.TitleMaxLength"
-                  Immediate="true" FullWidth="true" @bind-Value="_title" OnKeyDown="OnKeyDown" />
-    <div style="height: 4px;">
-      @if (_fetchingTitle)
-      {
-        <MudProgressLinear Class="quick-add-title-progress" Color="Color.Primary" Indeterminate="true" Size="Size.Small" />
-      }
+  @if (_existing is null)
+  {
+    <div>
+      <MudTextField T="string" Class="quick-add-title" Label="@L["AddVacancy.Title"]" MaxLength="Vacancy.TitleMaxLength"
+                    Immediate="true" FullWidth="true" @bind-Value="_title" OnKeyDown="OnKeyDown" />
+      <div style="height: 4px;">
+        @if (_fetchingTitle)
+        {
+          <MudProgressLinear Class="quick-add-title-progress" Color="Color.Primary" Indeterminate="true" Size="Size.Small" />
+        }
+      </div>
     </div>
-  </div>
+  }
+  else
+  {
+    <MudPaper Class="quick-add-existing pa-3" Outlined="true">
+      <MudStack Spacing="1" AlignItems="AlignItems.Start">
+        <MudText Typo="Typo.caption" Color="Color.Warning">@L["AddVacancy.Existing"]</MudText>
+        <MudText Typo="Typo.subtitle1" Style="overflow-wrap: anywhere;">@(_existing.Title ?? _existing.Url)</MudText>
+        @if (_existing.CompanyName is { } companyName)
+        {
+          <CompanyLabel Name="@companyName" IconUrl="@_existing.CompanyIconUrl" />
+        }
+        <MudChip T="string" Size="Size.Small" Color="VacancyText.StageColor(_existing.Stage)" Class="ma-0">
+          @VacancyText.Stage(_existing.Stage)
+        </MudChip>
+      </MudStack>
+    </MudPaper>
+  }
+  @if (_actionError is not null)
+  {
+    <MudAlert Severity="Severity.Error">@_actionError</MudAlert>
+  }
   <MudTextField T="string" Class="quick-add-note" Label="@L["AddVacancy.Note"]" Lines="2" Sizing="InputSizing.Auto"
                 Immediate="true" FullWidth="true" @bind-Value="_note" />
-  <MudStack Row="true" Justify="Justify.FlexEnd" Spacing="2">
+  <MudStack Row="true" Justify="Justify.FlexEnd" Wrap="Wrap.Wrap" Spacing="2">
     <MudButton OnClick="OnCancelClicked">@L["Common.Cancel"]</MudButton>
-    <MudButton Class="quick-add-submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="SubmitAsync">
-      @L["Common.Add"]
-    </MudButton>
+    @if (_existing is null)
+    {
+      <MudButton Class="quick-add-submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="SubmitAsync">
+        @L["Common.Add"]
+      </MudButton>
+    }
+    else
+    {
+      <MudButton Class="quick-add-open" Variant="Variant.Outlined" Color="Color.Primary" Disabled="_saving" OnClick="OpenExistingAsync">
+        @L["AddVacancy.OpenCard"]
+      </MudButton>
+      @if (_existing.Stage == VacancyStage.Dismissed)
+      {
+        <MudButton Class="quick-add-return" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="ReturnToInboxAsync">
+          @L["AddVacancy.ReturnToInbox"]
+        </MudButton>
+      }
+      else if (_existing.Stage == VacancyStage.Closed)
+      {
+        <MudButton Class="quick-add-reopen" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="ReopenAsync">
+          @L["AddVacancy.Reopen"]
+        </MudButton>
+      }
+      else if (!string.IsNullOrWhiteSpace(_note))
+      {
+        <MudButton Class="quick-add-add-note" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="AddNoteAsync">
+          @L["AddVacancy.AddNote"]
+        </MudButton>
+      }
+    }
   </MudStack>
 </MudStack>
 
 @code {
-  private static readonly TimeSpan TitleFetchDelay = TimeSpan.FromMilliseconds(500);
+  private static readonly TimeSpan UrlCheckDelay = TimeSpan.FromMilliseconds(500);
 
   private string? _url;
   private string? _title;
   private string? _fetchedTitle;
   private string? _note;
   private string? _urlError;
+  private string? _actionError;
   private bool _saving;
   private bool _fetchingTitle;
-  private CancellationTokenSource? _titleFetch;
+  private ExistingVacancy? _existing;
+  private CancellationTokenSource? _urlCheck;
   private UrlField _urlField = null!;
 
   [Parameter]
@@ -64,8 +117,7 @@
 
   public void Dispose()
   {
-    _titleFetch?.Cancel();
-    _titleFetch?.Dispose();
+    CancelUrlCheck();
   }
 
   protected override void OnInitialized()
@@ -87,38 +139,58 @@
       await _urlField.FocusAsync();
     }
 
-    // A title that came with the share is already there; only an empty one is fetched.
-    if (string.IsNullOrWhiteSpace(_url) || !string.IsNullOrWhiteSpace(_title)) return;
+    if (string.IsNullOrWhiteSpace(_url)) return;
 
-    await OnUrlChangedAsync();
+    await CheckUrlAsync();
     StateHasChanged();
   }
 
   private async Task OnUrlChangedAsync()
   {
     _urlError = null;
-    _titleFetch?.Cancel();
-    _titleFetch?.Dispose();
-    _titleFetch = null;
-    _fetchingTitle = false;
-    if (!TitleIsAuto) return;
+    _actionError = null;
+    _existing = null;
+    CancelUrlCheck();
 
     // A fetched title belongs to the previous link; keep it and Add would save it on the new one.
-    _title = null;
-    _fetchedTitle = null;
+    if (TitleIsAuto)
+    {
+      _title = null;
+      _fetchedTitle = null;
+    }
+
     if (string.IsNullOrWhiteSpace(_url)) return;
 
-    var fetch = new CancellationTokenSource();
-    _titleFetch = fetch;
+    await CheckUrlAsync();
+  }
+
+  // Looks the link up in the tracker and, for a new one without a title, reads the title from the page.
+  private async Task CheckUrlAsync()
+  {
+    var check = new CancellationTokenSource();
+    var token = check.Token;
+    _urlCheck = check;
     try
     {
       // Debounce by hand rather than with MudTextField.DebounceInterval: that one also delays the bound value,
       // so pressing Add right after typing would submit a stale link.
-      await Task.Delay(TitleFetchDelay, fetch.Token);
+      await Task.Delay(UrlCheckDelay, token);
+      var existing = await VacancyService.FindByUrlAsync(_url!, token);
+      if (token.IsCancellationRequested) return;
+
+      if (existing is not null)
+      {
+        _existing = existing;
+        return;
+      }
+
+      // A title that came with the share or was typed by hand stays.
+      if (!string.IsNullOrWhiteSpace(_title)) return;
+
       _fetchingTitle = true;
       StateHasChanged();
-      var title = await VacancyService.FetchTitleAsync(_url, fetch.Token);
-      if (fetch.IsCancellationRequested || title is null || !TitleIsAuto) return;
+      var title = await VacancyService.FetchTitleAsync(_url!, token);
+      if (token.IsCancellationRequested || title is null || !TitleIsAuto) return;
 
       _title = title;
       _fetchedTitle = title;
@@ -132,11 +204,19 @@
     }
     finally
     {
-      if (_titleFetch == fetch)
+      if (_urlCheck == check)
       {
         _fetchingTitle = false;
       }
     }
+  }
+
+  private void CancelUrlCheck()
+  {
+    _urlCheck?.Cancel();
+    _urlCheck?.Dispose();
+    _urlCheck = null;
+    _fetchingTitle = false;
   }
 
   private async Task OnKeyDown(KeyboardEventArgs args)
@@ -154,26 +234,16 @@
     try
     {
       var result = await VacancyService.QuickAddAsync(new QuickAddInput(_url ?? string.Empty, _note, _title));
-      var cardUrl = $"/vacancies/{result.VacancyId}";
-      await Completed.InvokeAsync(result);
       if (result.AlreadyExisted)
       {
-        Snackbar.Add(L["AddVacancy.AlreadyExists", VacancyText.Stage(result.Stage)], Severity.Info);
-        Navigation.NavigateTo(cardUrl);
+        _existing = await VacancyService.FindByUrlAsync(_url!);
         return;
       }
 
+      var cardUrl = CardUrl(result.VacancyId);
+      await Completed.InvokeAsync(result);
       InboxNotifier.NotifyChanged();
-      Snackbar.Add(L["AddVacancy.Added"], Severity.Success, options =>
-      {
-        options.RequireInteraction = false;
-        options.Action = L["AddVacancy.Open"];
-        options.OnClick = _ =>
-        {
-          Navigation.NavigateTo(cardUrl);
-          return Task.CompletedTask;
-        };
-      });
+      ShowSnackbarWithLink(L["AddVacancy.Added"], cardUrl);
     }
     catch (ValidationFailedException ex)
     {
@@ -183,6 +253,103 @@
     {
       _saving = false;
     }
+  }
+
+  private async Task OpenExistingAsync()
+  {
+    await CompleteAndOpenCardAsync(_existing!);
+  }
+
+  private async Task ReturnToInboxAsync()
+  {
+    await RunOnExistingAsync(async existing =>
+    {
+      await VacancyService.ReturnToInboxAsync(existing.Id, _note);
+      InboxNotifier.NotifyChanged();
+      ShowSnackbarWithLink(L["AddVacancy.Returned"], CardUrl(existing.Id));
+      await Completed.InvokeAsync(new QuickAddResult(existing.Id, true, VacancyStage.Inbox));
+    });
+  }
+
+  private async Task ReopenAsync()
+  {
+    await RunOnExistingAsync(async existing =>
+    {
+      var parameters = new DialogParameters<ReopenVacancyDialog>
+      {
+        { d => d.VacancyId, existing.Id },
+        { d => d.DefaultTarget, VacancyStage.Applied },
+        { d => d.Note, _note },
+      };
+      var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
+      var dialog = await DialogService.ShowAsync<ReopenVacancyDialog>(L["AddVacancy.ReopenTitle"], parameters, options);
+      var result = await dialog.Result;
+      if (result is not { Canceled: false })
+      {
+        // The dialog may have failed because the stage changed elsewhere.
+        _existing = await VacancyService.FindByUrlAsync(existing.Url);
+        return;
+      }
+
+      await CompleteAndOpenCardAsync(existing);
+    });
+  }
+
+  private async Task AddNoteAsync()
+  {
+    await RunOnExistingAsync(async existing =>
+    {
+      await VacancyService.AddNoteAsync(existing.Id, _note!);
+      Snackbar.Add(L["AddVacancy.NoteAdded"], Severity.Success);
+      await CompleteAndOpenCardAsync(existing);
+    });
+  }
+
+  private async Task RunOnExistingAsync(Func<ExistingVacancy, Task> action)
+  {
+    if (_saving || _existing is not { } existing) return;
+
+    _saving = true;
+    _actionError = null;
+    try
+    {
+      await action(existing);
+    }
+    catch (ValidationFailedException ex)
+    {
+      _actionError = ex.Message;
+      _existing = await VacancyService.FindByUrlAsync(existing.Url);
+    }
+    finally
+    {
+      _saving = false;
+    }
+  }
+
+  // Completed goes first: the host closes the dialog or leaves the page, and the card must win that navigation.
+  private async Task CompleteAndOpenCardAsync(ExistingVacancy existing)
+  {
+    await Completed.InvokeAsync(new QuickAddResult(existing.Id, true, existing.Stage));
+    Navigation.NavigateTo(CardUrl(existing.Id));
+  }
+
+  private void ShowSnackbarWithLink(string message, string cardUrl)
+  {
+    Snackbar.Add(message, Severity.Success, options =>
+    {
+      options.RequireInteraction = false;
+      options.Action = L["AddVacancy.Open"];
+      options.OnClick = _ =>
+      {
+        Navigation.NavigateTo(cardUrl);
+        return Task.CompletedTask;
+      };
+    });
+  }
+
+  private static string CardUrl(Guid vacancyId)
+  {
+    return $"/vacancies/{vacancyId}";
   }
 
   private async Task OnCancelClicked()

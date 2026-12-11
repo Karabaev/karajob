@@ -105,19 +105,48 @@ public partial class VacancyService(
       ?? throw new InvalidOperationException($"Saving vacancy {url} failed, and no existing vacancy has this URL.", saveError);
   }
 
-  public Task<ExistingVacancy?> FindByUrlAsync(string url, CancellationToken cancellationToken = default)
+  public async Task<ExistingVacancy?> FindByUrlAsync(string url, CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    var normalized = NormalizeUrlOrFail(url);
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var vacancy = await db.Vacancies.AsNoTracking().FirstOrDefaultAsync(v => v.Url == normalized, cancellationToken);
+    if (vacancy is null) return null;
+
+    var company = vacancy.CompanyId is { } companyId
+      ? await db.Companies.AsNoTracking().FirstAsync(c => c.Id == companyId, cancellationToken)
+      : null;
+    return new ExistingVacancy(
+      vacancy.Id,
+      vacancy.Url,
+      vacancy.Title,
+      company?.Name,
+      vacancy.Stage,
+      company is null ? null : CompanyService.IconUrl(company));
   }
 
-  public Task ReturnToInboxAsync(Guid vacancyId, string? note, CancellationToken cancellationToken = default)
+  public async Task ReturnToInboxAsync(Guid vacancyId, string? note, CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var vacancy = await FindVacancyAsync(db, vacancyId, cancellationToken);
+    EnsureStage(vacancy, VacancyStage.Dismissed);
+
+    var now = timeProvider.GetUtcNow().UtcDateTime;
+    vacancy.MoveTo(VacancyStage.Inbox, now);
+    AddNoteEvent(vacancy, note, now);
+    await db.SaveChangesAsync(cancellationToken);
   }
 
-  public Task AddNoteAsync(Guid vacancyId, string note, CancellationToken cancellationToken = default)
+  public async Task AddNoteAsync(Guid vacancyId, string note, CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var vacancy = await FindVacancyAsync(db, vacancyId, cancellationToken);
+    if (string.IsNullOrWhiteSpace(note))
+    {
+      throw Failure(localizer["Error.NoteRequired"]);
+    }
+
+    AddNoteEvent(vacancy, note, timeProvider.GetUtcNow().UtcDateTime);
+    await db.SaveChangesAsync(cancellationToken);
   }
 
   public async Task<string?> FetchTitleAsync(string url, CancellationToken cancellationToken = default)
@@ -324,6 +353,13 @@ public partial class VacancyService(
     vacancy.CoverLetterDraft = BlankToNull(text);
     await db.SaveChangesAsync(cancellationToken);
     return new CoverLetterDraftResult(vacancy.Id, vacancy.CoverLetterDraft is not null, replaced);
+  }
+
+  private void AddNoteEvent(Vacancy vacancy, string? note, DateTime at)
+  {
+    if (BlankToNull(note) is not { } text) return;
+
+    vacancy.AddEvent(ApplicationEventType.Note, at, text, currentUser.TimeZone);
   }
 
   private static async Task<Vacancy> FindVacancyAsync(IKarajobDbContext db, Guid vacancyId, CancellationToken cancellationToken)

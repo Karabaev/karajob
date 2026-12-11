@@ -23,6 +23,7 @@
   <data name="Error.MeetingUrlInvalid" xml:space="preserve"><value>Введите полную ссылку, начинающуюся с http:// или https://</value></data>
   <data name="Error.TransitionDeleteForbidden" xml:space="preserve"><value>Переходы между стадиями удалять нельзя</value></data>
   <data name="Error.NotInInbox" xml:space="preserve"><value>Вакансия уже не в Inbox</value></data>
+  <data name="Error.NoteRequired" xml:space="preserve"><value>Заметка пустая.</value></data>
   <data name="Error.StageChanged" xml:space="preserve"><value>Стадия вакансии уже изменилась</value></data>
   <data name="Error.TrackNotFound" xml:space="preserve"><value>Трек не найден</value></data>
   <data name="Error.TrackDisabled" xml:space="preserve"><value>Трек отключён</value></data>

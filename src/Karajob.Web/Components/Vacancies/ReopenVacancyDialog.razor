@@ -39,6 +39,9 @@
   [Parameter, EditorRequired]
   public VacancyStage DefaultTarget { get; set; }
 
+  [Parameter]
+  public string? Note { get; set; }
+
   protected override void OnInitialized()
   {
     _target = DefaultTarget;
@@ -51,7 +54,7 @@
     _saving = true;
     try
     {
-      await VacancyService.ReopenAsync(VacancyId, VacancyStage.Closed, _target);
+      await VacancyService.ReopenAsync(VacancyId, VacancyStage.Closed, _target, Note);
       MudDialog.Close(DialogResult.Ok(true));
     }
     catch (ValidationFailedException ex)

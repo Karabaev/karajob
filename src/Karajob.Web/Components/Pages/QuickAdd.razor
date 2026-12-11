@@ -28,9 +28,6 @@
 
   private void OnCompleted(QuickAddResult result)
   {
-    // An existing vacancy sends the form itself to its card.
-    if (result.AlreadyExisted) return;
-
     Navigation.NavigateTo("/inbox");
   }
 
