@@ -1,5 +1,9 @@
 .icon-field {
   position: relative;
+}
+
+/* The company field shares its row with the open-company button. */
+.icon-field.company-field {
   flex: 1 1 auto;
   min-width: 0;
 }

@@ -1,3 +1,4 @@
+using Karajob.Application.Catalogs;
 using Karajob.Domain.Companies;
 
 namespace Karajob.Application.Companies;
@@ -23,7 +24,7 @@ public record CompanyListItem(
   string? IconUrl,
   IReadOnlyList<string> Domains,
   bool IsBlacklisted,
-  IReadOnlyList<string> LocationNames,
+  IReadOnlyList<CatalogListItem> Locations,
   AtsProvider? AtsProvider = null,
   bool NeedsReview = false);
 

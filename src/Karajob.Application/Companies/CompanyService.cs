@@ -1,5 +1,6 @@
 using Karajob.Application.Resources;
 using Microsoft.Extensions.Localization;
+using Karajob.Application.Catalogs;
 using Karajob.Application.Common;
 using Karajob.Application.Persistence;
 using Karajob.Application.Users;
@@ -31,7 +32,8 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
         .ToListAsync(cancellationToken))
       .ToHashSet();
 
-    var locationNames = await db.Locations.AsNoTracking().ToDictionaryAsync(l => l.Id, l => l.Name, cancellationToken);
+    var locations = await db.Locations.AsNoTracking()
+      .ToDictionaryAsync(l => l.Id, l => new CatalogListItem(l.Id, l.Name, l.CountryCode), cancellationToken);
 
     return companies
       .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
@@ -42,7 +44,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
         IconUrl(c),
         SortedDomains(c),
         blacklisted.Contains(c.Id),
-        c.Locations.Select(l => locationNames[l.LocationId]).Order(StringComparer.OrdinalIgnoreCase).ToList(),
+        c.Locations.Select(l => locations[l.LocationId]).OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase).ToList(),
         c.AtsProvider,
         c.NeedsReview))
       .ToList();
