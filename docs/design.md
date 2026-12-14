@@ -32,6 +32,7 @@ The center of the model is the **application (Application)**, not the vacancy: i
 | --- | --- | --- |
 | **SearchGoal** (singleton) | role, industries, format (relocation/remote/hybrid), desired gross income + currency, countries, must-have conditions, search deadline, weekly goals (applications / contacts / adaptations) | — |
 | **Track** | name, primary role, additional roles, locations, industries, format, search keywords / stop words, positioning, strong skills, cover letter template, LinkedIn note, status (Draft / Active / Expanded / Paused / Disabled), test start date | N:1 CvDocument (primary CV), N:M JobSource, 1:N TrackCheckIn, 1:N TrackDecision |
+| **Location** (shared reference data) | name, time zone; part of any number of other locations (Germany in EU and DACH). A vacancy location fits a track when it is the track's location, inside it or contains it | N:M Location |
 | **CvDocument** (CV) | name, language, tags | 1:N CvVersion; one CV is used in many tracks |
 | **CvVersion** | Markdown source, generated PDF (or an uploaded file + extracted text), parent version, vacancy (for adapted ones), change comment, date | N:1 CvDocument |
 | **Company** | name, **slug ID (ubisoft), domains and aliases (unique, used for matching)**, website, LinkedIn page, description, icon, country/offices, size, ATS type + board token; personal notes and the "blacklist" live in a separate UserCompanyNote table, one per user | 1:N Project, 1:N Vacancy |
