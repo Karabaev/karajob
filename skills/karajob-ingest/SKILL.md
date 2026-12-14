@@ -13,7 +13,7 @@ With several links, run the whole procedure for each one and report them togethe
 
 ## 1. Load the search context
 
-Call `get_search_context` first. You need the search goal (must-haves, desired income) and the active tracks: id, name, roles, locations, work formats, language, positioning, primary CV.
+Call `get_search_context` first. You need the search goal (must-haves, desired income) and the active tracks: id, name, roles, locations, fittingLocations, work formats, language, positioning, primary CV.
 
 If there are no active tracks, still add the card, skip the scoring and say why.
 
@@ -75,7 +75,7 @@ For the evidence, read each track's primary CV with `get_cv_text` (once per CV).
 Judge each track on:
 
 1. **Requirements against the CV.** First decide from the posting alone which requirements are must-haves and which are nice-to-haves, then look for evidence in the CV. Count only what the CV states; do not assume skills.
-2. **Fit with the track.** Role and level, positioning, location, work format, language.
+2. **Fit with the track.** Role and level, positioning, location, work format, language. The location fits when it is in the track's `fittingLocations`: the listed locations, everything inside them and everything that contains them.
 3. **The user's goal.** Must-haves from the search goal, and salary against the desired monthly income when the posting states one. An unstated salary is neutral.
 4. **Red flags.** A work permit or passport the user may not have, on-site only against a remote track, a blacklisted company, signs the posting is stale or not genuine.
 
