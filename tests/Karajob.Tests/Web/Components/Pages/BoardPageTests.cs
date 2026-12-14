@@ -148,18 +148,50 @@ public class BoardPageTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task ClickNext_OnInterviewingCard_OpensCloseDialogAndSubmitClosesVacancy()
+  public async Task ClickClose_OnInterviewingCard_OpensCloseDialogAndSubmitClosesVacancy()
   {
     var trackId = await CreateTrackAsync();
     var id = await CreateOnBoardAsync(VacancyStage.Interviewing, trackId, "https://example.com/jobs/1");
     var (cut, dialogs) = RenderWithDialogs();
     cut.WaitForAssertion(() => Assert.NotEmpty(CardsIn(cut, VacancyStage.Interviewing, id)));
-    CardsIn(cut, VacancyStage.Interviewing, id).Single().QuerySelector(".board-next")!.Click();
+    ClickClose(cut, VacancyStage.Interviewing, id);
 
     dialogs.WaitForElement(".close-submit").Click();
 
     cut.WaitForAssertion(() => Assert.Empty(CardsIn(cut, VacancyStage.Interviewing, id)));
     Assert.Equal(VacancyStage.Closed, (await Vacancies.FindAsync(id))!.Stage);
+  }
+
+  [Fact]
+  public async Task ClickClose_OnAppliedCard_OpensCloseDialogAndSubmitClosesVacancy()
+  {
+    var trackId = await CreateTrackAsync();
+    var id = await CreateOnBoardAsync(VacancyStage.Applied, trackId, "https://example.com/jobs/1");
+    var (cut, dialogs) = RenderWithDialogs();
+    cut.WaitForAssertion(() => Assert.NotEmpty(CardsIn(cut, VacancyStage.Applied, id)));
+    ClickClose(cut, VacancyStage.Applied, id);
+
+    dialogs.WaitForElement(".close-submit").Click();
+
+    cut.WaitForAssertion(() => Assert.Empty(CardsIn(cut, VacancyStage.Applied, id)));
+    Assert.Equal(VacancyStage.Closed, (await Vacancies.FindAsync(id))!.Stage);
+  }
+
+  [Fact]
+  public async Task ClickClose_OnAppliedCard_CancelCloseDialogLeavesVacancyInApplied()
+  {
+    var trackId = await CreateTrackAsync();
+    var id = await CreateOnBoardAsync(VacancyStage.Applied, trackId, "https://example.com/jobs/1");
+    var (cut, dialogs) = RenderWithDialogs();
+    cut.WaitForAssertion(() => Assert.NotEmpty(CardsIn(cut, VacancyStage.Applied, id)));
+    ClickClose(cut, VacancyStage.Applied, id);
+    dialogs.WaitForElement(".close-submit");
+
+    dialogs.Find(".close-cancel").Click();
+
+    dialogs.WaitForAssertion(() => Assert.Empty(dialogs.FindAll(".close-submit")));
+    Assert.Equal(VacancyStage.Applied, (await Vacancies.FindAsync(id))!.Stage);
+    Assert.NotEmpty(CardsIn(cut, VacancyStage.Applied, id));
   }
 
   [Fact]
@@ -322,6 +354,13 @@ public class BoardPageTests : VacancyWebFixture
     Context.Render<MudPopoverProvider>();
     var dialogs = Context.Render<MudDialogProvider>();
     return (Context.Render<BoardPage>(), dialogs);
+  }
+
+  private static void ClickClose(IRenderedComponent<BoardPage> cut, VacancyStage stage, Guid id)
+  {
+    var close = CardsIn(cut, stage, id).Single().QuerySelector(".board-close");
+    Assert.NotNull(close);
+    close.Click();
   }
 
   private static IReadOnlyList<AngleSharp.Dom.IElement> CardsIn(IRenderedComponent<BoardPage> cut, VacancyStage stage, Guid id)

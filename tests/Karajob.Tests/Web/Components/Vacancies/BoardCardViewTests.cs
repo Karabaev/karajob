@@ -206,10 +206,70 @@ public class BoardCardViewTests : VacancyWebFixture
     Assert.Empty(cut.FindAll(".company-icon"));
   }
 
-  private IRenderedComponent<BoardCardView> RenderCard(BoardCard card)
+  [Theory]
+  [InlineData(VacancyStage.Applied)]
+  [InlineData(VacancyStage.Interviewing)]
+  public void Render_StageClosableFromBoard_ShowsCloseButton(VacancyStage stage)
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1", stage));
+
+    Assert.Single(cut.FindAll(".board-close"));
+  }
+
+  [Theory]
+  [InlineData(VacancyStage.Targeted, null)]
+  [InlineData(VacancyStage.Preparing, null)]
+  [InlineData(VacancyStage.Closed, ApplicationOutcome.Rejected)]
+  public void Render_StageNotClosableFromBoard_HidesCloseButton(VacancyStage stage, ApplicationOutcome? outcome)
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1", stage, outcome));
+
+    Assert.Empty(cut.FindAll(".board-close"));
+  }
+
+  [Theory]
+  [InlineData(VacancyStage.Applied)]
+  [InlineData(VacancyStage.Interviewing)]
+  public void ClickClose_StageClosableFromBoard_RequestsMoveToClosed(VacancyStage stage)
+  {
+    var requested = new List<VacancyStage>();
+    var cut = RenderCard(Card("https://example.com/jobs/1", stage), requested.Add);
+
+    cut.Find(".board-close").Click();
+
+    Assert.Equal([VacancyStage.Closed], requested);
+  }
+
+  [Theory]
+  [InlineData(VacancyStage.Targeted)]
+  [InlineData(VacancyStage.Preparing)]
+  [InlineData(VacancyStage.Applied)]
+  public void Render_StageWithForwardMove_ShowsNextButton(VacancyStage stage)
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1", stage));
+
+    Assert.Single(cut.FindAll(".board-next"));
+  }
+
+  [Fact]
+  public void Render_InterviewingCard_HasNoNextButton()
+  {
+    var cut = RenderCard(Card("https://example.com/jobs/1", VacancyStage.Interviewing));
+
+    Assert.Empty(cut.FindAll(".board-next"));
+  }
+
+  private IRenderedComponent<BoardCardView> RenderCard(BoardCard card, Action<VacancyStage>? onMoveRequested = null)
   {
     Context.Render<MudPopoverProvider>();
-    return Context.Render<BoardCardView>(p => p.Add(c => c.Card, card));
+    return Context.Render<BoardCardView>(p =>
+    {
+      p.Add(c => c.Card, card);
+      if (onMoveRequested is not null)
+      {
+        p.Add(c => c.OnMoveRequested, onMoveRequested);
+      }
+    });
   }
 
   private static BoardCard Card(

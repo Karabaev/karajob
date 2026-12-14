@@ -54,13 +54,18 @@
       {
         <MudChip T="string" Class="board-outcome" Size="Size.Small" Variant="Variant.Outlined">@VacancyText.Outcome(outcome)</MudChip>
       }
-      @if (_next is not null || CanDismiss)
+      @if (_next is not null || _canClose || CanDismiss)
       {
         <MudStack Row="true" Spacing="1" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
           @if (_next is { } target)
           {
             <MudButton Class="board-next" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
                        OnClick="() => OnMoveRequested.InvokeAsync(target)">→ @VacancyText.Stage(target)</MudButton>
+          }
+          @if (_canClose)
+          {
+            <MudButton Class="board-close" Size="Size.Small" Variant="Variant.Outlined"
+                       OnClick="() => OnMoveRequested.InvokeAsync(VacancyStage.Closed)">@L["BoardCard.Close"]</MudButton>
           }
           @if (CanDismiss)
           {
@@ -78,6 +83,7 @@
   private const int RelativeDaysLimit = 7;
 
   private VacancyStage? _next;
+  private bool _canClose;
   private string? _openUrl;
   private string _enteredAt = string.Empty;
 
@@ -94,7 +100,9 @@
 
   protected override void OnParametersSet()
   {
-    _next = BoardMoves.Next(Card.Stage);
+    _canClose = BoardMoves.Classify(Card.Stage, VacancyStage.Closed) == BoardMoveKind.Close;
+    // Close has its own button, so the forward move never repeats it.
+    _next = BoardMoves.Next(Card.Stage) is { } next && next != VacancyStage.Closed ? next : null;
     _openUrl = WebLink.Openable(Card.Url);
     _enteredAt = Dates.FormatDateTime(Card.StageEnteredAt);
   }

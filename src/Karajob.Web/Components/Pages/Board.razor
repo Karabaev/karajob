@@ -6,63 +6,70 @@
 
 <AppTitle Text="@L["Pages.Board"]" />
 
-<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
-  <MudText Typo="Typo.h4" HtmlTag="h1">@L["Pages.Board"]</MudText>
-  <MudSelect T="Guid?" Class="board-filter" Label="@L["Pages.Track"]" Variant="Variant.Outlined" Dense="true" Style="max-width: 280px;"
-             Value="_trackId" ValueChanged="OnFilterChangedAsync">
-    <MudSelectItem T="Guid?" Value="@((Guid?)null)">@L["Pages.AllTracks"]</MudSelectItem>
-    @foreach (var track in _tracks)
-    {
-      <MudSelectItem T="Guid?" Value="@((Guid?)track.Id)">@track.Name</MudSelectItem>
-    }
-  </MudSelect>
-</MudStack>
+<div class="board-page">
+  <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" HtmlTag="h1">@L["Pages.Board"]</MudText>
+    <MudSelect T="Guid?" Class="board-filter" Label="@L["Pages.Track"]" Variant="Variant.Outlined" Dense="true" Style="max-width: 280px;"
+               Value="_trackId" ValueChanged="OnFilterChangedAsync">
+      <MudSelectItem T="Guid?" Value="@((Guid?)null)">@L["Pages.AllTracks"]</MudSelectItem>
+      @foreach (var track in _tracks)
+      {
+        <MudSelectItem T="Guid?" Value="@((Guid?)track.Id)">@track.Name</MudSelectItem>
+      }
+    </MudSelect>
+  </MudStack>
 
-@if (_view is null)
-{
-  <MudProgressLinear Indeterminate="true" />
-}
-else
-{
-  <MudDropContainer T="BoardCard" @key="_version" Items="_view.Cards" ItemsSelector="IsInZone" CanDrop="CanDropCard"
-                    ItemDropped="OnItemDropped" Class="board">
-    <ChildContent>
-      <div class="board-columns">
-        @foreach (var stage in BoardMoves.Columns)
-        {
-          <div class="board-column" data-stage="@stage">
-            <div class="board-column-header">
-              <MudText Typo="Typo.subtitle1">@VacancyText.Stage(stage) · @CountIn(stage)</MudText>
-              @if (stage == VacancyStage.Closed)
-              {
-                <MudButton Class="board-closed-toggle" Size="Size.Small" Variant="Variant.Text" OnClick="ToggleClosed">
-                  @(_closedExpanded ? L["Pages.Collapse"] : L["Pages.Show"])
-                </MudButton>
-              }
-            </div>
-            @if (stage == VacancyStage.Closed)
+  @if (_view is null)
+  {
+    <MudProgressLinear Indeterminate="true" />
+  }
+  else
+  {
+    @* The scroller stays outside the keyed container, otherwise every reload would jump back to the top. *@
+    <div class="board-scroll">
+      <MudDropContainer T="BoardCard" @key="_version" Items="_view.Cards" ItemsSelector="IsInZone" CanDrop="CanDropCard"
+                        ItemDropped="OnItemDropped" Class="board">
+        <ChildContent>
+          <div class="board-columns">
+            @foreach (var stage in BoardMoves.Columns)
             {
-              <div class="board-outcomes">
-                @foreach (var outcome in Enum.GetValues<ApplicationOutcome>())
-                {
-                  <MudTooltip Text="@VacancyText.Outcome(outcome)">
-                    <MudChip T="string" Class="board-outcome-count" Size="Size.Small" Variant="Variant.Outlined"
-                             data-outcome="@outcome">@OutcomeCount(outcome)</MudChip>
-                  </MudTooltip>
-                }
+              <div class="board-column" data-stage="@stage">
+                <div class="board-column-head">
+                  <div class="board-column-header">
+                    <MudText Typo="Typo.subtitle1">@VacancyText.Stage(stage) · @CountIn(stage)</MudText>
+                    @if (stage == VacancyStage.Closed)
+                    {
+                      <MudButton Class="board-closed-toggle" Size="Size.Small" Variant="Variant.Text" OnClick="ToggleClosed">
+                        @(_closedExpanded ? L["Pages.Collapse"] : L["Pages.Show"])
+                      </MudButton>
+                    }
+                  </div>
+                  @if (stage == VacancyStage.Closed)
+                  {
+                    <div class="board-outcomes">
+                      @foreach (var outcome in Enum.GetValues<ApplicationOutcome>())
+                      {
+                        <MudTooltip Text="@VacancyText.Outcome(outcome)">
+                          <MudChip T="string" Class="board-outcome-count" Size="Size.Small" Variant="Variant.Outlined"
+                                   data-outcome="@outcome">@OutcomeCount(outcome)</MudChip>
+                        </MudTooltip>
+                      }
+                    </div>
+                  }
+                </div>
+                <MudDropZone T="BoardCard" Identifier="@stage.ToString()" Class="board-zone" />
               </div>
             }
-            <MudDropZone T="BoardCard" Identifier="@stage.ToString()" Class="board-zone" />
           </div>
-        }
-      </div>
-    </ChildContent>
-    <ItemRenderer>
-      <BoardCardView Card="context" OnMoveRequested="target => MoveCardAsync(context, target)"
-                     OnDismissRequested="() => DismissCardAsync(context)" />
-    </ItemRenderer>
-  </MudDropContainer>
-}
+        </ChildContent>
+        <ItemRenderer>
+          <BoardCardView Card="context" OnMoveRequested="target => MoveCardAsync(context, target)"
+                         OnDismissRequested="() => DismissCardAsync(context)" />
+        </ItemRenderer>
+      </MudDropContainer>
+    </div>
+  }
+</div>
 
 @code {
   private IReadOnlyList<TrackListItem> _tracks = [];

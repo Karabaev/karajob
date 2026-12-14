@@ -1,17 +1,46 @@
-.board-columns {
+.board-page {
   display: flex;
+  flex-direction: column;
+  /* The window minus the app bar and the page container's vertical padding. */
+  height: calc(100dvh - var(--mud-appbar-height) - 32px);
+  /* A short landscape phone scrolls the page instead of squeezing the cards away. */
+  min-height: 360px;
+}
+
+.board-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+}
+
+.board-scroll ::deep .board {
+  display: grid;
+}
+
+/* Grid rows stretch to the longer of the visible area and the longest column, so every drop zone covers the whole board. */
+.board-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(280px, 1fr);
   gap: 12px;
-  overflow-x: auto;
-  align-items: flex-start;
-  padding-bottom: 8px;
 }
 
 .board-column {
-  flex: 1 0 280px;
-  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.board-column-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding-bottom: 4px;
+  background: var(--mud-palette-background);
 }
 
 .board-column-header {
@@ -27,8 +56,16 @@
 }
 
 .board-column ::deep .board-zone {
+  flex: 1;
   min-height: 80px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* Keeps the last card clear of the floating "+ Vacancy" button. */
+@media (max-width: 959.98px) {
+  .board-column ::deep .board-zone {
+    padding-bottom: 72px;
+  }
 }
