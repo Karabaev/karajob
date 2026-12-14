@@ -26,7 +26,7 @@ public class ProfileSettingsCoverLetterTests : ProfileWebFixture
     cut.WaitForAssertion(() =>
     {
       var tabs = cut.FindAll(".mud-tab").Select(t => t.TextContent.Trim()).ToList();
-      Assert.Equal(["General", "API token", "Telegram", "Cover letter"], tabs);
+      Assert.Equal(["General", "API token", "Telegram", "Cover letter", "Bookmarklet"], tabs);
     });
   }
 

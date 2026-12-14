@@ -66,4 +66,13 @@
   <data name="CoverLetter.Description" xml:space="preserve"><value>Tell the assistant how your cover letters should be written: tone, length, what to mention or avoid.</value></data>
   <data name="CoverLetter.Instructions" xml:space="preserve"><value>Instructions</value></data>
   <data name="CoverLetter.EmptyHint" xml:space="preserve"><value>When empty, the letter is short and direct (150-250 words).</value></data>
+  <data name="Profile.TabBookmarklet" xml:space="preserve"><value>Bookmarklet</value></data>
+  <data name="Bookmarklet.Title" xml:space="preserve"><value>"To tracker" bookmarklet</value></data>
+  <data name="Bookmarklet.Description" xml:space="preserve"><value>Adds the vacancy page you have open to Karajob together with its text, including pages the server cannot read, such as LinkedIn.</value></data>
+  <data name="Bookmarklet.Install" xml:space="preserve"><value>Drag this button to the bookmarks bar of your desktop browser. If you cannot drag it, copy the code and paste it as the address of a new bookmark.</value></data>
+  <data name="Bookmarklet.LinkName" xml:space="preserve"><value>To tracker</value></data>
+  <data name="Bookmarklet.Usage" xml:space="preserve"><value>Open a vacancy and click the bookmark: a Quick Add window opens. To send only a part of the page, select it first. If nothing opens, allow pop-ups for that site.</value></data>
+  <data name="Bookmarklet.Copy" xml:space="preserve"><value>Copy code</value></data>
+  <data name="Bookmarklet.Copied" xml:space="preserve"><value>Code copied</value></data>
+  <data name="Bookmarklet.CopyFailed" xml:space="preserve"><value>Could not copy, drag the button to the bookmarks bar instead</value></data>
 </root>

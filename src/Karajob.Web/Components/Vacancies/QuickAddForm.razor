@@ -44,6 +44,11 @@
   }
   <MudTextField T="string" Class="quick-add-note" Label="@L["AddVacancy.Note"]" Lines="2" Sizing="InputSizing.Auto"
                 Immediate="true" FullWidth="true" @bind-Value="_note" />
+  @if (ShowsDescription)
+  {
+    <MudTextField T="string" Class="quick-add-description" Label="@L["AddVacancy.Description"]" Lines="6" MaxLines="12"
+                  Sizing="InputSizing.Auto" FullWidth="true" @bind-Value="_description" />
+  }
   <MudStack Row="true" Justify="Justify.FlexEnd" Wrap="Wrap.Wrap" Spacing="2">
     <MudButton OnClick="OnCancelClicked">@L["Common.Cancel"]</MudButton>
     @if (_existing is null)
@@ -57,6 +62,13 @@
       <MudButton Class="quick-add-open" Variant="Variant.Outlined" Color="Color.Primary" Disabled="_saving" OnClick="OpenExistingAsync">
         @L["AddVacancy.OpenCard"]
       </MudButton>
+      @if (ShowsDescription)
+      {
+        <MudButton Class="quick-add-save-description" Variant="Variant.Outlined" Color="Color.Primary"
+                   Disabled="@(_saving || string.IsNullOrWhiteSpace(_description))" OnClick="SaveDescriptionOnlyAsync">
+          @L["AddVacancy.SaveDescription"]
+        </MudButton>
+      }
       @if (_existing.Stage == VacancyStage.Dismissed)
       {
         <MudButton Class="quick-add-return" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="ReturnToInboxAsync">
@@ -86,6 +98,7 @@
   private string? _title;
   private string? _fetchedTitle;
   private string? _note;
+  private string? _description;
   private string? _urlError;
   private string? _actionError;
   private bool _saving;
@@ -104,6 +117,9 @@
   public string? InitialNote { get; set; }
 
   [Parameter]
+  public string? InitialDescription { get; set; }
+
+  [Parameter]
   public bool AutoFocus { get; set; } = true;
 
   [Parameter]
@@ -119,6 +135,9 @@
   // The title belongs to the auto-fetch until the user types something of their own into it.
   private bool TitleIsAuto => string.IsNullOrWhiteSpace(_title) || _title == _fetchedTitle;
 
+  // A description already on the card is never overwritten, so there is nothing to edit for it.
+  private bool ShowsDescription => InitialDescription is not null && _existing is not { HasDescription: true };
+
   public void Dispose()
   {
     CancelUrlCheck();
@@ -131,6 +150,7 @@
     // A shared title came from the page behind the link, so it follows the link like a fetched one.
     _fetchedTitle = InitialTitle;
     _note = InitialNote;
+    _description = InitialDescription;
   }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -237,7 +257,7 @@
     _saving = true;
     try
     {
-      var result = await VacancyService.QuickAddAsync(new QuickAddInput(_url ?? string.Empty, _note, _title));
+      var result = await VacancyService.QuickAddAsync(new QuickAddInput(_url ?? string.Empty, _note, _title, _description));
       if (result.AlreadyExisted)
       {
         _existing = await VacancyService.FindByUrlAsync(_url!);
@@ -269,6 +289,7 @@
     await RunOnExistingAsync(async existing =>
     {
       await VacancyService.ReturnToInboxAsync(existing.Id, _note);
+      await SaveDescriptionAsync(existing);
       InboxNotifier.NotifyChanged();
       ShowSnackbarWithLink(L["AddVacancy.Returned"], CardUrl(existing.Id));
       await Completed.InvokeAsync(new QuickAddResult(existing.Id, true, VacancyStage.Inbox));
@@ -295,6 +316,29 @@
         return;
       }
 
+      await SaveDescriptionAsync(existing);
+      await OpenCardAsync(existing.Id);
+    });
+  }
+
+  private async Task SaveDescriptionOnlyAsync()
+  {
+    await RunOnExistingAsync(async existing =>
+    {
+      if (!await SaveDescriptionAsync(existing))
+      {
+        // The card got a description elsewhere in the meantime.
+        Snackbar.Add(L["AddVacancy.DescriptionExists"], Severity.Warning);
+        _existing = await VacancyService.FindByUrlAsync(existing.Url);
+        return;
+      }
+
+      if (!string.IsNullOrWhiteSpace(_note))
+      {
+        await VacancyService.AddNoteAsync(existing.Id, _note);
+      }
+
+      Snackbar.Add(L["AddVacancy.DescriptionSaved"], Severity.Success);
       await OpenCardAsync(existing.Id);
     });
   }
@@ -304,9 +348,17 @@
     await RunOnExistingAsync(async existing =>
     {
       await VacancyService.AddNoteAsync(existing.Id, _note!);
+      await SaveDescriptionAsync(existing);
       Snackbar.Add(L["AddVacancy.NoteAdded"], Severity.Success);
       await OpenCardAsync(existing.Id);
     });
+  }
+
+  private async Task<bool> SaveDescriptionAsync(ExistingVacancy existing)
+  {
+    if (InitialDescription is null || existing.HasDescription) return false;
+
+    return await VacancyService.AddDescriptionIfEmptyAsync(existing.Id, _description);
   }
 
   private async Task RunOnExistingAsync(Func<ExistingVacancy, Task> action)
