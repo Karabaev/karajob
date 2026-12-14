@@ -77,7 +77,7 @@ public class CatalogsPageLocationParentTests : CatalogWebFixture
 
     provider.WaitForAssertion(() => Assert.Equal(
       ["EU"],
-      provider.FindAll(".catalog-parent-chip").Select(c => c.TextContent.Trim())));
+      provider.FindAll(".catalog-parent-chip .company-label-text").Select(c => c.TextContent.Trim())));
   }
 
   [Fact]

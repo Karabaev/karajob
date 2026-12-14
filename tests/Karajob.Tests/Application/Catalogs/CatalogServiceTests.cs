@@ -20,12 +20,12 @@ public class CatalogServiceTests : CatalogServiceFixture
   }
 
   [Fact]
-  public async Task ListAsync_Locations_ReturnsSeededLocationsWithoutCode()
+  public async Task ListAsync_Locations_ReturnsSeededLocationsWithCountryCodes()
   {
     var items = await Service.ListAsync(CatalogKind.Location);
 
     Assert.Equal(["EU", "Serbia", "USA"], items.Select(i => i.Name));
-    Assert.All(items, i => Assert.Null(i.Code));
+    Assert.Equal(["eu", "rs", "us"], items.Select(i => i.Code));
   }
 
   [Fact]
@@ -105,7 +105,6 @@ public class CatalogServiceTests : CatalogServiceFixture
 
   [Theory]
   [InlineData(CatalogKind.Role)]
-  [InlineData(CatalogKind.Location)]
   [InlineData(CatalogKind.Platform)]
   public async Task CreateAsync_CodeForNonLanguage_IsIgnored(CatalogKind kind)
   {

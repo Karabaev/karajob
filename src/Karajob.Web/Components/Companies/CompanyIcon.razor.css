@@ -13,3 +13,8 @@
   border-radius: 4px;
   background: var(--mud-palette-surface);
 }
+
+/* A chip pulls its avatars outwards, which would slide the letter from under the image. */
+.company-icon .mud-avatar.mud-avatar {
+  margin: 0;
+}

@@ -79,16 +79,10 @@ else if (_loaded)
               }
             </div>
 
-            <MudSelect T="Guid" Class="track-locations" Label="@L["Track.Locations"]" MultiSelection="true"
-                       SelectedValues="_locationIds" SelectedValuesChanged="OnLocationsChanged"
-                       ToStringFunc="LocationName" MultiSelectionTextFunc="JoinNames"
-                       HelperText="@EmptyHint(_locationOptions)"
-                       Error="HasError(nameof(TrackInput.LocationIds))" ErrorText="@ErrorOf(nameof(TrackInput.LocationIds))">
-              @foreach (var location in _locationOptions)
-              {
-                <MudSelectItem T="Guid" Value="location.Id">@location.Name</MudSelectItem>
-              }
-            </MudSelect>
+            <CatalogMultiAutocomplete Class="track-locations" Label="@L["Track.Locations"]" Items="_locationOptions" ShowFlags="true"
+                                      Values="_locationIds" ValuesChanged="OnLocationsChanged"
+                                      HelperText="@EmptyHint(_locationOptions)"
+                                      Error="HasError(nameof(TrackInput.LocationIds))" ErrorText="@ErrorOf(nameof(TrackInput.LocationIds))" />
 
             <MudSelect T="Guid" Class="track-platforms" Label="@L["Track.Platforms"]" MultiSelection="true"
                        SelectedValues="_platformIds" SelectedValuesChanged="OnPlatformsChanged"
@@ -356,9 +350,9 @@ else if (_loaded)
     SuggestName();
   }
 
-  private void OnLocationsChanged(IReadOnlyCollection<Guid>? locationIds)
+  private void OnLocationsChanged(IReadOnlyCollection<Guid> locationIds)
   {
-    _locationIds = locationIds?.ToList() ?? [];
+    _locationIds = locationIds.ToList();
   }
 
   private void OnPlatformsChanged(IReadOnlyCollection<Guid>? platformIds)
@@ -374,11 +368,6 @@ else if (_loaded)
   private string LanguageName(Guid? id)
   {
     return _languages.FirstOrDefault(l => l.Id == id)?.Name ?? "";
-  }
-
-  private string LocationName(Guid id)
-  {
-    return _locationOptions.FirstOrDefault(l => l.Id == id)?.Name ?? "";
   }
 
   private static string JoinNames(IReadOnlyList<string?> names)

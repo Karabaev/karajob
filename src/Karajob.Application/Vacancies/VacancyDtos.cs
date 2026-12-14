@@ -69,7 +69,8 @@ public record VacancyDetails(
   VacancyStage? ReopenTarget,
   IReadOnlyList<VacancyMatchInfo> Matches,
   string? CompanySlug = null,
-  string? CompanyIconUrl = null)
+  string? CompanyIconUrl = null,
+  string? JobBoardIconUrl = null)
 {
   public bool HasApplication => ApplicationTrackId is not null;
 }

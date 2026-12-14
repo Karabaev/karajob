@@ -253,6 +253,10 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 
 - [x] #231 Location hierarchy: a location can be part of several others (edited in the location dialog, shown in the Locations table, cycles rejected, a parent cannot be deleted); a vacancy location fits a track when it is the track's location, inside it or contains it, and `get_search_context` returns these as `fittingLocations` (the `AddLocationParents` migration). No UI blocking and no scanner filter.
 
+### O. Countries and pickers
+
+- [x] #230 National flags on countries (an optional country code on a location, images from flagcdn.com; the `AddLocationCountryCode` migration), icons at the start of the job board and country fields and lists, a searchable Location field on the vacancy card, and searchable country fields with flag chips on the track, settings and company pages.
+
 ### Not in Phase 1
 
 `ILlmClient` and the `claude -p` worker, parsing a link with a button from the UI, CV adaptation with a button, LLM scoring of scanned postings, location and format filters in the scanner, hh.ru, the Contact entity, native Google Calendar sync from the app, a remote MCP connector with OAuth, form auto-filling, interview preparation. If you feel like adding something from this list along the way, write it into the backlog and move on.

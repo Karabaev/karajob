@@ -29,16 +29,10 @@
                 <MudSelectItem T="Guid?" Value="@((Guid?)role.Id)">@role.Name</MudSelectItem>
               }
             </MudSelect>
-            <MudSelect T="Guid" Class="settings-locations" Label="@L["Pages.Countries"]" MultiSelection="true"
-                       SelectedValues="_locationIds" SelectedValuesChanged="OnLocationsChanged"
-                       ToStringFunc="LocationName" MultiSelectionTextFunc="JoinNames"
-                       HelperText="@EmptyHint(_locations)"
-                       Error="HasError(nameof(SearchGoalInput.LocationIds))" ErrorText="@ErrorOf(nameof(SearchGoalInput.LocationIds))">
-              @foreach (var location in _locations)
-              {
-                <MudSelectItem T="Guid" Value="location.Id">@location.Name</MudSelectItem>
-              }
-            </MudSelect>
+            <CatalogMultiAutocomplete Class="settings-locations" Label="@L["Pages.Countries"]" Items="_locations" ShowFlags="true"
+                                      Values="_locationIds" ValuesChanged="OnLocationsChanged"
+                                      HelperText="@EmptyHint(_locations)"
+                                      Error="HasError(nameof(SearchGoalInput.LocationIds))" ErrorText="@ErrorOf(nameof(SearchGoalInput.LocationIds))" />
             <MudSelect T="Guid" Class="settings-platforms" Label="@L["Pages.Platforms"]" MultiSelection="true"
                        SelectedValues="_platformIds" SelectedValuesChanged="OnPlatformsChanged"
                        ToStringFunc="PlatformName" MultiSelectionTextFunc="JoinNames"
@@ -183,9 +177,9 @@
     _wellBeingThreshold = goal.WellBeingThreshold;
   }
 
-  private void OnLocationsChanged(IReadOnlyCollection<Guid>? locationIds)
+  private void OnLocationsChanged(IReadOnlyCollection<Guid> locationIds)
   {
-    _locationIds = locationIds?.ToList() ?? [];
+    _locationIds = locationIds.ToList();
   }
 
   private void OnPlatformsChanged(IReadOnlyCollection<Guid>? platformIds)
@@ -211,11 +205,6 @@
   private string RoleName(Guid? id)
   {
     return _roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
-  }
-
-  private string LocationName(Guid id)
-  {
-    return _locations.FirstOrDefault(l => l.Id == id)?.Name ?? "";
   }
 
   private string PlatformName(Guid id)

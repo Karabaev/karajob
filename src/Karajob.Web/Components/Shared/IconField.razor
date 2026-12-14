@@ -1,0 +1,24 @@
+@* An input with the picked entry's icon at its start. Name is null while nothing is picked. *@
+<div class="icon-field @(Name is null ? null : "icon-field-selected") @Class">
+  @if (Name is not null)
+  {
+    <span class="icon-field-icon">
+      <CompanyIcon Name="@Name" IconUrl="@IconUrl" Size="Size.Small" />
+    </span>
+  }
+  @ChildContent
+</div>
+
+@code {
+  [Parameter]
+  public string? Name { get; set; }
+
+  [Parameter]
+  public string? IconUrl { get; set; }
+
+  [Parameter]
+  public string? Class { get; set; }
+
+  [Parameter, EditorRequired]
+  public RenderFragment ChildContent { get; set; } = null!;
+}

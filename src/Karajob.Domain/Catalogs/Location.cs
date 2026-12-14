@@ -1,4 +1,5 @@
 using Karajob.Domain.Common;
+using Karajob.Domain.Normalization;
 
 namespace Karajob.Domain.Catalogs;
 
@@ -28,7 +29,7 @@ public class Location(string name) : CatalogEntry(name)
 
   public void SetCountryCode(string? countryCode)
   {
-    throw new NotImplementedException();
+    CountryCode = string.IsNullOrWhiteSpace(countryCode) ? null : Normalize.CountryCode(countryCode);
   }
 
   public void SetTimeZone(string? timeZoneId)

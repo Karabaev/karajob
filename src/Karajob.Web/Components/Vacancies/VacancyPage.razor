@@ -74,13 +74,7 @@ else if (_loaded)
                       Error="HasError(nameof(VacancyInput.Url))" ErrorText="@ErrorOf(nameof(VacancyInput.Url))" />
 
             <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
-              <div class="@(_company is null ? "company-field" : "company-field company-field-selected")">
-                @if (_company is not null)
-                {
-                  <span class="company-field-icon">
-                    <CompanyIcon Name="@_company.Name" IconUrl="@_company.IconUrl" Size="Size.Small" />
-                  </span>
-                }
+              <IconField Class="company-field" Name="@_company?.Name" IconUrl="@_company?.IconUrl">
                 <MudAutocomplete T="CompanyListItem" @key="_companyKey" Class="vacancy-company" Label="@L["Page.Company"]"
                                  Value="_company" ValueChanged="OnCompanyChangedAsync"
                                  SearchFunc="SearchCompaniesAsync" ToStringFunc="CompanyText"
@@ -97,7 +91,7 @@ else if (_loaded)
                     }
                   </ItemTemplate>
                 </MudAutocomplete>
-              </div>
+              </IconField>
               @if (_company is { Slug.Length: > 0 })
               {
                 <MudTooltip Text="@L["Page.OpenCompany"]">
@@ -117,19 +111,19 @@ else if (_loaded)
                 <MudSelectItem T="Guid?" Value="@((Guid?)role.Id)">@role.Name</MudSelectItem>
               }
             </MudSelect>
-            <MudSelect T="Guid?" Class="vacancy-location" Label="@L["Page.Location"]" @bind-Value="_locationId" ToStringFunc="LocationName"
-                       HelperText="@EmptyHint(_locations)"
-                       Error="HasError(nameof(VacancyInput.LocationId))" ErrorText="@ErrorOf(nameof(VacancyInput.LocationId))">
-              <MudSelectItem T="Guid?" Value="@((Guid?)null)">@L["Page.NotSelected"]</MudSelectItem>
-              @foreach (var location in _locations)
-              {
-                <MudSelectItem T="Guid?" Value="@((Guid?)location.Id)">@location.Name</MudSelectItem>
-              }
-            </MudSelect>
-            <MudAutocomplete T="JobBoardListItem" Class="vacancy-job-board" Label="@L["Page.JobBoard"]" @bind-Value="_jobBoard"
-                             SearchFunc="SearchJobBoardsAsync" ToStringFunc="JobBoardText"
-                             Clearable="true" ResetValueOnEmptyText="true" DebounceInterval="200" Strict="false" MaxItems="null"
-                             Error="HasError(nameof(VacancyInput.JobBoardId))" ErrorText="@ErrorOf(nameof(VacancyInput.JobBoardId))" />
+            <CatalogAutocomplete Class="vacancy-location" Label="@L["Page.Location"]" Items="_locations" ShowFlags="true" @bind-Value="_locationId"
+                                 HelperText="@EmptyHint(_locations)"
+                                 Error="HasError(nameof(VacancyInput.LocationId))" ErrorText="@ErrorOf(nameof(VacancyInput.LocationId))" />
+            <IconField Name="@_jobBoard?.Name" IconUrl="@_jobBoard?.IconUrl">
+              <MudAutocomplete T="JobBoardListItem" Class="vacancy-job-board" Label="@L["Page.JobBoard"]" @bind-Value="_jobBoard"
+                               SearchFunc="SearchJobBoardsAsync" ToStringFunc="JobBoardText"
+                               Clearable="true" ResetValueOnEmptyText="true" DebounceInterval="200" Strict="false" MaxItems="null"
+                               Error="HasError(nameof(VacancyInput.JobBoardId))" ErrorText="@ErrorOf(nameof(VacancyInput.JobBoardId))">
+                <ItemTemplate Context="board">
+                  <CompanyLabel Name="@board.Name" IconUrl="@board.IconUrl" />
+                </ItemTemplate>
+              </MudAutocomplete>
+            </IconField>
             <MudSelect T="Guid" Class="vacancy-platforms" Label="@L["Page.Platforms"]" MultiSelection="true"
                        SelectedValues="_platformIds" SelectedValuesChanged="OnPlatformsChanged"
                        ToStringFunc="PlatformName" MultiSelectionTextFunc="JoinNames"
@@ -331,7 +325,7 @@ else if (_loaded)
     _roleId = _details?.RoleId;
     _locationId = _details?.LocationId;
     _jobBoard = _details?.JobBoardId is { } jobBoardId
-      ? new JobBoardListItem(jobBoardId, _details.JobBoardName ?? "", "", null, "")
+      ? new JobBoardListItem(jobBoardId, _details.JobBoardName ?? "", "", null, _details.JobBoardIconUrl!)
       : null;
     _languageId = _details?.LanguageId;
     _platformIds = _details?.PlatformIds.ToList() ?? [];
@@ -476,11 +470,6 @@ else if (_loaded)
   private string RoleName(Guid? id)
   {
     return _roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
-  }
-
-  private string LocationName(Guid? id)
-  {
-    return _locations.FirstOrDefault(l => l.Id == id)?.Name ?? "";
   }
 
   private async Task<IEnumerable<JobBoardListItem>> SearchJobBoardsAsync(string? text, CancellationToken cancellationToken)

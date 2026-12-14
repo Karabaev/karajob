@@ -1,5 +1,6 @@
 @page "/companies"
 @inject CompanyService CompanyService
+@inject CatalogService CatalogService
 @inject IDialogService DialogService
 @inject IStringLocalizer<CompanyStrings> C
 
@@ -59,7 +60,9 @@ else
       <MudTd DataLabel="@L["Pages.Locations"]">
         @foreach (var name in context.LocationNames)
         {
-          <MudChip T="string" Size="Size.Small">@name</MudChip>
+          <MudChip T="string" Size="Size.Small">
+            <CountryLabel Item="_locations[name]" />
+          </MudChip>
         }
       </MudTd>
       <MudTd DataLabel="@L["Pages.Ats"]">
@@ -81,6 +84,7 @@ else
 @code {
   private IReadOnlyList<CompanyListItem>? _items;
   private string? _query;
+  private Dictionary<string, CatalogListItem> _locations = [];
 
   protected override async Task OnInitializedAsync()
   {
@@ -111,9 +115,12 @@ else
   {
     var query = _query;
     var items = await CompanyService.SearchAsync(query);
+    // Reloaded with the list: an import can add companies with locations.
+    var locations = await CatalogService.ListAsync(CatalogKind.Location);
     // A slower earlier search must not overwrite the results of a later one.
     if (query != _query) return;
 
+    _locations = locations.ToDictionary(l => l.Name);
     _items = items;
   }
 }

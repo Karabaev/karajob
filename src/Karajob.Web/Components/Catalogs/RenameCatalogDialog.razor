@@ -9,12 +9,14 @@
                     Error="@(_error is not null)" ErrorText="@_error" />
       @if (Kind == CatalogKind.Location)
       {
+        <MudTextField T="string" Class="catalog-country-code" Label="@L["Catalog.CountryCode"]" Placeholder="rs" @bind-Value="_countryCode"
+                      Immediate="true" Error="_countryCodeError is not null" ErrorText="@_countryCodeError" />
         <MudAutocomplete T="string" Class="catalog-time-zone" Label="@L["Catalog.TimeZone"]"
                          @bind-Value="_timeZoneId" @bind-Value:after="ClearTimeZoneError"
                          SearchFunc="SearchTimeZones" ToStringFunc="TimeZoneLabel" MaxItems="null" Clearable="true"
                          Error="_timeZoneError is not null" ErrorText="@_timeZoneError" />
         <CatalogMultiAutocomplete Class="catalog-parents" ChipClass="catalog-parent-chip" Label="@L["Catalog.PartOf"]"
-                                  Items="_locations" ExcludedIds="[Item.Id]"
+                                  Items="_locations" ExcludedIds="[Item.Id]" ShowFlags="true"
                                   @bind-Values="_parentIds" @bind-Values:after="ClearParentError"
                                   Error="_parentError is not null" ErrorText="@_parentError" />
       }
@@ -31,6 +33,8 @@
   private string? _error;
   private string? _timeZoneId;
   private string? _timeZoneError;
+  private string? _countryCode;
+  private string? _countryCodeError;
   private IReadOnlyList<TimeZoneOption> _timeZones = [];
   private IReadOnlyList<CatalogListItem> _locations = [];
   private IReadOnlyCollection<Guid> _parentIds = [];
@@ -49,6 +53,7 @@
   {
     _name = Item.Name;
     _timeZoneId = Item.TimeZoneId;
+    _countryCode = Item.Code;
     if (Kind == CatalogKind.Location)
     {
       _timeZones = TimeZoneOption.All(TimeProvider.GetUtcNow().UtcDateTime);
@@ -83,7 +88,7 @@
     {
       if (Kind == CatalogKind.Location)
       {
-        await CatalogService.UpdateLocationAsync(Item.Id, _name, _timeZoneId, Item.Code, [.. _parentIds]);
+        await CatalogService.UpdateLocationAsync(Item.Id, _name, _timeZoneId, _countryCode, [.. _parentIds]);
       }
       else
       {
@@ -94,8 +99,9 @@
     {
       _timeZoneError = ex.Errors.GetValueOrDefault(nameof(CatalogListItem.TimeZoneId));
       _parentError = ex.Errors.GetValueOrDefault(nameof(CatalogListItem.ParentIds));
+      _countryCodeError = ex.Errors.GetValueOrDefault(nameof(CatalogInput.Code));
       var nameErrors = ex.Errors
-        .Where(e => e.Key is not (nameof(CatalogListItem.TimeZoneId) or nameof(CatalogListItem.ParentIds)))
+        .Where(e => e.Key is not (nameof(CatalogListItem.TimeZoneId) or nameof(CatalogListItem.ParentIds) or nameof(CatalogInput.Code)))
         .Select(e => e.Value);
       _error = nameErrors.Any() ? string.Join(" ", nameErrors) : null;
       return;
