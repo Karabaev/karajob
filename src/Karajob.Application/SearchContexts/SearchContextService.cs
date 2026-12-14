@@ -25,6 +25,7 @@ public class SearchContextService(IKarajobDbContextFactory dbContextFactory)
     var goalSummary = new SearchGoalSummary(
       goal.RoleId is { } roleId ? roles[roleId] : null,
       NamesOf(goalLocationIds, locations),
+      [],
       NamesOf(goalPlatformIds, platforms),
       NamesOf(goalEngineIds, engines),
       goal.Industries,
@@ -61,6 +62,7 @@ public class SearchContextService(IKarajobDbContextFactory dbContextFactory)
         roles[t.RoleId],
         NamesOf(t.AdditionalRoles.Select(r => r.RoleId), roles),
         NamesOf(locationIdsByTrack[t.Id], locations),
+        [],
         WorkFormatNames.Of(t.WorkFormat),
         languageCodes[t.LanguageId],
         t.Positioning,

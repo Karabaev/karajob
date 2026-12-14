@@ -7,6 +7,7 @@ public record SearchContext(SearchGoalSummary Goal, IReadOnlyList<TrackSummary> 
 public record SearchGoalSummary(
   string? Role,
   IReadOnlyList<string> Locations,
+  IReadOnlyList<string> FittingLocations,
   IReadOnlyList<string> Platforms,
   IReadOnlyList<string> Engines,
   string? Industries,
@@ -22,6 +23,7 @@ public record TrackSummary(
   string Role,
   IReadOnlyList<string> AdditionalRoles,
   IReadOnlyList<string> Locations,
+  IReadOnlyList<string> FittingLocations,
   IReadOnlyList<string> WorkFormats,
   string Language,
   string? Positioning,

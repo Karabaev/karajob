@@ -96,7 +96,8 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
     return ToItem(entry);
   }
 
-  public async Task<CatalogListItem> UpdateLocationAsync(Guid id, string name, string? timeZoneId, CancellationToken cancellationToken = default)
+  public async Task<CatalogListItem> UpdateLocationAsync(
+    Guid id, string name, string? timeZoneId, IReadOnlyList<Guid>? parentIds = null, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
     var location = await db.Locations.FirstOrDefaultAsync(l => l.Id == id, cancellationToken)
