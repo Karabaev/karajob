@@ -43,9 +43,10 @@ public class CompanyTools
     [Description("Other names of the company.")] string[]? aliases = null,
     [Description("Location names from the directory, for example \"EU\" or \"Serbia\".")] string[]? locations = null,
     [Description("The careers page URL. The scanned ATS board changes only if this URL is an ATS page, otherwise the stored board is kept.")] string? careersUrl = null,
+    [Description("The company's LinkedIn page, a linkedin.com URL.")] string? linkedInUrl = null,
     CancellationToken cancellationToken = default)
   {
-    var input = new CompanyUpsertInput(name, slug, website, description, domains, aliases, locations, careersUrl);
+    var input = new CompanyUpsertInput(name, slug, website, description, domains, aliases, locations, careersUrl, linkedInUrl);
     return McpValidation.ReportingValidationAsync(() => service.UpsertAsync(input, cancellationToken));
   }
 

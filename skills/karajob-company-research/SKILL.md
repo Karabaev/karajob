@@ -44,6 +44,7 @@ Take only what a source actually says. An empty field is better than a guessed o
 | `locations` | Countries or regions where the company has offices, as directory names such as "Serbia" or "EU". A city goes in as its country. |
 | `domains` | Other domains that belong to the company. The website's own domain is added automatically. |
 | `aliases` | Other names it goes by: a former name, the legal name, an abbreviation. |
+| `linkedInUrl` | The company's LinkedIn page. Take it from a link on its website, or from a search result that is clearly this company. Never build the address from the name. |
 | `careersUrl` | Where the openings are listed. If the careers page links to or embeds a Greenhouse, Lever, Ashby, Workable or SmartRecruiters board, pass the board's address: the tracker then scans it for new postings. |
 
 ## 5. Save the company

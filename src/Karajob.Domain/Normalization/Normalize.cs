@@ -145,6 +145,17 @@ public static partial class Normalize
     return trimmed[..authorityEnd].ToLowerInvariant() + trimmed[authorityEnd..];
   }
 
+  public static string LinkedInUrl(string value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
+  {
+    var host = ParseHttpUrl(value, paramName).Host;
+    if (host != "linkedin.com" && !host.EndsWith(".linkedin.com", StringComparison.Ordinal))
+    {
+      throw new ArgumentException($"'{value}' is not a LinkedIn URL.", paramName);
+    }
+
+    return WebUrl(value, paramName);
+  }
+
   public static string VacancyUrl(string value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
   {
     var uri = ParseHttpUrl(value, paramName);

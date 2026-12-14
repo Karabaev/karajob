@@ -14,7 +14,7 @@ public class Company
   public string Name { get; set => field = Require.NotBlank(value); }
   public string? Website { get; set => field = value is null ? null : Normalize.WebUrl(value); }
   public string? CareersUrl { get; set => field = string.IsNullOrWhiteSpace(value) ? null : Normalize.WebUrl(value); }
-  public string? LinkedInUrl { get; set; }
+  public string? LinkedInUrl { get; set => field = string.IsNullOrWhiteSpace(value) ? null : Normalize.LinkedInUrl(value); }
   public AtsProvider? AtsProvider { get; private set; }
   public string? AtsBoardSlug { get; private set; }
   public AtsRegion AtsRegion { get; private set; }
