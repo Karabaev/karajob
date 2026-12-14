@@ -115,6 +115,7 @@ public class CompanyPageTests : CompanyWebFixture
   [Theory]
   [InlineData(".company-website", "https://pixelforge.example.com/")]
   [InlineData(".company-careers", "https://pixelforge.example.com/careers")]
+  [InlineData(".company-linkedin", "https://www.linkedin.com/company/pixel-forge")]
   public async Task Input_UrlField_ShowsOpenLink(string field, string url)
   {
     Context.Render<MudPopoverProvider>();

@@ -17,7 +17,8 @@ public record CompanyUpsertInput(
   IReadOnlyList<string>? Domains = null,
   IReadOnlyList<string>? Aliases = null,
   IReadOnlyList<string>? Locations = null,
-  string? CareersUrl = null);
+  string? CareersUrl = null,
+  string? LinkedInUrl = null);
 
 public record CompanyUpsertResult(
   Guid CompanyId,

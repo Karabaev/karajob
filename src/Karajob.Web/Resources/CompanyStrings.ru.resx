@@ -12,6 +12,7 @@
   <data name="Page.New" xml:space="preserve"><value>Новая компания</value></data>
   <data name="Page.Name" xml:space="preserve"><value>Название</value></data>
   <data name="Page.Website" xml:space="preserve"><value>Сайт</value></data>
+  <data name="Page.LinkedInUrl" xml:space="preserve"><value>Страница в LinkedIn</value></data>
   <data name="Page.Domains" xml:space="preserve"><value>Домены</value></data>
   <data name="Page.Aliases" xml:space="preserve"><value>Алиасы</value></data>
   <data name="Page.Locations" xml:space="preserve"><value>Локации</value></data>

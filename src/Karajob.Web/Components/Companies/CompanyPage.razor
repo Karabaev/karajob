@@ -44,6 +44,8 @@ else if (_loaded)
                           Error="HasError(nameof(CompanyInput.Slug))" ErrorText="@ErrorOf(nameof(CompanyInput.Slug))" />
             <UrlField Class="company-website" Label="@L["Page.Website"]" @bind-Value="_website"
                       Error="HasError(nameof(CompanyInput.Website))" ErrorText="@ErrorOf(nameof(CompanyInput.Website))" />
+            <UrlField Class="company-linkedin" Label="@L["Page.LinkedInUrl"]" @bind-Value="_linkedInUrl"
+                      Error="HasError(nameof(CompanyInput.LinkedInUrl))" ErrorText="@ErrorOf(nameof(CompanyInput.LinkedInUrl))" />
             <UrlField Class="company-careers" Label="@L["Page.CareersUrl"]" HelperText="@L["Page.CareersUrlHint"]"
                       Value="@_careersUrl" ValueChanged="OnCareersUrlChanged"
                       Error="HasError(nameof(CompanyInput.CareersUrl))" ErrorText="@ErrorOf(nameof(CompanyInput.CareersUrl))" />
@@ -165,6 +167,7 @@ else if (_loaded)
   private string? _slug;
   private string? _website;
   private string? _careersUrl;
+  private string? _linkedInUrl;
   private AtsProvider? _atsProvider;
   private AtsRegion _atsRegion;
   private string? _atsBoardSlug;
@@ -217,6 +220,7 @@ else if (_loaded)
     _slug = _details?.Slug;
     _website = _details?.Website;
     _careersUrl = _details?.CareersUrl;
+    _linkedInUrl = _details?.LinkedInUrl;
     _atsProvider = _details?.AtsProvider;
     _atsRegion = _details?.AtsRegion ?? AtsRegion.Global;
     _atsBoardSlug = _details?.AtsBoardSlug;
@@ -318,7 +322,8 @@ else if (_loaded)
       _careersUrl,
       _atsProvider,
       _atsBoardSlug,
-      AtsRegion: _atsRegion);
+      AtsRegion: _atsRegion,
+      LinkedInUrl: _linkedInUrl);
 
     _saving = true;
     try

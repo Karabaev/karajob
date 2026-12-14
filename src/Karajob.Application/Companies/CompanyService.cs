@@ -80,6 +80,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       company.Name,
       company.Website,
       company.CareersUrl,
+      company.LinkedInUrl,
       company.Description,
       company.Domains,
       company.Aliases,
@@ -104,6 +105,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     {
       Website = normalized.Website,
       CareersUrl = normalized.CareersUrl,
+      LinkedInUrl = normalized.LinkedInUrl,
       Description = normalized.Description,
       NeedsReview = needsReview,
     };
@@ -197,6 +199,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     company.Name = normalized.Name;
     company.Website = normalized.Website;
     company.CareersUrl = normalized.CareersUrl;
+    company.LinkedInUrl = normalized.LinkedInUrl;
     company.Description = normalized.Description;
     company.NeedsReview = needsReview;
     SyncValues(company, normalized);
@@ -339,7 +342,8 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       company.AtsProvider,
       company.AtsBoardSlug,
       company.AtsRegion,
-      company.NeedsReview);
+      company.NeedsReview,
+      company.LinkedInUrl);
   }
 
   private async Task<NormalizedCompany> ValidateAsync(
@@ -367,6 +371,12 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     if (careersUrl is not null)
     {
       careersUrl = Try(() => Normalize.WebUrl(careersUrl), errors, nameof(CompanyInput.CareersUrl), localizer["Error.CareersUrlInvalid"]);
+    }
+
+    var linkedInUrl = BlankToNull(input.LinkedInUrl);
+    if (linkedInUrl is not null)
+    {
+      linkedInUrl = Try(() => Normalize.LinkedInUrl(linkedInUrl), errors, nameof(CompanyInput.LinkedInUrl), localizer["Error.LinkedInUrlInvalid"]);
     }
 
     var atsBoard = ValidateAtsBoard(input, careersUrl, errors);
@@ -467,7 +477,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       throw new ValidationFailedException(errors);
     }
 
-    return new NormalizedCompany(slug!, name!, website, careersUrl, atsBoard, BlankToNull(input.Description), domains, aliases, locationIds);
+    return new NormalizedCompany(slug!, name!, website, careersUrl, atsBoard, BlankToNull(input.Description), domains, aliases, locationIds, linkedInUrl);
   }
 
   private AtsBoard? ValidateAtsBoard(CompanyInput input, string? careersUrl, Dictionary<string, string> errors)
@@ -651,7 +661,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
   }
 
-  private record NormalizedCompany(string Slug, string Name, string? Website, string? CareersUrl, AtsBoard? AtsBoard, string? Description, List<string> Domains, List<string> Aliases, List<Guid> LocationIds);
+  private record NormalizedCompany(string Slug, string Name, string? Website, string? CareersUrl, AtsBoard? AtsBoard, string? Description, List<string> Domains, List<string> Aliases, List<Guid> LocationIds, string? LinkedInUrl);
 
   private record NormalizedProject(string Name, string? Genre, string? Url);
 }

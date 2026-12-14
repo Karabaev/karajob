@@ -12,6 +12,7 @@
   <data name="Page.New" xml:space="preserve"><value>New company</value></data>
   <data name="Page.Name" xml:space="preserve"><value>Name</value></data>
   <data name="Page.Website" xml:space="preserve"><value>Website</value></data>
+  <data name="Page.LinkedInUrl" xml:space="preserve"><value>LinkedIn page</value></data>
   <data name="Page.Domains" xml:space="preserve"><value>Domains</value></data>
   <data name="Page.Aliases" xml:space="preserve"><value>Aliases</value></data>
   <data name="Page.Locations" xml:space="preserve"><value>Locations</value></data>

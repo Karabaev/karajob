@@ -18,6 +18,7 @@
   <data name="Error.EngineNotFound" xml:space="preserve"><value>Движок не найден</value></data>
   <data name="Error.LocationNotFound" xml:space="preserve"><value>Локация не найдена</value></data>
   <data name="Error.CareersUrlInvalid" xml:space="preserve"><value>Некорректный URL страницы вакансий</value></data>
+  <data name="Error.LinkedInUrlInvalid" xml:space="preserve"><value>Некорректный URL LinkedIn: нужна ссылка на linkedin.com</value></data>
   <data name="Error.AtsBoardIncomplete" xml:space="preserve"><value>Укажите и ATS, и slug борда, или оставьте оба пустыми</value></data>
   <data name="Error.AtsBoardSlugInvalid" xml:space="preserve"><value>Некорректный slug борда: только латинские буквы, цифры, точки, дефисы и подчёркивания</value></data>
   <data name="Error.AtsRegionUnsupported" xml:space="preserve"><value>У {0} нет EU-региона.</value></data>

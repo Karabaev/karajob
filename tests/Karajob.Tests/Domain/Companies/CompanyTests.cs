@@ -50,6 +50,58 @@ public class CompanyTests
     Assert.Null(company.Website);
   }
 
+  [Theory]
+  [InlineData("https://linkedin.com/company/acme")]
+  [InlineData("http://linkedin.com/company/acme")]
+  [InlineData("https://www.linkedin.com/company/acme/")]
+  [InlineData("https://rs.linkedin.com/company/acme?trk=public")]
+  public void LinkedInUrl_SetLinkedInHost_KeepsUrl(string url)
+  {
+    var company = new Company("ubisoft", "Ubisoft") { LinkedInUrl = url };
+
+    Assert.Equal(url, company.LinkedInUrl);
+  }
+
+  [Fact]
+  public void LinkedInUrl_Set_LowercasesSchemeAndHostOnly()
+  {
+    var company = new Company("ubisoft", "Ubisoft");
+
+    company.LinkedInUrl = "HTTPS://WWW.LinkedIn.com/company/AcmeGames";
+
+    Assert.Equal("https://www.linkedin.com/company/AcmeGames", company.LinkedInUrl);
+  }
+
+  [Theory]
+  [InlineData("https://example.com/company/acme")]
+  [InlineData("https://evil-linkedin.com/company/acme")]
+  [InlineData("https://linkedin.com.example.com/company/acme")]
+  [InlineData("https://example.com/linkedin.com")]
+  [InlineData("https://linkedin.com@example.com/company/acme")]
+  [InlineData("ftp://linkedin.com/company/acme")]
+  [InlineData("linkedin.com/company/acme")]
+  [InlineData("www.linkedin.com")]
+  [InlineData("acme")]
+  public void LinkedInUrl_SetInvalid_Throws(string url)
+  {
+    var company = new Company("ubisoft", "Ubisoft");
+
+    Assert.ThrowsAny<ArgumentException>(() => company.LinkedInUrl = url);
+  }
+
+  [Theory]
+  [InlineData(null)]
+  [InlineData("")]
+  [InlineData("   ")]
+  public void LinkedInUrl_SetNullOrBlank_ClearsIt(string? url)
+  {
+    var company = new Company("ubisoft", "Ubisoft") { LinkedInUrl = "https://linkedin.com/company/acme" };
+
+    company.LinkedInUrl = url;
+
+    Assert.Null(company.LinkedInUrl);
+  }
+
   [Fact]
   public void Ctor_InvalidSlug_Throws()
   {

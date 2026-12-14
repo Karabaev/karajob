@@ -5,6 +5,7 @@ public record CompanyProfile(
   string Name,
   string? Website,
   string? CareersUrl,
+  string? LinkedInUrl,
   string? Description,
   IReadOnlyList<string> Domains,
   IReadOnlyList<string> Aliases,

@@ -18,6 +18,7 @@
   <data name="Error.EngineNotFound" xml:space="preserve"><value>Engine not found</value></data>
   <data name="Error.LocationNotFound" xml:space="preserve"><value>Location not found</value></data>
   <data name="Error.CareersUrlInvalid" xml:space="preserve"><value>Invalid careers page URL</value></data>
+  <data name="Error.LinkedInUrlInvalid" xml:space="preserve"><value>Invalid LinkedIn URL: use a linkedin.com link</value></data>
   <data name="Error.AtsBoardIncomplete" xml:space="preserve"><value>Set both the ATS and the board slug, or leave both empty</value></data>
   <data name="Error.AtsBoardSlugInvalid" xml:space="preserve"><value>Invalid board slug: only Latin letters, digits, dots, hyphens and underscores are allowed</value></data>
   <data name="Error.AtsRegionUnsupported" xml:space="preserve"><value>{0} has no EU region.</value></data>

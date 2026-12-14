@@ -131,6 +131,7 @@ public class CompanyUpsertService(
     var locationIds = await ResolveLocationsAsync(db, input.Locations, warnings, cancellationToken);
 
     var careersUrl = NormalizeUrl(input.CareersUrl, nameof(CompanyUpsertInput.CareersUrl), "Error.CareersUrlInvalid");
+    var linkedInUrl = NormalizeUrl(input.LinkedInUrl, Normalize.LinkedInUrl, nameof(CompanyUpsertInput.LinkedInUrl), "Error.LinkedInUrlInvalid");
     var board = AtsBoard.Detect(careersUrl);
     if (board is not null)
     {
@@ -158,7 +159,8 @@ public class CompanyUpsertService(
       careersUrl ?? current?.CareersUrl,
       board?.Provider ?? current?.AtsProvider,
       board?.Slug ?? current?.AtsBoardSlug,
-      board?.Region ?? current?.AtsRegion ?? AtsRegion.Global);
+      board?.Region ?? current?.AtsRegion ?? AtsRegion.Global,
+      linkedInUrl ?? current?.LinkedInUrl);
 
     if (current is null)
     {
@@ -316,11 +318,16 @@ public class CompanyUpsertService(
 
   private string? NormalizeUrl(string? value, string field, string errorKey)
   {
+    return NormalizeUrl(value, Normalize.WebUrl, field, errorKey);
+  }
+
+  private string? NormalizeUrl(string? value, Func<string, string?, string> normalize, string field, string errorKey)
+  {
     if (string.IsNullOrWhiteSpace(value)) return null;
 
     try
     {
-      return Normalize.WebUrl(value);
+      return normalize(value, field);
     }
     catch (ArgumentException)
     {
@@ -346,6 +353,7 @@ public class CompanyUpsertService(
       && current.Website == merged.Website
       && current.Description == merged.Description
       && current.CareersUrl == merged.CareersUrl
+      && current.LinkedInUrl == merged.LinkedInUrl
       && current.AtsProvider == merged.AtsProvider
       && current.AtsBoardSlug == merged.AtsBoardSlug
       && current.AtsRegion == merged.AtsRegion

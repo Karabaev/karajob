@@ -427,6 +427,9 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.Property<string>("IconUrl")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("LinkedInUrl")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");

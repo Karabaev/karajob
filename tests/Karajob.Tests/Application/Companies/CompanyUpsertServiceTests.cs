@@ -569,6 +569,88 @@ public class CompanyUpsertServiceTests : CompanyServiceFixture
     Assert.Null((await FindAsync("pixel-forge")).Description);
   }
 
+  [Fact]
+  public async Task UpsertAsync_NewCompanyWithLinkedInUrl_SavesIt()
+  {
+    await Upserter.UpsertAsync(new CompanyUpsertInput("Acme Games", LinkedInUrl: "https://WWW.LinkedIn.com/company/AcmeGames"));
+
+    Assert.Equal("https://www.linkedin.com/company/AcmeGames", (await FindAsync("acme-games")).LinkedInUrl);
+  }
+
+  [Fact]
+  public async Task UpsertAsync_AnotherLinkedInUrl_ReplacesStoredOne()
+  {
+    await Service.CreateAsync(Input() with { LinkedInUrl = "https://linkedin.com/company/old" });
+
+    var result = await Upserter.UpsertAsync(new CompanyUpsertInput("Pixel Forge", LinkedInUrl: "https://linkedin.com/company/new"));
+
+    Assert.Equal(UpsertOutcome.Updated, result.Outcome);
+    Assert.True(result.NeedsReview);
+    Assert.Equal("https://linkedin.com/company/new", (await FindAsync("pixel-forge")).LinkedInUrl);
+  }
+
+  [Theory]
+  [InlineData(null)]
+  [InlineData("")]
+  [InlineData("   ")]
+  public async Task UpsertAsync_OmittedOrBlankLinkedInUrl_KeepsStoredOne(string? linkedInUrl)
+  {
+    await Service.CreateAsync(Input() with { LinkedInUrl = "https://linkedin.com/company/pixel-forge" });
+
+    await Upserter.UpsertAsync(new CompanyUpsertInput("Pixel Forge", Description: "Updated", LinkedInUrl: linkedInUrl));
+
+    var company = await FindAsync("pixel-forge");
+    Assert.Equal("Updated", company.Description);
+    Assert.Equal("https://linkedin.com/company/pixel-forge", company.LinkedInUrl);
+  }
+
+  [Fact]
+  public async Task UpsertAsync_SameLinkedInUrlAgain_IsUnchanged()
+  {
+    await Upserter.UpsertAsync(new CompanyUpsertInput("Acme Games", LinkedInUrl: "https://www.linkedin.com/company/acme"));
+
+    var result = await Upserter.UpsertAsync(new CompanyUpsertInput("Acme Games", LinkedInUrl: "https://WWW.LinkedIn.com/company/acme"));
+
+    Assert.Equal(UpsertOutcome.Unchanged, result.Outcome);
+    Assert.Equal("https://www.linkedin.com/company/acme", (await FindAsync("acme-games")).LinkedInUrl);
+  }
+
+  [Theory]
+  [InlineData("https://example.com/company/acme")]
+  [InlineData("linkedin.com/company/acme")]
+  public async Task UpsertAsync_InvalidLinkedInUrl_ReportsLinkedInUrlErrorAndCreatesNothing(string linkedInUrl)
+  {
+    var exception = await Assert.ThrowsAsync<ValidationFailedException>(
+      () => Upserter.UpsertAsync(new CompanyUpsertInput("Acme Games", LinkedInUrl: linkedInUrl)));
+
+    Assert.Equal([nameof(CompanyUpsertInput.LinkedInUrl)], exception.Errors.Keys);
+    Assert.Empty(await Service.SearchAsync(null));
+  }
+
+  [Fact]
+  public async Task UpsertAsync_LinkedInUrl_IsNotUsedAsCompanyDomain()
+  {
+    var result = await Upserter.UpsertAsync(new CompanyUpsertInput("Acme Games", LinkedInUrl: "https://www.linkedin.com/company/acme"));
+
+    var company = await FindAsync("acme-games");
+    Assert.Equal("https://www.linkedin.com/company/acme", company.LinkedInUrl);
+    Assert.Empty(company.Domains);
+    Assert.Null(company.Website);
+    Assert.Empty(result.Warnings);
+  }
+
+  [Fact]
+  public async Task UpsertAsync_LinkedInUrlOfAnotherCompany_DoesNotMatchIt()
+  {
+    var existing = await Service.CreateAsync(Input() with { LinkedInUrl = "https://linkedin.com/company/shared" });
+
+    var result = await Upserter.UpsertAsync(new CompanyUpsertInput("Acme Games", LinkedInUrl: "https://linkedin.com/company/shared"));
+
+    Assert.Equal(UpsertOutcome.Created, result.Outcome);
+    Assert.NotEqual(existing.Id, result.CompanyId);
+    Assert.Equal("https://linkedin.com/company/shared", (await FindAsync("pixel-forge")).LinkedInUrl);
+  }
+
   private CompanyUpsertService UpserterFor(Guid userId)
   {
     return new CompanyUpsertService(
