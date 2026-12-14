@@ -80,6 +80,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       company.Name,
       company.Website,
       company.CareersUrl,
+      null,
       company.Description,
       company.Domains,
       company.Aliases,

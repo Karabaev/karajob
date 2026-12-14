@@ -13,7 +13,8 @@ public record CompanyInput(
   string? CareersUrl = null,
   AtsProvider? AtsProvider = null,
   string? AtsBoardSlug = null,
-  AtsRegion AtsRegion = AtsRegion.Global);
+  AtsRegion AtsRegion = AtsRegion.Global,
+  string? LinkedInUrl = null);
 
 public record CompanyListItem(
   Guid Id,
@@ -43,7 +44,8 @@ public record CompanyDetails(
   AtsProvider? AtsProvider,
   string? AtsBoardSlug,
   AtsRegion AtsRegion,
-  bool NeedsReview = false);
+  bool NeedsReview = false,
+  string? LinkedInUrl = null);
 
 public record ProjectInput(string Name, string? Genre, Guid? EngineId, ProjectStatus Status, string? Url);
 
