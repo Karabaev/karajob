@@ -7,7 +7,7 @@
                 Error="HasError(nameof(CatalogInput.Name))" ErrorText="@ErrorOf(nameof(CatalogInput.Name))" />
   @if (HasCode)
   {
-    <MudTextField T="string" Class="catalog-add-code" Label="@L["Catalog.Code"]" Placeholder="@CodePlaceholder" Immediate="true" @bind-Value="_code"
+    <MudTextField T="string" Class="catalog-add-code" Label="@CodeLabel" Placeholder="@CodePlaceholder" Immediate="true" @bind-Value="_code"
                   Error="HasError(nameof(CatalogInput.Code))" ErrorText="@ErrorOf(nameof(CatalogInput.Code))" />
   }
   <MudButton Class="catalog-add" Variant="Variant.Filled" Color="Color.Primary" OnClick="AddAsync">@L["Catalog.Add"]</MudButton>
@@ -19,7 +19,7 @@
     <MudTh>@L["Catalog.Name"]</MudTh>
     @if (HasCode)
     {
-      <MudTh>@L["Catalog.Code"]</MudTh>
+      <MudTh>@CodeLabel</MudTh>
     }
     @if (Kind == CatalogKind.Location)
     {
@@ -29,10 +29,21 @@
     <MudTh></MudTh>
   </HeaderContent>
   <RowTemplate>
-    <MudTd DataLabel="@L["Catalog.Name"]"><span class="catalog-name">@context.Name</span></MudTd>
+    <MudTd DataLabel="@L["Catalog.Name"]">
+      @if (Kind == CatalogKind.Location)
+      {
+        <CompanyLabel Name="@context.Name" IconUrl="@CountryFlag.Url(context.Code)">
+          <span class="catalog-name">@context.Name</span>
+        </CompanyLabel>
+      }
+      else
+      {
+        <span class="catalog-name">@context.Name</span>
+      }
+    </MudTd>
     @if (HasCode)
     {
-      <MudTd DataLabel="@L["Catalog.Code"]">@context.Code</MudTd>
+      <MudTd DataLabel="@CodeLabel">@context.Code</MudTd>
     }
     @if (Kind == CatalogKind.Location)
     {
@@ -58,9 +69,16 @@
   [Parameter, EditorRequired]
   public CatalogKind Kind { get; set; }
 
-  private bool HasCode => Kind is CatalogKind.Language or CatalogKind.Currency;
+  private bool HasCode => Kind is CatalogKind.Language or CatalogKind.Currency or CatalogKind.Location;
 
-  private string CodePlaceholder => Kind == CatalogKind.Currency ? "RUB" : "ru";
+  private string CodeLabel => Kind == CatalogKind.Location ? L["Catalog.CountryCode"] : L["Catalog.Code"];
+
+  private string CodePlaceholder => Kind switch
+  {
+    CatalogKind.Currency => "RUB",
+    CatalogKind.Location => "rs",
+    _ => "ru",
+  };
 
   protected override async Task OnInitializedAsync()
   {

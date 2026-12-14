@@ -1,4 +1,5 @@
 using Karajob.Domain.Common;
+using Karajob.Domain.Normalization;
 
 namespace Karajob.Domain.Catalogs;
 
@@ -22,6 +23,13 @@ public class Location(string name) : CatalogEntry(name)
     {
       parents.Add(new LocationParent(Id, parentId));
     }
+  }
+
+  public string? CountryCode { get; private set; }
+
+  public void SetCountryCode(string? countryCode)
+  {
+    CountryCode = string.IsNullOrWhiteSpace(countryCode) ? null : Normalize.CountryCode(countryCode);
   }
 
   public void SetTimeZone(string? timeZoneId)

@@ -73,16 +73,10 @@ else if (_loaded)
             <MudTextField T="string" Label="@L["Page.Aliases"]" HelperText="@L["Page.OnePerLine"]" Lines="3" Sizing="InputSizing.Auto"
                           @bind-Value="_aliases" spellcheck="false"
                           Error="HasError(nameof(CompanyInput.Aliases))" ErrorText="@ErrorOf(nameof(CompanyInput.Aliases))" />
-            <MudSelect T="Guid" Class="company-locations" Label="@L["Page.Locations"]" MultiSelection="true"
-                       SelectedValues="_locationIds" SelectedValuesChanged="OnLocationsChanged"
-                       ToStringFunc="LocationName" MultiSelectionTextFunc="JoinNames"
-                       HelperText="@(_locationOptions.Count == 0 ? L["Page.EmptyHint"].Value : null)"
-                       Error="HasError(nameof(CompanyInput.LocationIds))" ErrorText="@ErrorOf(nameof(CompanyInput.LocationIds))">
-              @foreach (var location in _locationOptions)
-              {
-                <MudSelectItem T="Guid" Value="location.Id">@location.Name</MudSelectItem>
-              }
-            </MudSelect>
+            <CatalogMultiAutocomplete Class="company-locations" Label="@L["Page.Locations"]" Items="_locationOptions" ShowFlags="true"
+                                      Values="_locationIds" ValuesChanged="OnLocationsChanged"
+                                      HelperText="@(_locationOptions.Count == 0 ? L["Page.EmptyHint"].Value : null)"
+                                      Error="HasError(nameof(CompanyInput.LocationIds))" ErrorText="@ErrorOf(nameof(CompanyInput.LocationIds))" />
             <MudTextField T="string" Label="@L["Page.Description"]" Lines="3" Sizing="InputSizing.Auto" @bind-Value="_description"
                           Error="HasError(nameof(CompanyInput.Description))" ErrorText="@ErrorOf(nameof(CompanyInput.Description))" />
             <MudStack Row="true" Justify="Justify.SpaceBetween">
@@ -230,19 +224,9 @@ else if (_loaded)
     _locationIds = _details?.LocationIds.ToList() ?? [];
   }
 
-  private void OnLocationsChanged(IReadOnlyCollection<Guid>? locationIds)
+  private void OnLocationsChanged(IReadOnlyCollection<Guid> locationIds)
   {
-    _locationIds = locationIds?.ToList() ?? [];
-  }
-
-  private string LocationName(Guid id)
-  {
-    return _locationOptions.FirstOrDefault(l => l.Id == id)?.Name ?? "";
-  }
-
-  private static string JoinNames(IReadOnlyList<string?> names)
-  {
-    return string.Join(", ", names);
+    _locationIds = locationIds.ToList();
   }
 
   private async Task RefreshProjectsAsync()

@@ -32,6 +32,10 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
     {
       code = await ValidateCodeAsync(db, kind, input.Code, errors, cancellationToken);
     }
+    else if (kind == CatalogKind.Location)
+    {
+      code = ValidateCountryCode(input.Code, errors);
+    }
 
     if (errors.Count > 0)
     {
@@ -48,6 +52,7 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
         break;
       case CatalogKind.Location:
         var location = new Location(input.Name);
+        location.SetCountryCode(code);
         db.Locations.Add(location);
         entry = location;
         break;
@@ -97,7 +102,7 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
   }
 
   public async Task<CatalogListItem> UpdateLocationAsync(
-    Guid id, string name, string? timeZoneId, IReadOnlyList<Guid>? parentIds = null, CancellationToken cancellationToken = default)
+    Guid id, string name, string? timeZoneId, string? countryCode, IReadOnlyList<Guid>? parentIds = null, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
     var location = await db.Locations.FirstOrDefaultAsync(l => l.Id == id, cancellationToken)
@@ -115,6 +120,8 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
       await ValidateParentsAsync(db, id, parentIds, errors, cancellationToken);
     }
 
+    var code = ValidateCountryCode(countryCode, errors);
+
     if (errors.Count > 0)
     {
       throw new ValidationFailedException(errors);
@@ -122,6 +129,7 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
 
     location.Rename(name);
     location.SetTimeZone(timeZoneId);
+    location.SetCountryCode(code);
     if (parentIds is not null)
     {
       location.SetParents(parentIds);
@@ -143,6 +151,21 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
     catch (ArgumentException)
     {
       return false;
+    }
+  }
+
+  private string? ValidateCountryCode(string? countryCode, Dictionary<string, string> errors)
+  {
+    if (string.IsNullOrWhiteSpace(countryCode)) return null;
+
+    try
+    {
+      return Normalize.CountryCode(countryCode);
+    }
+    catch (ArgumentException)
+    {
+      errors[nameof(CatalogInput.Code)] = localizer["Error.CountryCodeInvalid"];
+      return null;
     }
   }
 
@@ -322,7 +345,13 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
     return new CatalogListItem(
       entry.Id,
       entry.Name,
-      entry switch { Language language => language.Code, Currency currency => currency.Code, _ => null },
+      entry switch
+      {
+        Language language => language.Code,
+        Currency currency => currency.Code,
+        Location location => location.CountryCode,
+        _ => null,
+      },
       (entry as Location)?.TimeZoneId,
       (entry as Location)?.Parents.Select(p => p.ParentId).ToList());
   }

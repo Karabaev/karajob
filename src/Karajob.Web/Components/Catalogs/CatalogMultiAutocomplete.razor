@@ -1,12 +1,22 @@
 <div>
   <MudAutocomplete T="Guid?" @ref="_input" Class="@Class" Label="@Label"
                    ValueChanged="OnPickedAsync" SearchFunc="SearchAsync" ToStringFunc="NameOf"
+                   ItemTemplate="@(ShowFlags ? FlagItem : null)"
                    ResetValueOnEmptyText="true" MaxItems="null"
                    HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" />
   <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" Class="mt-2">
     @foreach (var id in Values)
     {
-      <MudChip T="Guid" @key="id" Class="@ChipClass" Size="Size.Small" OnClose="() => RemoveAsync(id)">@NameOf(id)</MudChip>
+      <MudChip T="Guid" @key="id" Class="@ChipClass" Size="Size.Small" OnClose="() => RemoveAsync(id)">
+        @if (ShowFlags && Find(id) is { } item)
+        {
+          <CountryLabel Item="item" />
+        }
+        else
+        {
+          @NameOf(id)
+        }
+      </MudChip>
     }
   </MudStack>
 </div>
@@ -33,6 +43,9 @@
   public string? Class { get; set; }
 
   [Parameter]
+  public bool ShowFlags { get; set; }
+
+  [Parameter]
   public string? ChipClass { get; set; }
 
   [Parameter]
@@ -43,6 +56,8 @@
 
   [Parameter]
   public string? ErrorText { get; set; }
+
+  private RenderFragment<Guid?> FlagItem => id => @<CountryLabel Item="Find(id)!" />;
 
   private Task<IEnumerable<Guid?>> SearchAsync(string? text, CancellationToken cancellationToken)
   {
@@ -67,6 +82,11 @@
 
   private string NameOf(Guid? id)
   {
-    return Items.FirstOrDefault(i => i.Id == id)?.Name ?? "";
+    return Find(id)?.Name ?? "";
+  }
+
+  private CatalogListItem? Find(Guid? id)
+  {
+    return Items.FirstOrDefault(i => i.Id == id);
   }
 }

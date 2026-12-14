@@ -2,6 +2,7 @@ using Karajob.Application.Resources;
 using Microsoft.Extensions.Localization;
 using Karajob.Application.Common;
 using Karajob.Application.Companies;
+using Karajob.Application.JobBoards;
 using Karajob.Application.Persistence;
 using Karajob.Application.Users;
 using Karajob.Domain.Applications;
@@ -606,14 +607,9 @@ public partial class VacancyService(
       ? await db.Companies.AsNoTracking().FirstAsync(c => c.Id == companyId, cancellationToken)
       : null;
 
-    string? jobBoardName = null;
-    if (vacancy.JobBoardId is { } jobBoardId)
-    {
-      jobBoardName = await db.JobBoards.AsNoTracking()
-        .Where(b => b.Id == jobBoardId)
-        .Select(b => b.Name)
-        .FirstAsync(cancellationToken);
-    }
+    var jobBoard = vacancy.JobBoardId is { } jobBoardId
+      ? await db.JobBoards.AsNoTracking().FirstAsync(b => b.Id == jobBoardId, cancellationToken)
+      : null;
 
     var matchTrackIds = vacancy.Matches.Select(m => m.TrackId).ToList();
     var trackNames = await db.Tracks.AsNoTracking()
@@ -640,7 +636,7 @@ public partial class VacancyService(
       vacancy.RoleId,
       vacancy.LocationId,
       vacancy.JobBoardId,
-      jobBoardName,
+      jobBoard?.Name,
       vacancy.Platforms.Select(p => p.PlatformId).ToList(),
       vacancy.Engines.Select(e => e.EngineId).ToList(),
       vacancy.LanguageId,
@@ -664,7 +660,8 @@ public partial class VacancyService(
       vacancy.ReopenTarget,
       matches,
       company?.Slug,
-      company is null ? null : CompanyService.IconUrl(company));
+      company is null ? null : CompanyService.IconUrl(company),
+      jobBoard is null ? null : JobBoardService.IconUrl(jobBoard.Url));
   }
 
   private static async Task<IReadOnlyList<SimilarVacancy>> FindSimilarAsync(

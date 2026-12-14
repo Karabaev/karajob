@@ -115,6 +115,14 @@ public static partial class Normalize
     return code;
   }
 
+  public static string CountryCode(string value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
+  {
+    ArgumentException.ThrowIfNullOrWhiteSpace(value, paramName);
+    var code = value.Trim().ToLowerInvariant();
+    if (!CountryCodePattern().IsMatch(code)) throw new ArgumentException($"'{value}' is not a valid country code.", paramName);
+    return code;
+  }
+
   public static string HexColor(string value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(value, paramName);
@@ -238,6 +246,9 @@ public static partial class Normalize
 
   [GeneratedRegex("^[a-z]{2,3}$")]
   private static partial Regex LanguageCodePattern();
+
+  [GeneratedRegex("^[a-z]{2}$")]
+  private static partial Regex CountryCodePattern();
 
   [GeneratedRegex("^[A-Z]{3}$")]
   private static partial Regex CurrencyCodePattern();

@@ -15,6 +15,12 @@ public class CatalogMultiAutocompleteTests : IAsyncLifetime
   private static readonly CatalogListItem Producer = new(Guid.NewGuid(), "Producer", null);
   private static readonly IReadOnlyList<CatalogListItem> Items = [Unity, Unreal, Artist, Producer];
 
+  private const string SerbiaFlag = "https://flagcdn.com/rs.svg";
+  private static readonly CatalogListItem Serbia = new(Guid.NewGuid(), "Serbia", "rs");
+  private static readonly CatalogListItem Usa = new(Guid.NewGuid(), "USA", "us");
+  private static readonly CatalogListItem Nowhere = new(Guid.NewGuid(), "Nowhere", null);
+  private static readonly IReadOnlyList<CatalogListItem> Countries = [Serbia, Usa, Nowhere];
+
   private readonly BunitContext context = new();
   private readonly List<IReadOnlyCollection<Guid>> changes = [];
 
@@ -136,6 +142,54 @@ public class CatalogMultiAutocompleteTests : IAsyncLifetime
     Assert.Equal("Optional", autocomplete.HelperText);
     Assert.True(autocomplete.Error);
     Assert.Equal("Role not found", autocomplete.ErrorText);
+  }
+
+  [Fact]
+  public void Render_ShowFlags_ShowsFlagOnEachChipThatHasACode()
+  {
+    var cut = RenderFlags([Serbia.Id, Nowhere.Id]);
+
+    var chips = cut.FindAll(".my-chip");
+    var serbia = chips.Single(c => c.TextContent.Contains("Serbia"));
+    Assert.Equal(SerbiaFlag, serbia.QuerySelector("img")?.GetAttribute("src"));
+    Assert.Null(chips.Single(c => c.TextContent.Contains("Nowhere")).QuerySelector("img"));
+  }
+
+  [Fact]
+  public void Render_ShowFlagsOff_ShowsNoFlagImages()
+  {
+    var cut = RenderFlags([Serbia.Id], showFlags: false);
+
+    Assert.Single(cut.FindAll(".my-chip"));
+    Assert.Empty(cut.FindAll("img"));
+  }
+
+  [Fact]
+  public async Task OpenMenu_ShowFlags_ListsFlagBeforeEachNameThatHasACode()
+  {
+    var popovers = context.Render<MudPopoverProvider>();
+    var cut = RenderFlags([]);
+
+    await cut.InvokeAsync(() => Autocomplete(cut).Instance.OpenMenuAsync());
+
+    popovers.WaitForAssertion(() =>
+    {
+      var items = popovers.FindAll(".mud-list-item");
+      Assert.Equal(3, items.Count);
+      Assert.Equal(SerbiaFlag, items[0].QuerySelector("img")?.GetAttribute("src"));
+      Assert.True(items[0].InnerHtml.IndexOf("<img", StringComparison.Ordinal) < items[0].InnerHtml.IndexOf("Serbia", StringComparison.Ordinal));
+      Assert.Null(items[2].QuerySelector("img"));
+    });
+  }
+
+  private IRenderedComponent<CatalogMultiAutocomplete> RenderFlags(IReadOnlyCollection<Guid> values, bool showFlags = true)
+  {
+    return context.Render<CatalogMultiAutocomplete>(p => p
+      .Add(c => c.Items, Countries)
+      .Add(c => c.Label, "Locations")
+      .Add(c => c.ChipClass, "my-chip")
+      .Add(c => c.ShowFlags, showFlags)
+      .Add(c => c.Values, values));
   }
 
   public Task InitializeAsync()

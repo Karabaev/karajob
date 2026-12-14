@@ -3,6 +3,7 @@ using Karajob.Application.Catalogs;
 using Karajob.Application.Goals;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Tests.Web.Components.Settings;
+using Karajob.Web.Components.Catalogs;
 using MudBlazor;
 using SettingsPage = Karajob.Web.Components.Pages.Settings;
 
@@ -52,7 +53,7 @@ public class SettingsPageTests : SettingsWebFixture
       Assert.Equal<Guid?>(SeedData.UnrealDeveloperRoleId, RoleSelect(cut).Instance.Value);
       Assert.Equal(
         new[] { SeedData.EuLocationId, SeedData.SerbiaLocationId }.Order(),
-        LocationsSelect(cut).Instance.SelectedValues!.Order());
+        LocationsField(cut).Instance.Values.Order());
       Assert.Equal("Gamedev", Text(cut, "settings-industries").Instance.Value);
       Assert.Equal("Remote", Text(cut, "settings-must-have").Instance.Value);
       Assert.Equal(17, Numeric<int>(cut, "settings-weekly-target").Instance.Value);
@@ -89,7 +90,7 @@ public class SettingsPageTests : SettingsWebFixture
     var cut = Context.Render<SettingsPage>();
     cut.WaitForElement(".settings-role");
     await cut.InvokeAsync(() => RoleSelect(cut).Instance.ValueChanged.InvokeAsync(SeedData.UnityDeveloperRoleId));
-    await cut.InvokeAsync(() => LocationsSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.EuLocationId, SeedData.UsaLocationId]));
+    await cut.InvokeAsync(() => LocationsField(cut).Instance.ValuesChanged.InvokeAsync([SeedData.EuLocationId, SeedData.UsaLocationId]));
     await SetTextAsync(cut, "settings-industries", " Gamedev ");
     await SetTextAsync(cut, "settings-must-have", "Remote");
     await SetNumericAsync<int>(cut, "settings-weekly-target", 12);
@@ -369,6 +370,71 @@ public class SettingsPageTests : SettingsWebFixture
     await cut.InvokeAsync(() => CurrencySelect(cut).Instance.ValueChanged.InvokeAsync(code));
   }
 
+  [Fact]
+  public async Task Render_GoalLocations_ShowsAChipWithFlagPerLocation()
+  {
+    await Service.UpdateAsync(new SearchGoalInput(
+      null,
+      [SeedData.EuLocationId],
+      [],
+      [],
+      null,
+      null,
+      10,
+      null,
+      null,
+      null,
+      10,
+      30,
+      30,
+      14,
+      3));
+    var cut = Context.Render<SettingsPage>();
+
+    cut.WaitForAssertion(() =>
+    {
+      var field = LocationsField(cut);
+      Assert.True(field.Instance.ShowFlags);
+      var chip = Assert.Single(field.FindComponents<MudChip<Guid>>());
+      Assert.Contains("EU", chip.Markup);
+      Assert.Equal("https://flagcdn.com/eu.svg", chip.Find("img").GetAttribute("src"));
+    });
+  }
+
+  [Fact]
+  public async Task Save_GoalLocationPickedAndChipRemoved_PersistsTheRest()
+  {
+    await Service.UpdateAsync(new SearchGoalInput(
+      null,
+      [SeedData.EuLocationId],
+      [],
+      [],
+      null,
+      null,
+      10,
+      null,
+      null,
+      null,
+      10,
+      30,
+      30,
+      14,
+      3));
+    var cut = Context.Render<SettingsPage>();
+
+    cut.WaitForAssertion(() => Assert.Single(LocationsField(cut).FindComponents<MudChip<Guid>>()));
+    var input = LocationsField(cut).FindComponent<MudAutocomplete<Guid?>>();
+    await cut.InvokeAsync(() => input.Instance.SelectOptionAsync(SeedData.SerbiaLocationId));
+    cut.WaitForAssertion(() => Assert.Equal(2, LocationsField(cut).FindComponents<MudChip<Guid>>().Count));
+
+    var eu = LocationsField(cut).FindComponents<MudChip<Guid>>().Single(c => c.Markup.Contains("EU"));
+    eu.Find(".mud-chip-close-button").Click();
+    cut.WaitForAssertion(() => Assert.Equal([SeedData.SerbiaLocationId], LocationsField(cut).Instance.Values));
+    cut.Find(".settings-save").Click();
+
+    await WaitForGoalAsync(g => g.LocationIds.SequenceEqual([SeedData.SerbiaLocationId]));
+  }
+
   private static IRenderedComponent<MudSelect<string>> CurrencySelect(IRenderedComponent<SettingsPage> cut)
   {
     return cut.FindComponents<MudSelect<string>>().Single(c => c.Instance.Class?.Contains("settings-currency") == true);
@@ -389,9 +455,9 @@ public class SettingsPageTests : SettingsWebFixture
     return cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class?.Contains("settings-platforms") == true);
   }
 
-  private static IRenderedComponent<MudSelect<Guid>> LocationsSelect(IRenderedComponent<SettingsPage> cut)
+  private static IRenderedComponent<CatalogMultiAutocomplete> LocationsField(IRenderedComponent<SettingsPage> cut)
   {
-    return cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class?.Contains("settings-locations") == true);
+    return Assert.Single(cut.FindComponents<CatalogMultiAutocomplete>(), c => c.Instance.Class?.Contains("settings-locations") == true);
   }
 
   private static IRenderedComponent<MudDatePicker> DeadlinePicker(IRenderedComponent<SettingsPage> cut)

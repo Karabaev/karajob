@@ -43,7 +43,7 @@ public class CatalogServiceLocationParentTests : CatalogServiceFixture
   [Fact]
   public async Task UpdateLocationAsync_SeveralParents_ReturnsAndListsThem()
   {
-    var updated = await Service.UpdateLocationAsync(Serbia, "Serbia", "Europe/Belgrade", [Eu, Usa]);
+    var updated = await Service.UpdateLocationAsync(Serbia, "Serbia", "Europe/Belgrade", null, [Eu, Usa]);
 
     AssertParents(updated.ParentIds, Eu, Usa);
     AssertParents(await ParentsOfAsync(Serbia), Eu, Usa);
@@ -53,7 +53,7 @@ public class CatalogServiceLocationParentTests : CatalogServiceFixture
   [Fact]
   public async Task UpdateLocationAsync_DuplicateParentIds_StoresEachOnce()
   {
-    var updated = await Service.UpdateLocationAsync(Serbia, "Serbia", null, [Eu, Eu]);
+    var updated = await Service.UpdateLocationAsync(Serbia, "Serbia", null, null, [Eu, Eu]);
 
     AssertParents(updated.ParentIds, Eu);
     AssertParents(await ParentsOfAsync(Serbia), Eu);
@@ -64,7 +64,7 @@ public class CatalogServiceLocationParentTests : CatalogServiceFixture
   {
     await SetParentsAsync(Serbia, Eu);
 
-    var updated = await Service.UpdateLocationAsync(Serbia, "Srbija", "Europe/Belgrade");
+    var updated = await Service.UpdateLocationAsync(Serbia, "Srbija", "Europe/Belgrade", null);
 
     AssertParents(updated.ParentIds, Eu);
     AssertParents(await ParentsOfAsync(Serbia), Eu);
@@ -76,7 +76,7 @@ public class CatalogServiceLocationParentTests : CatalogServiceFixture
     await SetParentsAsync(Serbia, Eu);
     AssertParents(await ParentsOfAsync(Serbia), Eu);
 
-    var updated = await Service.UpdateLocationAsync(Serbia, "Serbia", null, []);
+    var updated = await Service.UpdateLocationAsync(Serbia, "Serbia", null, null, []);
 
     Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<Guid>>(updated.ParentIds));
     Assert.Empty((await ParentsOfAsync(Serbia))!);
@@ -88,7 +88,7 @@ public class CatalogServiceLocationParentTests : CatalogServiceFixture
     var europe = await CreateLocationAsync("Europe");
     await SetParentsAsync(Serbia, Eu, Usa);
 
-    var updated = await Service.UpdateLocationAsync(Serbia, "Serbia", null, [Eu, europe]);
+    var updated = await Service.UpdateLocationAsync(Serbia, "Serbia", null, null, [Eu, europe]);
 
     AssertParents(updated.ParentIds, Eu, europe);
     AssertParents(await ParentsOfAsync(Serbia), Eu, europe);
@@ -171,7 +171,7 @@ public class CatalogServiceLocationParentTests : CatalogServiceFixture
     await SetParentsAsync(Serbia, Eu);
 
     await Assert.ThrowsAsync<ValidationFailedException>(
-      () => Service.UpdateLocationAsync(Serbia, "Renamed", "Europe/Berlin", [Usa, Guid.NewGuid()]));
+      () => Service.UpdateLocationAsync(Serbia, "Renamed", "Europe/Berlin", null, [Usa, Guid.NewGuid()]));
 
     var item = await ItemAsync(Serbia);
     Assert.Equal("Serbia", item.Name);
@@ -185,7 +185,7 @@ public class CatalogServiceLocationParentTests : CatalogServiceFixture
     await SetParentsAsync(Serbia, Eu);
 
     await Assert.ThrowsAsync<ValidationFailedException>(
-      () => Service.UpdateLocationAsync(Eu, "Renamed", "Europe/Berlin", [Serbia]));
+      () => Service.UpdateLocationAsync(Eu, "Renamed", "Europe/Berlin", null, [Serbia]));
 
     var item = await ItemAsync(Eu);
     Assert.Equal("EU", item.Name);
@@ -259,6 +259,6 @@ public class CatalogServiceLocationParentTests : CatalogServiceFixture
   private async Task SetParentsAsync(Guid id, params Guid[] parentIds)
   {
     var item = await ItemAsync(id);
-    await Service.UpdateLocationAsync(id, item.Name, item.TimeZoneId, parentIds);
+    await Service.UpdateLocationAsync(id, item.Name, item.TimeZoneId, item.Code, parentIds);
   }
 }

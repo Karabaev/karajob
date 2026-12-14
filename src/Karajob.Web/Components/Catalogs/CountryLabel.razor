@@ -1,0 +1,6 @@
+<CompanyLabel Name="@Item.Name" IconUrl="@CountryFlag.Url(Item.Code)" />
+
+@code {
+  [Parameter, EditorRequired]
+  public CatalogListItem Item { get; set; } = null!;
+}

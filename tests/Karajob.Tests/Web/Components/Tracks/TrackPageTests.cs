@@ -2,6 +2,7 @@ using Bunit;
 using Karajob.Application.Tracks;
 using Karajob.Domain.Tracks;
 using Karajob.Infrastructure.Persistence;
+using Karajob.Web.Components.Catalogs;
 using Karajob.Web.Components.Tracks;
 using MudBlazor;
 
@@ -69,7 +70,7 @@ public class TrackPageTests : TrackWebFixture
       Assert.Equal<Guid?>(SeedData.EnglishLanguageId, LanguageSelect(cut).Instance.Value);
       Assert.Equal(
         new[] { SeedData.EuLocationId, SeedData.SerbiaLocationId }.Order(),
-        LocationsSelect(cut).Instance.SelectedValues!.Order());
+        LocationsField(cut).Instance.Values.Order());
     });
   }
 
@@ -79,7 +80,7 @@ public class TrackPageTests : TrackWebFixture
     var cut = Context.Render<TrackPage>();
     await SelectRoleAsync(cut, SeedData.UnrealDeveloperRoleId);
     await SelectLanguageAsync(cut, SeedData.EnglishLanguageId);
-    await cut.InvokeAsync(() => LocationsSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.EuLocationId, SeedData.UsaLocationId]));
+    await cut.InvokeAsync(() => LocationsField(cut).Instance.ValuesChanged.InvokeAsync([SeedData.EuLocationId, SeedData.UsaLocationId]));
     cut.WaitForAssertion(() => Assert.Equal("Unreal Developer EN", cut.Find(".track-name input").GetAttribute("value")));
 
     ClickSave(cut);
@@ -277,6 +278,43 @@ public class TrackPageTests : TrackWebFixture
   }
 
   // The form can re-render between Find and Click after an input; a stale button then has no handler.
+  [Fact]
+  public async Task Render_ExistingTrackLocations_ShowsAChipWithFlagPerLocation()
+  {
+    var created = await Service.CreateAsync(Input("Gamedev EU") with { LocationIds = [SeedData.EuLocationId] });
+    var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
+
+    cut.WaitForAssertion(() =>
+    {
+      var field = LocationsField(cut);
+      Assert.True(field.Instance.ShowFlags);
+      var chip = Assert.Single(field.FindComponents<MudChip<Guid>>());
+      Assert.Contains("EU", chip.Markup);
+      Assert.Equal("https://flagcdn.com/eu.svg", chip.Find("img").GetAttribute("src"));
+    });
+  }
+
+  [Fact]
+  public async Task Save_ExistingTrackLocationPickedAndChipRemoved_PersistsTheRest()
+  {
+    var created = await Service.CreateAsync(Input("Gamedev EU") with { LocationIds = [SeedData.EuLocationId] });
+    var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
+
+    cut.WaitForAssertion(() => Assert.Single(LocationsField(cut).FindComponents<MudChip<Guid>>()));
+    var input = LocationsField(cut).FindComponent<MudAutocomplete<Guid?>>();
+    await cut.InvokeAsync(() => input.Instance.SelectOptionAsync(SeedData.SerbiaLocationId));
+    cut.WaitForAssertion(() => Assert.Equal(2, LocationsField(cut).FindComponents<MudChip<Guid>>().Count));
+
+    var eu = LocationsField(cut).FindComponents<MudChip<Guid>>().Single(c => c.Markup.Contains("EU"));
+    eu.Find(".mud-chip-close-button").Click();
+    cut.WaitForAssertion(() => Assert.Equal([SeedData.SerbiaLocationId], LocationsField(cut).Instance.Values));
+    ClickSave(cut);
+
+    await cut.WaitForAssertionAsync(async () => Assert.Equal(
+      [SeedData.SerbiaLocationId],
+      (await Service.FindAsync(created.Id))!.LocationIds));
+  }
+
   private static void ClickSave(IRenderedComponent<TrackPage> cut)
   {
     cut.WaitForAssertion(() => cut.Find(".track-save").Click());
@@ -316,8 +354,8 @@ public class TrackPageTests : TrackWebFixture
     return cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class!.Contains("track-engines"));
   }
 
-  private static IRenderedComponent<MudSelect<Guid>> LocationsSelect(IRenderedComponent<TrackPage> cut)
+  private static IRenderedComponent<CatalogMultiAutocomplete> LocationsField(IRenderedComponent<TrackPage> cut)
   {
-    return cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class!.Contains("track-locations"));
+    return Assert.Single(cut.FindComponents<CatalogMultiAutocomplete>(), c => c.Instance.Class?.Contains("track-locations") == true);
   }
 }

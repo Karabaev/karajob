@@ -98,7 +98,8 @@ public class CompanyServiceLocationTests : CompanyServiceFixture
 
     var item = Assert.Single(await Service.SearchAsync(null));
 
-    Assert.Equal(["EU", "Serbia", "USA"], item.LocationNames);
+    Assert.Equal(["EU", "Serbia", "USA"], item.Locations.Select(l => l.Name));
+    Assert.Equal(["eu", "rs", "us"], item.Locations.Select(l => l.Code));
   }
 
   [Fact]
@@ -108,7 +109,7 @@ public class CompanyServiceLocationTests : CompanyServiceFixture
 
     var item = Assert.Single(await Service.SearchAsync(null));
 
-    Assert.Empty(item.LocationNames);
+    Assert.Empty(item.Locations);
   }
 
   [Fact]

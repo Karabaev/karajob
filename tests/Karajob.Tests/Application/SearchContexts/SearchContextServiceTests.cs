@@ -554,7 +554,7 @@ public class SearchContextServiceTests : IAsyncLifetime
     var europe = await CreateLocationAsync("Europe");
     var balkans = await CreateLocationAsync("balkans", europe);
     var croatia = await CreateLocationAsync("Croatia", balkans);
-    await Catalogs().UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", null, [balkans]);
+    await Catalogs().UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", null, null, [balkans]);
     var belgrade = await CreateLocationAsync("Belgrade", SeedData.SerbiaLocationId);
     return (SeedData.SerbiaLocationId, belgrade, croatia);
   }
@@ -562,7 +562,7 @@ public class SearchContextServiceTests : IAsyncLifetime
   private async Task<Guid> CreateLocationAsync(string name, params Guid[] parentIds)
   {
     var created = await Catalogs().CreateAsync(CatalogKind.Location, new CatalogInput(name));
-    await Catalogs().UpdateLocationAsync(created.Id, name, null, parentIds);
+    await Catalogs().UpdateLocationAsync(created.Id, name, null, null, parentIds);
     return created.Id;
   }
 

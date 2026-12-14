@@ -57,9 +57,11 @@ else
       <MudTd DataLabel="Slug">@context.Slug</MudTd>
       <MudTd DataLabel="@L["Pages.Domains"]">@string.Join(", ", context.Domains)</MudTd>
       <MudTd DataLabel="@L["Pages.Locations"]">
-        @foreach (var name in context.LocationNames)
+        @foreach (var location in context.Locations)
         {
-          <MudChip T="string" Size="Size.Small">@name</MudChip>
+          <MudChip T="string" Size="Size.Small">
+            <CountryLabel Item="location" />
+          </MudChip>
         }
       </MudTd>
       <MudTd DataLabel="@L["Pages.Ats"]">

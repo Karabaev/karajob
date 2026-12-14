@@ -195,8 +195,12 @@ public class JobBoardService(
 
   private static JobBoardListItem ToItem(JobBoard board, int vacancyCount = 0)
   {
-    var iconUrl = $"https://{new Uri(board.Url).Host}/favicon.ico";
-    return new JobBoardListItem(board.Id, board.Name, board.Url, board.Description, iconUrl, board.FeedUrl, vacancyCount, board.RequiresPaidSubscription);
+    return new JobBoardListItem(board.Id, board.Name, board.Url, board.Description, IconUrl(board.Url), board.FeedUrl, vacancyCount, board.RequiresPaidSubscription);
+  }
+
+  internal static string IconUrl(string boardUrl)
+  {
+    return $"https://{new Uri(boardUrl).Host}/favicon.ico";
   }
 
   private record NormalizedJobBoard(string Name, string Url, string? Description, string? FeedUrl);
