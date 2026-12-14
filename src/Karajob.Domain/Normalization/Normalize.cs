@@ -115,6 +115,11 @@ public static partial class Normalize
     return code;
   }
 
+  public static string CountryCode(string value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
+  {
+    throw new NotImplementedException();
+  }
+
   public static string HexColor(string value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(value, paramName);

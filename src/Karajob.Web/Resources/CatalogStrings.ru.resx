@@ -16,4 +16,5 @@
   <data name="Catalog.AlreadyDeleted" xml:space="preserve"><value>Запись уже удалена</value></data>
   <data name="Catalog.TimeZone" xml:space="preserve"><value>Часовой пояс</value></data>
   <data name="Catalog.PartOf" xml:space="preserve"><value>Входит в</value></data>
+  <data name="Catalog.CountryCode" xml:space="preserve"><value>Код страны</value></data>
 </root>

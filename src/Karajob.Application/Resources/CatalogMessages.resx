@@ -13,4 +13,5 @@
   <data name="Error.TimeZoneInvalid" xml:space="preserve"><value>Choose a time zone from the list</value></data>
   <data name="Error.ParentNotFound" xml:space="preserve"><value>Parent location not found</value></data>
   <data name="Error.LocationCycle" xml:space="preserve"><value>A location cannot be part of itself or of a location inside it</value></data>
+  <data name="Error.CountryCodeInvalid" xml:space="preserve"><value>Country code must be 2 Latin letters</value></data>
 </root>

@@ -272,6 +272,10 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CountryCode")
+                        .HasMaxLength(2)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -295,18 +299,21 @@ namespace Karajob.Migrations.Sqlite.Migrations
                         new
                         {
                             Id = new Guid("019a7c1e-0000-7000-8000-000000000201"),
+                            CountryCode = "eu",
                             Name = "EU",
                             NormalizedName = "eu"
                         },
                         new
                         {
                             Id = new Guid("019a7c1e-0000-7000-8000-000000000202"),
+                            CountryCode = "us",
                             Name = "USA",
                             NormalizedName = "usa"
                         },
                         new
                         {
                             Id = new Guid("019a7c1e-0000-7000-8000-000000000203"),
+                            CountryCode = "rs",
                             Name = "Serbia",
                             NormalizedName = "serbia",
                             TimeZoneId = "Europe/Belgrade"

@@ -24,6 +24,13 @@ public class Location(string name) : CatalogEntry(name)
     }
   }
 
+  public string? CountryCode { get; private set; }
+
+  public void SetCountryCode(string? countryCode)
+  {
+    throw new NotImplementedException();
+  }
+
   public void SetTimeZone(string? timeZoneId)
   {
     TimeZoneId = string.IsNullOrWhiteSpace(timeZoneId) ? null : UserTime.NormalizeId(timeZoneId);

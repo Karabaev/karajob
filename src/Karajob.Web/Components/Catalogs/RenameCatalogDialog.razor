@@ -83,7 +83,7 @@
     {
       if (Kind == CatalogKind.Location)
       {
-        await CatalogService.UpdateLocationAsync(Item.Id, _name, _timeZoneId, [.. _parentIds]);
+        await CatalogService.UpdateLocationAsync(Item.Id, _name, _timeZoneId, Item.Code, [.. _parentIds]);
       }
       else
       {

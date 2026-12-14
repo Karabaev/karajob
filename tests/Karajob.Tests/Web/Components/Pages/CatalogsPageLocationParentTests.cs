@@ -27,7 +27,7 @@ public class CatalogsPageLocationParentTests : CatalogWebFixture
   public async Task Render_LocationWithParents_ShowsTheirNamesSortedAndCommaSeparated()
   {
     var balkans = await Service.CreateAsync(CatalogKind.Location, new CatalogInput("balkans"));
-    await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", null, [SeedData.EuLocationId, balkans.Id]);
+    await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", null, null, [SeedData.EuLocationId, balkans.Id]);
 
     var cut = RenderList(CatalogKind.Location);
 
@@ -71,7 +71,7 @@ public class CatalogsPageLocationParentTests : CatalogWebFixture
   [Fact]
   public async Task EditLocation_WithParents_ShowsThemAsChips()
   {
-    await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", null, [SeedData.EuLocationId]);
+    await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", null, null, [SeedData.EuLocationId]);
 
     var (provider, _) = await OpenEditAsync(CatalogKind.Location, "Serbia");
 
@@ -83,7 +83,7 @@ public class CatalogsPageLocationParentTests : CatalogWebFixture
   [Fact]
   public async Task EditLocation_PickedParentAndSave_PersistsTheWholeSet()
   {
-    await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", "Europe/Belgrade", [SeedData.EuLocationId]);
+    await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", "Europe/Belgrade", null, [SeedData.EuLocationId]);
     var (provider, cut) = await OpenEditAsync(CatalogKind.Location, "Serbia");
 
     await PickParentAsync(provider, SeedData.UsaLocationId);
@@ -98,7 +98,7 @@ public class CatalogsPageLocationParentTests : CatalogWebFixture
   [Fact]
   public async Task EditLocation_RemovedParentChipAndSave_PersistsTheRemoval()
   {
-    await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", null, [SeedData.EuLocationId]);
+    await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", null, null, [SeedData.EuLocationId]);
     var (provider, cut) = await OpenEditAsync(CatalogKind.Location, "Serbia");
 
     provider.WaitForElement(".catalog-parent-chip .mud-chip-close-button").Click();
@@ -113,7 +113,7 @@ public class CatalogsPageLocationParentTests : CatalogWebFixture
   [Fact]
   public async Task EditLocation_PickedChildAsParent_ShowsCycleErrorAndStaysOpen()
   {
-    await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", null, [SeedData.EuLocationId]);
+    await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", null, null, [SeedData.EuLocationId]);
     var message = TestLocalizer.For<CatalogMessages>()["Error.LocationCycle"];
     var (provider, _) = await OpenEditAsync(CatalogKind.Location, "EU");
 

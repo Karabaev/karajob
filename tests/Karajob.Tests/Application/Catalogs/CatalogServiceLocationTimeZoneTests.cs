@@ -27,7 +27,7 @@ public class CatalogServiceLocationTimeZoneTests : CatalogServiceFixture
   [Fact]
   public async Task UpdateLocationAsync_NameAndZone_ReturnsUpdatedItemAndPersists()
   {
-    var updated = await Service.UpdateLocationAsync(SeedData.EuLocationId, "  Europe ", "Europe/Berlin");
+    var updated = await Service.UpdateLocationAsync(SeedData.EuLocationId, "  Europe ", "Europe/Berlin", null);
 
     Assert.Equal(SeedData.EuLocationId, updated.Id);
     Assert.Equal("Europe", updated.Name);
@@ -40,7 +40,7 @@ public class CatalogServiceLocationTimeZoneTests : CatalogServiceFixture
   [Fact]
   public async Task UpdateLocationAsync_WindowsZoneId_StoresIanaId()
   {
-    var updated = await Service.UpdateLocationAsync(SeedData.EuLocationId, "EU", "W. Europe Standard Time");
+    var updated = await Service.UpdateLocationAsync(SeedData.EuLocationId, "EU", "W. Europe Standard Time", null);
 
     Assert.Equal("Europe/Berlin", updated.TimeZoneId);
   }
@@ -51,7 +51,7 @@ public class CatalogServiceLocationTimeZoneTests : CatalogServiceFixture
   [InlineData("   ")]
   public async Task UpdateLocationAsync_NullOrBlankZone_ClearsExistingZone(string? zone)
   {
-    var updated = await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", zone);
+    var updated = await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", zone, null);
 
     Assert.Null(updated.TimeZoneId);
     Assert.Null((await Service.ListAsync(CatalogKind.Location)).Single(i => i.Id == SeedData.SerbiaLocationId).TimeZoneId);
@@ -61,7 +61,7 @@ public class CatalogServiceLocationTimeZoneTests : CatalogServiceFixture
   public async Task UpdateLocationAsync_InvalidZone_ThrowsValidationWithTimeZoneKey()
   {
     var exception = await Assert.ThrowsAsync<ValidationFailedException>(
-      () => Service.UpdateLocationAsync(SeedData.EuLocationId, "EU", "Mars/Olympus_Mons"));
+      () => Service.UpdateLocationAsync(SeedData.EuLocationId, "EU", "Mars/Olympus_Mons", null));
 
     Assert.Contains("TimeZoneId", exception.Errors.Keys);
     Assert.DoesNotContain(nameof(CatalogInput.Name), exception.Errors.Keys);
@@ -71,7 +71,7 @@ public class CatalogServiceLocationTimeZoneTests : CatalogServiceFixture
   public async Task UpdateLocationAsync_InvalidZone_SavesNothingNotEvenTheName()
   {
     await Assert.ThrowsAsync<ValidationFailedException>(
-      () => Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Renamed", "Mars/Olympus_Mons"));
+      () => Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Renamed", "Mars/Olympus_Mons", null));
 
     var item = (await Service.ListAsync(CatalogKind.Location)).Single(i => i.Id == SeedData.SerbiaLocationId);
     Assert.Equal("Serbia", item.Name);
@@ -84,7 +84,7 @@ public class CatalogServiceLocationTimeZoneTests : CatalogServiceFixture
   public async Task UpdateLocationAsync_BlankName_ThrowsValidationWithNameKey(string name)
   {
     var exception = await Assert.ThrowsAsync<ValidationFailedException>(
-      () => Service.UpdateLocationAsync(SeedData.EuLocationId, name, "Europe/Berlin"));
+      () => Service.UpdateLocationAsync(SeedData.EuLocationId, name, "Europe/Berlin", null));
 
     Assert.Contains(nameof(CatalogInput.Name), exception.Errors.Keys);
   }
@@ -93,7 +93,7 @@ public class CatalogServiceLocationTimeZoneTests : CatalogServiceFixture
   public async Task UpdateLocationAsync_DuplicateName_ThrowsValidationWithNameKeyAndSavesNothing()
   {
     var exception = await Assert.ThrowsAsync<ValidationFailedException>(
-      () => Service.UpdateLocationAsync(SeedData.EuLocationId, "serbia", "Europe/Berlin"));
+      () => Service.UpdateLocationAsync(SeedData.EuLocationId, "serbia", "Europe/Berlin", null));
 
     Assert.Contains(nameof(CatalogInput.Name), exception.Errors.Keys);
     Assert.Null((await Service.ListAsync(CatalogKind.Location)).Single(i => i.Id == SeedData.EuLocationId).TimeZoneId);
@@ -102,7 +102,7 @@ public class CatalogServiceLocationTimeZoneTests : CatalogServiceFixture
   [Fact]
   public async Task UpdateLocationAsync_KeepingOwnName_Succeeds()
   {
-    var updated = await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", "Europe/Berlin");
+    var updated = await Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", "Europe/Berlin", null);
 
     Assert.Equal("Serbia", updated.Name);
     Assert.Equal("Europe/Berlin", updated.TimeZoneId);
@@ -111,7 +111,7 @@ public class CatalogServiceLocationTimeZoneTests : CatalogServiceFixture
   [Fact]
   public async Task UpdateLocationAsync_UnknownId_ThrowsKeyNotFound()
   {
-    await Assert.ThrowsAsync<KeyNotFoundException>(() => Service.UpdateLocationAsync(Guid.NewGuid(), "Anywhere", "Europe/Berlin"));
+    await Assert.ThrowsAsync<KeyNotFoundException>(() => Service.UpdateLocationAsync(Guid.NewGuid(), "Anywhere", "Europe/Berlin", null));
   }
 
   [Fact]
@@ -119,6 +119,6 @@ public class CatalogServiceLocationTimeZoneTests : CatalogServiceFixture
   {
     var role = (await Service.ListAsync(CatalogKind.Role)).First();
 
-    await Assert.ThrowsAsync<KeyNotFoundException>(() => Service.UpdateLocationAsync(role.Id, "Anywhere", "Europe/Berlin"));
+    await Assert.ThrowsAsync<KeyNotFoundException>(() => Service.UpdateLocationAsync(role.Id, "Anywhere", "Europe/Berlin", null));
   }
 }

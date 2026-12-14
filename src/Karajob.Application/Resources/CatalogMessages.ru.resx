@@ -13,4 +13,5 @@
   <data name="Error.TimeZoneInvalid" xml:space="preserve"><value>Выберите часовой пояс из списка</value></data>
   <data name="Error.ParentNotFound" xml:space="preserve"><value>Родительская локация не найдена</value></data>
   <data name="Error.LocationCycle" xml:space="preserve"><value>Локация не может входить в саму себя или в локацию внутри неё</value></data>
+  <data name="Error.CountryCodeInvalid" xml:space="preserve"><value>Код страны — 2 латинские буквы</value></data>
 </root>
