@@ -110,6 +110,11 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
       errors[nameof(CatalogListItem.TimeZoneId)] = localizer["Error.TimeZoneInvalid"];
     }
 
+    if (parentIds is not null)
+    {
+      await ValidateParentsAsync(db, id, parentIds, errors, cancellationToken);
+    }
+
     if (errors.Count > 0)
     {
       throw new ValidationFailedException(errors);
@@ -117,6 +122,11 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
 
     location.Rename(name);
     location.SetTimeZone(timeZoneId);
+    if (parentIds is not null)
+    {
+      location.SetParents(parentIds);
+    }
+
     await db.SaveChangesAsync(cancellationToken);
     return ToItem(location);
   }
@@ -217,6 +227,28 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
     }
   }
 
+  private async Task ValidateParentsAsync(
+    IKarajobDbContext db,
+    Guid id,
+    IReadOnlyList<Guid> parentIds,
+    Dictionary<string, string> errors,
+    CancellationToken cancellationToken)
+  {
+    var wanted = parentIds.Distinct().ToList();
+    if (await db.Locations.CountAsync(l => wanted.Contains(l.Id), cancellationToken) != wanted.Count)
+    {
+      errors[nameof(CatalogListItem.ParentIds)] = localizer["Error.ParentNotFound"];
+      return;
+    }
+
+    var hierarchy = new LocationHierarchy(await db.LocationParents.AsNoTracking().ToListAsync(cancellationToken));
+    var descendants = hierarchy.DescendantsOf(id);
+    if (wanted.Any(parentId => parentId == id || descendants.Contains(parentId)))
+    {
+      errors[nameof(CatalogListItem.ParentIds)] = localizer["Error.LocationCycle"];
+    }
+  }
+
   private async Task<string?> ValidateCodeAsync(
     IKarajobDbContext db,
     CatalogKind kind,
@@ -261,6 +293,7 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
         return await db.TrackLocations.IgnoreQueryFilters().AnyAsync(l => l.LocationId == id, cancellationToken)
           || await db.SearchGoalLocations.IgnoreQueryFilters().AnyAsync(l => l.LocationId == id, cancellationToken)
           || await db.CompanyLocations.AnyAsync(l => l.LocationId == id, cancellationToken)
+          || await db.LocationParents.AnyAsync(p => p.ParentId == id, cancellationToken)
           || await db.Vacancies.IgnoreQueryFilters().AnyAsync(v => v.LocationId == id, cancellationToken);
       case CatalogKind.Language:
         return await db.Tracks.IgnoreQueryFilters().AnyAsync(h => h.LanguageId == id, cancellationToken)
@@ -290,6 +323,7 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
       entry.Id,
       entry.Name,
       entry switch { Language language => language.Code, Currency currency => currency.Code, _ => null },
-      (entry as Location)?.TimeZoneId);
+      (entry as Location)?.TimeZoneId,
+      (entry as Location)?.Parents.Select(p => p.ParentId).ToList());
   }
 }

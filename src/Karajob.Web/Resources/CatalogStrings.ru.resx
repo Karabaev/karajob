@@ -15,4 +15,5 @@
   <data name="Catalog.Save" xml:space="preserve"><value>Сохранить</value></data>
   <data name="Catalog.AlreadyDeleted" xml:space="preserve"><value>Запись уже удалена</value></data>
   <data name="Catalog.TimeZone" xml:space="preserve"><value>Часовой пояс</value></data>
+  <data name="Catalog.PartOf" xml:space="preserve"><value>Входит в</value></data>
 </root>
