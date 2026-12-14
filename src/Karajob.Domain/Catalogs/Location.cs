@@ -11,7 +11,17 @@ public class Location(string name) : CatalogEntry(name)
 
   public void SetParents(IEnumerable<Guid> parentIds)
   {
-    throw new NotImplementedException();
+    var wanted = parentIds.Select(id => Require.NotEmpty(id, nameof(parentIds))).Distinct().ToList();
+    if (wanted.Contains(Id))
+    {
+      throw new ArgumentException("A location cannot be its own parent.", nameof(parentIds));
+    }
+
+    parents.RemoveAll(p => !wanted.Contains(p.ParentId));
+    foreach (var parentId in wanted.Where(id => parents.All(p => p.ParentId != id)))
+    {
+      parents.Add(new LocationParent(Id, parentId));
+    }
   }
 
   public void SetTimeZone(string? timeZoneId)
