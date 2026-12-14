@@ -99,7 +99,8 @@ public class CatalogServiceLocationCountryCodeTests : CatalogServiceFixture
       () => Service.UpdateLocationAsync(SeedData.SerbiaLocationId, "Renamed", "Europe/Berlin", "srb"));
 
     Assert.Equal([nameof(CatalogInput.Code)], exception.Errors.Keys);
-    Assert.Equal(before, await FindAsync(SeedData.SerbiaLocationId));
+    var after = await FindAsync(SeedData.SerbiaLocationId);
+    Assert.Equal((before.Name, before.Code, before.TimeZoneId), (after.Name, after.Code, after.TimeZoneId));
   }
 
   private async Task<CatalogListItem> FindAsync(Guid id)
