@@ -420,6 +420,67 @@ public class SearchContextServiceTests : IAsyncLifetime
     Assert.Equal("Other instructions", others.CoverLetterInstructions);
   }
 
+  [Fact]
+  public async Task GetAsync_TrackLocationInHierarchy_ReturnsSelfAncestorsAndDescendantsSortedWithoutSiblings()
+  {
+    var hierarchy = await CreateHierarchyAsync();
+    await CreateTrackAsync("Located", TrackStatus.Active, locationIds: [hierarchy.Serbia]);
+
+    var track = Assert.Single((await service.GetAsync()).Tracks);
+
+    Assert.Equal(["balkans", "Belgrade", "Europe", "Serbia"], track.FittingLocations);
+    Assert.Equal(["Serbia"], track.Locations);
+  }
+
+  [Fact]
+  public async Task GetAsync_GoalLocationInHierarchy_ReturnsSelfAncestorsAndDescendantsSortedWithoutSiblings()
+  {
+    var hierarchy = await CreateHierarchyAsync();
+    await UpdateGoalAsync(locationIds: [hierarchy.Serbia]);
+
+    var goal = (await service.GetAsync()).Goal;
+
+    Assert.Equal(["balkans", "Belgrade", "Europe", "Serbia"], goal.FittingLocations);
+    Assert.Equal(["Serbia"], goal.Locations);
+  }
+
+  [Fact]
+  public async Task GetAsync_SeveralTracks_ReturnsEachTracksOwnFittingLocations()
+  {
+    var hierarchy = await CreateHierarchyAsync();
+    await CreateTrackAsync("Alpha", TrackStatus.Active, locationIds: [hierarchy.Belgrade]);
+    await CreateTrackAsync("Bravo", TrackStatus.Active, locationIds: [hierarchy.Croatia]);
+
+    var tracks = (await service.GetAsync()).Tracks;
+
+    Assert.Equal(["balkans", "Belgrade", "Europe", "Serbia"], tracks[0].FittingLocations);
+    Assert.Equal(["balkans", "Croatia", "Europe"], tracks[1].FittingLocations);
+  }
+
+  [Fact]
+  public async Task GetAsync_LocationsWithoutHierarchy_FittingLocationsAreTheListedOnes()
+  {
+    await CreateTrackAsync("Located", TrackStatus.Active, locationIds: [SeedData.UsaLocationId, SeedData.EuLocationId]);
+    await UpdateGoalAsync(locationIds: [SeedData.UsaLocationId]);
+
+    var context = await service.GetAsync();
+
+    Assert.Equal(["EU", "USA"], Assert.Single(context.Tracks).FittingLocations);
+    Assert.Equal(["USA"], context.Goal.FittingLocations);
+  }
+
+  [Fact]
+  public async Task GetAsync_NoLocations_ReturnsEmptyFittingLocations()
+  {
+    await CreateHierarchyAsync();
+    await CreateTrackAsync("Anywhere", TrackStatus.Active);
+
+    var context = await service.GetAsync();
+
+    Assert.Empty(Assert.Single(context.Tracks).FittingLocations);
+    Assert.Empty(context.Goal.FittingLocations);
+  }
+
   public async Task InitializeAsync()
   {
     database = await SqliteTestDatabase.CreateAsync();
@@ -485,6 +546,24 @@ public class SearchContextServiceTests : IAsyncLifetime
       deadline,
       desiredMonthlyIncome,
       incomeCurrency));
+  }
+
+  // Europe > balkans > Croatia, Serbia > Belgrade
+  private async Task<(Guid Serbia, Guid Belgrade, Guid Croatia)> CreateHierarchyAsync()
+  {
+    var europe = await CreateLocationAsync("Europe");
+    var balkans = await CreateLocationAsync("balkans", europe);
+    var croatia = await CreateLocationAsync("Croatia", balkans);
+    await Catalogs().UpdateLocationAsync(SeedData.SerbiaLocationId, "Serbia", null, [balkans]);
+    var belgrade = await CreateLocationAsync("Belgrade", SeedData.SerbiaLocationId);
+    return (SeedData.SerbiaLocationId, belgrade, croatia);
+  }
+
+  private async Task<Guid> CreateLocationAsync(string name, params Guid[] parentIds)
+  {
+    var created = await Catalogs().CreateAsync(CatalogKind.Location, new CatalogInput(name));
+    await Catalogs().UpdateLocationAsync(created.Id, name, null, parentIds);
+    return created.Id;
   }
 
   private CatalogService Catalogs()

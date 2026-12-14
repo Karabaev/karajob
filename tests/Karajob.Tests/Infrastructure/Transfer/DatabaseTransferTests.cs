@@ -443,6 +443,47 @@ public class DatabaseTransferTests : IAsyncLifetime
     await AssertTargetUntouchedAsync(before);
   }
 
+  [Fact]
+  public async Task Roundtrip_LocationParents_KeepsTheLinks()
+  {
+    await SetParentsAsync(source, SeedData.SerbiaLocationId, SeedData.EuLocationId, SeedData.UsaLocationId);
+    var expected = await ParentLinksAsync(source);
+
+    var exported = await ExportAsync(source, sourceStorage);
+    await CreateService(target, targetStorage).ImportAsync(new MemoryStream(exported));
+
+    Assert.Equal(2, expected.Count);
+    Assert.Equal(expected, await ParentLinksAsync(target));
+  }
+
+  [Fact]
+  public async Task Import_TargetWithOtherLocationParents_ReplacesThem()
+  {
+    await SetParentsAsync(source, SeedData.SerbiaLocationId, SeedData.EuLocationId);
+    await SetParentsAsync(target, SeedData.UsaLocationId, SeedData.SerbiaLocationId);
+    var expected = await ParentLinksAsync(source);
+
+    var exported = await ExportAsync(source, sourceStorage);
+    await CreateService(target, targetStorage).ImportAsync(new MemoryStream(exported));
+
+    Assert.Equal(expected, await ParentLinksAsync(target));
+  }
+
+  private static async Task SetParentsAsync(SqliteTestDatabase database, Guid locationId, params Guid[] parentIds)
+  {
+    await using var context = database.CreateContext(SeedData.OwnerId);
+    var location = await context.Locations.Include(l => l.Parents).SingleAsync(l => l.Id == locationId);
+    location.SetParents(parentIds);
+    await context.SaveChangesAsync();
+  }
+
+  private static async Task<List<(Guid Id, Guid LocationId, Guid ParentId)>> ParentLinksAsync(SqliteTestDatabase database)
+  {
+    await using var context = database.CreateContext(SeedData.OwnerId);
+    var locations = await context.Locations.Include(l => l.Parents).ToListAsync();
+    return locations.SelectMany(l => l.Parents).Select(p => (p.Id, p.LocationId, p.ParentId)).Order().ToList();
+  }
+
   public async Task InitializeAsync()
   {
     source = await SqliteTestDatabase.CreateAsync();
