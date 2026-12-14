@@ -166,6 +166,52 @@ public class McpCompanyToolsTests : IDisposable
   }
 
   [Fact]
+  public async Task UpsertCompany_LinkedInUrl_StoresIt()
+  {
+    await using var client = await ConnectAsync();
+
+    var result = await client.CallToolAsync(UpsertTool, new Dictionary<string, object?>
+    {
+      ["name"] = "Acme Games",
+      ["linkedInUrl"] = "https://www.linkedin.com/company/acme",
+    });
+
+    StructuredOf(result);
+    Assert.Equal("https://www.linkedin.com/company/acme", (await FindAsync("acme-games")).LinkedInUrl);
+  }
+
+  [Fact]
+  public async Task UpsertCompany_InvalidLinkedInUrl_ReturnsError()
+  {
+    await using var client = await ConnectAsync();
+
+    var result = await client.CallToolAsync(UpsertTool, new Dictionary<string, object?>
+    {
+      ["name"] = "Acme Games",
+      ["linkedInUrl"] = "https://example.com/company/acme",
+    });
+
+    Assert.True(result.IsError);
+  }
+
+  [Fact]
+  public async Task GetCompany_CompanyWithLinkedInUrl_ReturnsIt()
+  {
+    await using var client = await ConnectAsync();
+    using (var scope = factory.Services.CreateScope())
+    {
+      scope.ServiceProvider.GetRequiredService<ProfileCurrentUser>().SetUserId(SeedData.OwnerId);
+      await scope.ServiceProvider.GetRequiredService<CompanyService>().CreateAsync(new CompanyInput(
+        "acme-games", "Acme Games", null, null, [], [], [], LinkedInUrl: "https://www.linkedin.com/company/acme"));
+    }
+
+    var result = await client.CallToolAsync(GetTool, new Dictionary<string, object?> { ["name"] = "Acme Games" });
+
+    var company = StructuredOf(result).GetProperty("company");
+    Assert.Equal("https://www.linkedin.com/company/acme", company.GetProperty("linkedInUrl").GetString());
+  }
+
+  [Fact]
   public async Task AddCompanyProject_ExistingCompany_ReturnsStructuredResultAndStoresIt()
   {
     await using var client = await ConnectAsync();
