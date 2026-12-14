@@ -24,6 +24,7 @@
     @if (Kind == CatalogKind.Location)
     {
       <MudTh>@L["Catalog.TimeZone"]</MudTh>
+      <MudTh>@L["Catalog.PartOf"]</MudTh>
     }
     <MudTh></MudTh>
   </HeaderContent>
@@ -36,6 +37,7 @@
     @if (Kind == CatalogKind.Location)
     {
       <MudTd DataLabel="@L["Catalog.TimeZone"]"><span class="catalog-time-zone-value">@context.TimeZoneId</span></MudTd>
+      <MudTd DataLabel="@L["Catalog.PartOf"]"><span class="catalog-parents-value">@ParentNames(context)</span></MudTd>
     }
     <MudTd>
       <MudIconButton Class="catalog-rename" Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
@@ -82,6 +84,11 @@
   }
 
 
+
+  private string ParentNames(CatalogListItem item)
+  {
+    return string.Join(", ", _items.Where(i => item.ParentIds!.Contains(i.Id)).Select(i => i.Name));
+  }
 
   private async Task AddAsync()
   {

@@ -38,6 +38,7 @@ public class KarajobDbContext(DbContextOptions<KarajobDbContext> options, ICurre
   public DbSet<UserCompanyNote> UserCompanyNotes => Set<UserCompanyNote>();
   public DbSet<Role> Roles => Set<Role>();
   public DbSet<Location> Locations => Set<Location>();
+  public DbSet<LocationParent> LocationParents => Set<LocationParent>();
   public DbSet<JobBoard> JobBoards => Set<JobBoard>();
   public DbSet<Language> Languages => Set<Language>();
   public DbSet<Platform> Platforms => Set<Platform>();

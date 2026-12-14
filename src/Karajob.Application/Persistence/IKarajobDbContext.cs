@@ -24,6 +24,7 @@ public interface IKarajobDbContext : IAsyncDisposable
   DbSet<UserCompanyNote> UserCompanyNotes { get; }
   DbSet<Role> Roles { get; }
   DbSet<Location> Locations { get; }
+  DbSet<LocationParent> LocationParents { get; }
   DbSet<JobBoard> JobBoards { get; }
   DbSet<Language> Languages { get; }
   DbSet<Platform> Platforms { get; }

@@ -13,6 +13,10 @@
                          @bind-Value="_timeZoneId" @bind-Value:after="ClearTimeZoneError"
                          SearchFunc="SearchTimeZones" ToStringFunc="TimeZoneLabel" MaxItems="null" Clearable="true"
                          Error="_timeZoneError is not null" ErrorText="@_timeZoneError" />
+        <CatalogMultiAutocomplete Class="catalog-parents" ChipClass="catalog-parent-chip" Label="@L["Catalog.PartOf"]"
+                                  Items="_locations" ExcludedIds="[Item.Id]"
+                                  @bind-Values="_parentIds" @bind-Values:after="ClearParentError"
+                                  Error="_parentError is not null" ErrorText="@_parentError" />
       }
     </MudStack>
   </DialogContent>
@@ -28,6 +32,9 @@
   private string? _timeZoneId;
   private string? _timeZoneError;
   private IReadOnlyList<TimeZoneOption> _timeZones = [];
+  private IReadOnlyList<CatalogListItem> _locations = [];
+  private IReadOnlyCollection<Guid> _parentIds = [];
+  private string? _parentError;
 
   [CascadingParameter]
   private IMudDialogInstance MudDialog { get; set; } = null!;
@@ -38,19 +45,26 @@
   [Parameter, EditorRequired]
   public CatalogListItem Item { get; set; } = null!;
 
-  protected override void OnInitialized()
+  protected override async Task OnInitializedAsync()
   {
     _name = Item.Name;
     _timeZoneId = Item.TimeZoneId;
     if (Kind == CatalogKind.Location)
     {
       _timeZones = TimeZoneOption.All(TimeProvider.GetUtcNow().UtcDateTime);
+      _parentIds = Item.ParentIds!;
+      _locations = await CatalogService.ListAsync(CatalogKind.Location);
     }
   }
 
   private void ClearTimeZoneError()
   {
     _timeZoneError = null;
+  }
+
+  private void ClearParentError()
+  {
+    _parentError = null;
   }
 
   private Task<IEnumerable<string>> SearchTimeZones(string? text, CancellationToken cancellationToken)
@@ -69,7 +83,7 @@
     {
       if (Kind == CatalogKind.Location)
       {
-        await CatalogService.UpdateLocationAsync(Item.Id, _name, _timeZoneId);
+        await CatalogService.UpdateLocationAsync(Item.Id, _name, _timeZoneId, [.. _parentIds]);
       }
       else
       {
@@ -79,7 +93,10 @@
     catch (ValidationFailedException ex)
     {
       _timeZoneError = ex.Errors.GetValueOrDefault(nameof(CatalogListItem.TimeZoneId));
-      var nameErrors = ex.Errors.Where(e => e.Key != nameof(CatalogListItem.TimeZoneId)).Select(e => e.Value);
+      _parentError = ex.Errors.GetValueOrDefault(nameof(CatalogListItem.ParentIds));
+      var nameErrors = ex.Errors
+        .Where(e => e.Key is not (nameof(CatalogListItem.TimeZoneId) or nameof(CatalogListItem.ParentIds)))
+        .Select(e => e.Value);
       _error = nameErrors.Any() ? string.Join(" ", nameErrors) : null;
       return;
     }

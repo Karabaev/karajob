@@ -313,6 +313,27 @@ namespace Karajob.Migrations.Sqlite.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Karajob.Domain.Catalogs.LocationParent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("LocationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ParentId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId");
+
+                    b.HasIndex("LocationId", "ParentId")
+                        .IsUnique();
+
+                    b.ToTable("LocationParents");
+                });
+
             modelBuilder.Entity("Karajob.Domain.Catalogs.Platform", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1587,6 +1608,21 @@ namespace Karajob.Migrations.Sqlite.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Karajob.Domain.Catalogs.LocationParent", b =>
+                {
+                    b.HasOne("Karajob.Domain.Catalogs.Location", null)
+                        .WithMany("Parents")
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Karajob.Domain.Catalogs.Location", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Karajob.Domain.Companies.CompanyAlias", b =>
                 {
                     b.HasOne("Karajob.Domain.Companies.Company", null)
@@ -2080,6 +2116,11 @@ namespace Karajob.Migrations.Sqlite.Migrations
                         .HasForeignKey("VacancyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Karajob.Domain.Catalogs.Location", b =>
+                {
+                    b.Navigation("Parents");
                 });
 
             modelBuilder.Entity("Karajob.Domain.Companies.Company", b =>

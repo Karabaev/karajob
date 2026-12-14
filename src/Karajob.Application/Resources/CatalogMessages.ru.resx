@@ -11,4 +11,6 @@
   <data name="Error.LanguageCodeInvalid" xml:space="preserve"><value>Код — 2–3 латинские буквы</value></data>
   <data name="Error.CodeExists" xml:space="preserve"><value>Такой код уже есть</value></data>
   <data name="Error.TimeZoneInvalid" xml:space="preserve"><value>Выберите часовой пояс из списка</value></data>
+  <data name="Error.ParentNotFound" xml:space="preserve"><value>Родительская локация не найдена</value></data>
+  <data name="Error.LocationCycle" xml:space="preserve"><value>Локация не может входить в саму себя или в локацию внутри неё</value></data>
 </root>

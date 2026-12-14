@@ -8,7 +8,7 @@ public class DomainConventionsTests
   private static readonly Assembly DomainAssembly = typeof(IUserOwned).Assembly;
 
   private static readonly string[] SharedReferenceTypes =
-    ["User", "Company", "CompanyDomain", "CompanyAlias", "CompanyLocation", "Project", "Role", "Location", "Language", "Platform", "Currency", "Engine", "JobBoard"];
+    ["User", "Company", "CompanyDomain", "CompanyAlias", "CompanyLocation", "Project", "Role", "Location", "LocationParent", "Language", "Platform", "Currency", "Engine", "JobBoard"];
 
   [Fact]
   public void EntitiesWithGuidId_ExceptSharedReferenceData_ImplementIUserOwned()

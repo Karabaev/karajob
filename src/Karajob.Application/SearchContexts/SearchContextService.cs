@@ -1,5 +1,6 @@
 using Karajob.Application.Common;
 using Karajob.Application.Persistence;
+using Karajob.Domain.Catalogs;
 using Karajob.Domain.Tracks;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,6 +18,7 @@ public class SearchContextService(IKarajobDbContextFactory dbContextFactory)
     var platforms = await db.Platforms.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.Name, cancellationToken);
     var engines = await db.Engines.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.Name, cancellationToken);
     var languageCodes = await db.Languages.AsNoTracking().ToDictionaryAsync(l => l.Id, l => l.Code, cancellationToken);
+    var hierarchy = new LocationHierarchy(await db.LocationParents.AsNoTracking().ToListAsync(cancellationToken));
 
     var goal = await db.SearchGoals.AsNoTracking().SingleAsync(cancellationToken);
     var goalLocationIds = await db.SearchGoalLocations.AsNoTracking().Select(l => l.LocationId).ToListAsync(cancellationToken);
@@ -25,6 +27,7 @@ public class SearchContextService(IKarajobDbContextFactory dbContextFactory)
     var goalSummary = new SearchGoalSummary(
       goal.RoleId is { } roleId ? roles[roleId] : null,
       NamesOf(goalLocationIds, locations),
+      NamesOf(hierarchy.FittingFor(goalLocationIds), locations),
       NamesOf(goalPlatformIds, platforms),
       NamesOf(goalEngineIds, engines),
       goal.Industries,
@@ -61,6 +64,7 @@ public class SearchContextService(IKarajobDbContextFactory dbContextFactory)
         roles[t.RoleId],
         NamesOf(t.AdditionalRoles.Select(r => r.RoleId), roles),
         NamesOf(locationIdsByTrack[t.Id], locations),
+        NamesOf(hierarchy.FittingFor(locationIdsByTrack[t.Id]), locations),
         WorkFormatNames.Of(t.WorkFormat),
         languageCodes[t.LanguageId],
         t.Positioning,
