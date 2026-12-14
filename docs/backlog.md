@@ -15,3 +15,4 @@ Ideas that came up along the way but are not part of the current phase (see [roa
 - Per-profile UI language: `User.UiLanguage` + a request culture provider that reads it (today the language is the `Localization:DefaultCulture` deployment setting and the browser language is ignored) + a language select on the General tab of Profile Settings. From #48.
 - Telegram bot as an input: a link forwarded to the bot (e.g. from game-dev channels) becomes an Inbox card, like Quick Add. From the scanner decomposition (#163), Phase 2.
 - hh.ru in the scanner: search by the track keywords through the hh.ru API; re-check the API access terms first. From the scanner decomposition, Phase 2.
+- Location parents saved at the same moment (A part of B and B part of A) both pass the cycle check and leave a cycle: nothing hangs, but both locations then cover each other. Re-check inside a write transaction. From the #231 review, as the situation demands.

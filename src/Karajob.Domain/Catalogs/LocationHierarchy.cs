@@ -15,7 +15,6 @@ public class LocationHierarchy
     return Reachable(id, parents);
   }
 
-  // A location fits when it is one of the ids, inside one of them or contains one of them.
   public IReadOnlySet<Guid> FittingFor(IEnumerable<Guid> ids)
   {
     var fitting = new HashSet<Guid>();
