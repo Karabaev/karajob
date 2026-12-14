@@ -69,7 +69,7 @@ The master profile is everything that is true about the person, with no length l
 
 ## 3. Kanban, lifecycle and the apply window
 
-Inbox is not a board column but a separate section in the side menu (like a backlog): a list of untriaged cards. The board has five columns, Targeted → Closed. Every move, including leaving Inbox, writes an ApplicationEvent, so metrics are computed from history, not from the current state.
+Inbox is not a board column but a separate section in the side menu (like a backlog): a list of untriaged cards. The board has five columns, Targeted → Closed. Only the cards scroll (the title, filter and column headers stay on screen), and Applied and Interviewing cards have a Close button that does what dropping them on Closed does. Every move, including leaving Inbox, writes an ApplicationEvent, so metrics are computed from history, not from the current state.
 
 | Stage | Meaning | Entry | Exit |
 | --- | --- | --- | --- |
