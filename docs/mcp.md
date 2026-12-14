@@ -78,7 +78,7 @@ Tools give Claude capabilities, a skill gives it the procedure. They live in [`s
 | `karajob-ingest` | A vacancy link or pasted posting → a card in Inbox with a score and a rationale for each fitting track. |
 | `karajob-vacancy-update` | A tracked vacancy → its empty fields filled from the posting and wrong or outdated ones corrected. It asks before overwriting or clearing anything already filled in, and offers to score it again. |
 | `karajob-weekly-review` | The Weekly Review in chat: track reports → your motivation and confidence → the decision tree → the check-in and decision, recorded after you confirm. |
-| `karajob-apply` | A vacancy → a gap analysis against your CV and master profile in the chat, and a cover letter saved as a draft on the card, following your cover letter instructions. It uses only facts from the master profile (from the CV if there is no master profile). |
+| `karajob-apply` | A vacancy → a gap analysis against your CV and master profile in the chat, and a cover letter following your cover letter instructions, shown in the chat and saved as a draft on the card only after you confirm it. It uses only facts from the master profile (from the CV if there is no master profile). |
 | `karajob-company-research` | A studio website or name → a company in the directory with a description, locations, the careers page and projects, marked for review. It asks before replacing anything already stored. |
 
 **Claude Code**: copy the skill folders into your user skills (run from the repository root):

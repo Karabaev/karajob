@@ -1,11 +1,11 @@
 ---
 name: karajob-apply
-description: "Prepares an application for a vacancy in the Karajob tracker: a gap analysis against the user's CV and master profile, then a cover letter saved as a draft on the card. Use when the user wants to apply to a job, write, draft or rewrite a cover letter, or check what they are missing for a vacancy or what to emphasize, in any language, whether they name a tracked vacancy, send a link or paste the posting."
+description: "Prepares an application for a vacancy in the Karajob tracker: a gap analysis against the user's CV and master profile, then a cover letter drafted in the chat and saved on the card after the user confirms it. Use when the user wants to apply to a job, write, draft or rewrite a cover letter, or check what they are missing for a vacancy or what to emphasize, in any language, whether they name a tracked vacancy, send a link or paste the posting."
 ---
 
 # Karajob: prepare an application
 
-Take one vacancy to a gap analysis in the chat and a cover letter draft on its card, ready for the "I applied" dialog.
+Take one vacancy to a gap analysis and a cover letter draft in the chat. Once the user confirms the letter, it goes on the card, ready for the "I applied" dialog.
 
 The work happens through the Karajob MCP tools. If they are not available, say that the Karajob MCP server is not connected and stop.
 
@@ -55,7 +55,7 @@ Count only what is written there; a related skill is "partial", not "have".
 
 After the table, say in a few lines what to emphasize for this vacancy and what is missing, including any hard blocker (a required work permit, language or on-site presence).
 
-## 6. Write the cover letter
+## 6. Draft the cover letter
 
 Build it from:
 
@@ -73,13 +73,15 @@ Follow coverLetterInstructions. Anything the user says in the chat overrides the
 - Say nothing about the company that is not on the card or in the posting.
 - Leave no placeholders such as "[Name]". If you do not know something, write the sentence without it.
 
-## 7. Save the draft
+## 7. Confirm, then save
 
-Save the letter with `save_cover_letter_draft` right away, without asking for approval first, and show the saved text in the chat.
+Show the full letter in the chat, say that it is not saved yet, and ask whether to save it to the card. Then stop and wait for the answer.
 
-The exception: the card already has a cover letter draft (`get_vacancy` shows it). It may carry the user's own edits, so show the new letter and ask before replacing it.
+Call `save_cover_letter_draft` only after the user says yes to the text they have just seen, and save exactly that text. The request that started this ("write a cover letter", "apply to this job") is not a confirmation.
 
-When the user asks for changes, save the new version again. If they may have edited the draft on the card in the meantime, read it with `get_vacancy` first and keep their edits.
+If the card already has a cover letter draft (`get_vacancy` shows it), say in the same question that saving replaces it: it may carry the user's own edits.
+
+When the user asks for changes, before or after saving, show the new version and ask again. If the card has a draft, read it with `get_vacancy` first: the user may have edited it there, so keep their edits.
 
 Never move the card with `move_vacancy` as part of this. The user sends the application themselves and records it in the app with "I applied", where the draft is already filled in.
 
@@ -88,7 +90,7 @@ Never move the card with `move_vacancy` as part of this. The user sends the appl
 Keep it short:
 
 - The vacancy and the track and CV used.
-- That the draft is saved on the card, or that it is waiting for their decision.
+- Whether the letter is saved on the card or not saved yet. While the letter waits for confirmation, the report goes in the same message as the letter, and the question about saving is its last line.
 - If the card is in the Inbox or Dismissed, that they need to move it to Targeted or Preparing before they can use "I applied".
 - Anything the user should act on: gaps and blockers, facts to add to the master profile, red flags.
 
