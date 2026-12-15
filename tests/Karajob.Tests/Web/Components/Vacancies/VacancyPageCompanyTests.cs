@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using Karajob.Application.Companies;
 using Karajob.Web.Components.Vacancies;
 using MudBlazor;
@@ -49,16 +50,6 @@ public class VacancyPageCompanyTests : VacancyWebFixture
   }
 
   [Fact]
-  public void Render_NewVacancy_HasNoOpenCompanyLinkAndNoFieldIcon()
-  {
-    var cut = Context.Render<VacancyPage>();
-
-    cut.WaitForElement(".vacancy-url");
-    Assert.Empty(cut.FindAll(".vacancy-open-company"));
-    Assert.Empty(cut.FindAll(".company-field .company-icon"));
-  }
-
-  [Fact]
   public async Task Render_VacancyWithCompany_ShowsCompanyIconNextToField()
   {
     var id = await CreateWithCompanyAsync(await CreatePixelForgeAsync());
@@ -93,7 +84,7 @@ public class VacancyPageCompanyTests : VacancyWebFixture
   public async Task Select_CompanyFromSearchOnNewPage_ShowsOpenCompanyLinkAndIcon()
   {
     await CreatePixelForgeAsync();
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     cut.WaitForElement(".vacancy-url");
 
     await PickFromSearchAsync(cut, "Pixel Forge");
@@ -126,7 +117,7 @@ public class VacancyPageCompanyTests : VacancyWebFixture
   public async Task Clear_CompanyField_HidesOpenCompanyLinkAndIcon()
   {
     await CreatePixelForgeAsync();
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     cut.WaitForElement(".vacancy-url");
     await PickFromSearchAsync(cut, "Pixel Forge");
     cut.WaitForElement(".vacancy-open-company");
@@ -145,7 +136,7 @@ public class VacancyPageCompanyTests : VacancyWebFixture
   {
     Context.Render<MudPopoverProvider>();
     var provider = Context.Render<MudDialogProvider>();
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     cut.WaitForElement(".vacancy-url");
 
     var pending = cut.InvokeAsync(() => CompanyAutocomplete(cut).Instance.ValueChanged.InvokeAsync(
@@ -164,13 +155,14 @@ public class VacancyPageCompanyTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Save_ExistingVacancyWithCompany_KeepsOpenCompanyLinkAndIcon()
+  public async Task Commit_TitleOnExistingVacancyWithCompany_KeepsOpenCompanyLinkAndIcon()
   {
     var id = await CreateWithCompanyAsync(await CreatePixelForgeAsync());
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, id));
-    cut.WaitForElement(".vacancy-title input").Change("New title");
+    cut.WaitForElement(".vacancy-title .inline-text-display").Click();
 
-    cut.Find(".vacancy-save").Click();
+    cut.WaitForElement(".vacancy-title .inline-text-input input").Change("New title");
+    cut.Find(".vacancy-title .inline-text-input input").KeyDown(Key.Enter);
 
     var deadline = DateTime.UtcNow.AddSeconds(5);
     var found = await Vacancies.FindAsync(id);
@@ -194,7 +186,7 @@ public class VacancyPageCompanyTests : VacancyWebFixture
     await CreatePixelForgeAsync();
     await Companies.CreateAsync(new CompanyInput("pixel-art", "Pixel Art", null, null, [], [], []));
     var popovers = Context.Render<MudPopoverProvider>();
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     cut.WaitForElement(".vacancy-url");
 
     CompanyAutocomplete(cut).Find("input").Input("Pixel");
@@ -216,7 +208,7 @@ public class VacancyPageCompanyTests : VacancyWebFixture
   {
     await CreatePixelForgeAsync();
     var popovers = Context.Render<MudPopoverProvider>();
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     cut.WaitForElement(".vacancy-url");
 
     CompanyAutocomplete(cut).Find("input").Input("Pix");

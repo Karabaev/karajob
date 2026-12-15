@@ -13,13 +13,13 @@ namespace Karajob.Tests.Web.Components.Pages;
 public class InboxPageTests : VacancyWebFixture
 {
   [Fact]
-  public void Render_HasLinkToNewVacancy()
+  public void Render_Page_HasNoAddManuallyButtonOrLinkToNewVacancy()
   {
     var cut = Context.Render<InboxPage>();
 
-    var link = cut.WaitForElement(".inbox-add");
-
-    Assert.EndsWith("/vacancies/new", link.GetAttribute("href")!.TrimEnd('/'));
+    cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".inbox-empty")));
+    Assert.Empty(cut.FindAll(".inbox-add"));
+    Assert.DoesNotContain(cut.FindAll("a"), a => a.GetAttribute("href")!.TrimEnd('/').EndsWith("/vacancies/new"));
   }
 
   [Fact]

@@ -10,9 +10,9 @@ namespace Karajob.Tests.Web.Components.Vacancies;
 public class VacancyPageLocationTests : VacancyWebFixture
 {
   [Fact]
-  public void Render_NewVacancy_LocationIsClearableAutocompleteWithFlags()
+  public async Task Render_Page_LocationIsClearableAutocompleteWithFlags()
   {
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
 
     var field = LocationField(cut);
 
@@ -41,7 +41,7 @@ public class VacancyPageLocationTests : VacancyWebFixture
   public async Task OpenMenu_Locations_ListsEachWithFlagAndNoNotSelectedEntry()
   {
     var popovers = Context.Render<MudPopoverProvider>();
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     var autocomplete = Autocomplete(LocationField(cut));
     var locations = await Catalogs.ListAsync(CatalogKind.Location);
 
@@ -61,7 +61,7 @@ public class VacancyPageLocationTests : VacancyWebFixture
   [Fact]
   public async Task SearchFunc_PartOfName_ReturnsOnlyMatchingLocation()
   {
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     var autocomplete = Autocomplete(LocationField(cut));
 
     var found = await autocomplete.Instance.SearchFunc!("serb", CancellationToken.None)!;
@@ -70,29 +70,25 @@ public class VacancyPageLocationTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Save_PickedLocation_StoresIt()
+  public async Task Pick_Location_AutosavesIt()
   {
     var id = await CreateVacancyAsync(null);
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, id));
     var autocomplete = Autocomplete(LocationField(cut));
     await cut.InvokeAsync(() => autocomplete.Instance.SelectOptionAsync(SeedData.UsaLocationId));
 
-    cut.Find(".vacancy-save").Click();
-
-    await cut.WaitForAssertionAsync(async () => Assert.Equal(SeedData.UsaLocationId, (await Vacancies.FindAsync(id))!.LocationId));
+    await cut.WaitForAssertionAsync(async () => Assert.Equal(SeedData.UsaLocationId, (await Vacancies.FindAsync(id))!.LocationId), TimeSpan.FromSeconds(5));
   }
 
   [Fact]
-  public async Task Save_ClearedLocation_RemovesIt()
+  public async Task Clear_Location_AutosavesRemoval()
   {
     var id = await CreateVacancyAsync(SeedData.SerbiaLocationId);
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, id));
     var autocomplete = Autocomplete(LocationField(cut));
     await cut.InvokeAsync(() => autocomplete.Instance.ClearAsync());
 
-    cut.Find(".vacancy-save").Click();
-
-    await cut.WaitForAssertionAsync(async () => Assert.Null((await Vacancies.FindAsync(id))!.LocationId));
+    await cut.WaitForAssertionAsync(async () => Assert.Null((await Vacancies.FindAsync(id))!.LocationId), TimeSpan.FromSeconds(5));
   }
 
   private async Task<Guid> CreateVacancyAsync(Guid? locationId)

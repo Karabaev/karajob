@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using Karajob.Application.JobBoards;
 using Karajob.Web.Components.Vacancies;
 using MudBlazor;
@@ -8,9 +9,9 @@ namespace Karajob.Tests.Web.Components.Vacancies;
 public class VacancyPageJobBoardTests : VacancyWebFixture
 {
   [Fact]
-  public void Render_NewVacancy_HasSourceBoardSelect()
+  public async Task Render_Page_HasSourceBoardSelect()
   {
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
 
     cut.WaitForElement(".vacancy-job-board");
   }
@@ -39,15 +40,15 @@ public class VacancyPageJobBoardTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Save_ExistingVacancyWithJobBoard_KeepsJobBoard()
+  public async Task Commit_TitleOnVacancyWithJobBoard_KeepsJobBoard()
   {
     var board = await JobBoards.CreateAsync(new JobBoardInput("Head Hunter", "https://hh.ru", null));
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1", title: "Old", jobBoardId: board.Id));
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Equal("Old", cut.Find(".vacancy-title input").GetAttribute("value")));
-    cut.Find(".vacancy-title input").Change("New");
-
-    cut.Find(".vacancy-save").Click();
+    cut.WaitForAssertion(() => Assert.Equal("Old", cut.Find(".vacancy-title .inline-text-display").TextContent.Trim()));
+    cut.Find(".vacancy-title .inline-text-display").Click();
+    cut.Find(".vacancy-title .inline-text-input input").Change("New");
+    cut.Find(".vacancy-title .inline-text-input input").KeyDown(Key.Enter);
 
     var deadline = DateTime.UtcNow.AddSeconds(5);
     var found = await Vacancies.FindAsync(created.Id);
@@ -68,7 +69,7 @@ public class VacancyPageJobBoardTests : VacancyWebFixture
   {
     var board = await JobBoards.CreateAsync(new JobBoardInput("Head Hunter", "https://hh.ru", null));
     await JobBoards.CreateAsync(new JobBoardInput("LinkedIn", "https://linkedin.com/jobs", null));
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     var autocomplete = JobBoardAutocomplete(cut);
 
     var found = await autocomplete.Instance.SearchFunc!(text, CancellationToken.None)!;
@@ -82,7 +83,7 @@ public class VacancyPageJobBoardTests : VacancyWebFixture
   public async Task SearchFunc_EmptyText_ReturnsAllBoards(string? text)
   {
     var boards = await CreateBoardsAsync(12);
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     var autocomplete = JobBoardAutocomplete(cut);
 
     var found = await autocomplete.Instance.SearchFunc!(text, CancellationToken.None)!;
@@ -91,9 +92,9 @@ public class VacancyPageJobBoardTests : VacancyWebFixture
   }
 
   [Fact]
-  public void Render_SourceBoardAutocomplete_IsOptionalNonStrictAndUnlimited()
+  public async Task Render_SourceBoardAutocomplete_IsOptionalNonStrictAndUnlimited()
   {
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
 
     var autocomplete = JobBoardAutocomplete(cut).Instance;
 
@@ -119,7 +120,7 @@ public class VacancyPageJobBoardTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Save_PickedJobBoard_StoresJobBoard()
+  public async Task Pick_JobBoard_AutosavesJobBoard()
   {
     var board = await JobBoards.CreateAsync(new JobBoardInput("Head Hunter", "https://hh.ru", null));
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1"));
@@ -127,13 +128,11 @@ public class VacancyPageJobBoardTests : VacancyWebFixture
     var autocomplete = JobBoardAutocomplete(cut);
     await cut.InvokeAsync(() => autocomplete.Instance.ValueChanged.InvokeAsync(board));
 
-    cut.Find(".vacancy-save").Click();
-
-    await cut.WaitForAssertionAsync(async () => Assert.Equal(board.Id, (await Vacancies.FindAsync(created.Id))!.JobBoardId));
+    await cut.WaitForAssertionAsync(async () => Assert.Equal(board.Id, (await Vacancies.FindAsync(created.Id))!.JobBoardId), TimeSpan.FromSeconds(5));
   }
 
   [Fact]
-  public async Task Save_ClearedJobBoard_RemovesJobBoard()
+  public async Task Clear_JobBoard_AutosavesRemoval()
   {
     var board = await JobBoards.CreateAsync(new JobBoardInput("Head Hunter", "https://hh.ru", null));
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1", jobBoardId: board.Id));
@@ -141,9 +140,7 @@ public class VacancyPageJobBoardTests : VacancyWebFixture
     var autocomplete = JobBoardAutocomplete(cut);
     await cut.InvokeAsync(() => autocomplete.Instance.ValueChanged.InvokeAsync(null));
 
-    cut.Find(".vacancy-save").Click();
-
-    await cut.WaitForAssertionAsync(async () => Assert.Null((await Vacancies.FindAsync(created.Id))!.JobBoardId));
+    await cut.WaitForAssertionAsync(async () => Assert.Null((await Vacancies.FindAsync(created.Id))!.JobBoardId), TimeSpan.FromSeconds(5));
   }
 
   [Fact]
@@ -151,7 +148,7 @@ public class VacancyPageJobBoardTests : VacancyWebFixture
   {
     var boards = await CreateBoardsAsync(2);
     var popovers = Context.Render<MudPopoverProvider>();
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     var autocomplete = JobBoardAutocomplete(cut);
 
     await cut.InvokeAsync(() => autocomplete.Instance.OpenMenuAsync());

@@ -1,0 +1,6 @@
+@code {
+  [CascadingParameter] public IMudDialogInstance MudDialog { get; set; } = null!;
+  [Parameter] public string? Draft { get; set; }
+  [Parameter] public string? SentLetter { get; set; }
+  [Parameter] public bool HasApplication { get; set; }
+}
