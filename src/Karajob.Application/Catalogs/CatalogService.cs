@@ -37,6 +37,12 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
       code = ValidateCountryCode(input.Code, errors);
     }
 
+    string? iconUrl = null;
+    if (kind is CatalogKind.Engine or CatalogKind.Platform)
+    {
+      iconUrl = ValidateIconUrl(input.IconUrl, errors);
+    }
+
     if (errors.Count > 0)
     {
       throw new ValidationFailedException(errors);
@@ -63,6 +69,7 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
         break;
       case CatalogKind.Platform:
         var platform = new Platform(input.Name);
+        platform.SetIconUrl(iconUrl);
         db.Platforms.Add(platform);
         entry = platform;
         break;
@@ -73,6 +80,7 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
         break;
       case CatalogKind.Engine:
         var engine = new Engine(input.Name);
+        engine.SetIconUrl(iconUrl);
         db.Engines.Add(engine);
         entry = engine;
         break;
@@ -101,9 +109,54 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
     return ToItem(entry);
   }
 
-  public Task<CatalogListItem> UpdateIconAsync(CatalogKind kind, Guid id, string? iconUrl, CancellationToken cancellationToken = default)
+  public async Task<CatalogListItem> UpdateIconAsync(CatalogKind kind, Guid id, string? iconUrl, CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    if (kind is not (CatalogKind.Engine or CatalogKind.Platform))
+    {
+      throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
+    }
+
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var entry = await FindAsync(db, kind, id, cancellationToken);
+
+    var errors = new Dictionary<string, string>();
+    var normalized = ValidateIconUrl(iconUrl, errors);
+    if (errors.Count > 0)
+    {
+      throw new ValidationFailedException(errors);
+    }
+
+    SetIcon(entry, normalized);
+    await db.SaveChangesAsync(cancellationToken);
+    return ToItem(entry);
+  }
+
+  private string? ValidateIconUrl(string? iconUrl, Dictionary<string, string> errors)
+  {
+    if (string.IsNullOrWhiteSpace(iconUrl)) return null;
+
+    try
+    {
+      return Normalize.WebUrl(iconUrl);
+    }
+    catch (ArgumentException)
+    {
+      errors[nameof(CatalogListItem.IconUrl)] = localizer["Error.IconUrlInvalid"];
+      return null;
+    }
+  }
+
+  private static void SetIcon(CatalogEntry entry, string? iconUrl)
+  {
+    switch (entry)
+    {
+      case Engine engine:
+        engine.SetIconUrl(iconUrl);
+        break;
+      case Platform platform:
+        platform.SetIconUrl(iconUrl);
+        break;
+    }
   }
 
   public async Task<CatalogListItem> UpdateLocationAsync(
@@ -358,6 +411,14 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
         _ => null,
       },
       (entry as Location)?.TimeZoneId,
-      (entry as Location)?.Parents.Select(p => p.ParentId).ToList());
+      (entry as Location)?.Parents.Select(p => p.ParentId).ToList(),
+      entry switch
+      {
+        Location location => CatalogIcons.CountryFlag(location.CountryCode),
+        Language language => CatalogIcons.LanguageFlag(language.Code),
+        Engine engine => engine.IconUrl ?? CatalogIcons.Default(CatalogKind.Engine, engine.Name),
+        Platform platform => platform.IconUrl ?? CatalogIcons.Default(CatalogKind.Platform, platform.Name),
+        _ => null,
+      });
   }
 }

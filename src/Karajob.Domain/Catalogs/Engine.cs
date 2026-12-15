@@ -1,11 +1,13 @@
+using Karajob.Domain.Normalization;
+
 namespace Karajob.Domain.Catalogs;
 
 public class Engine(string name) : CatalogEntry(name)
 {
-  public string? IconUrl => throw new NotImplementedException();
+  public string? IconUrl { get; private set; }
 
   public void SetIconUrl(string? iconUrl)
   {
-    throw new NotImplementedException();
+    IconUrl = string.IsNullOrWhiteSpace(iconUrl) ? null : Normalize.WebUrl(iconUrl);
   }
 }
