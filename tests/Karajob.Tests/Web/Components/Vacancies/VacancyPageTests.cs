@@ -9,13 +9,13 @@ using Karajob.Infrastructure.Persistence;
 using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.Vacancies;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.JSInterop;
 using MudBlazor;
 
 namespace Karajob.Tests.Web.Components.Vacancies;
 
-public class VacancyPageTests : VacancyWebFixture
+public partial class VacancyPageTests : VacancyWebFixture
 {
   [Fact]
   public async Task Render_ExistingVacancyWithMatch_ShowsMatchesSectionWithScoreAndRationale()
@@ -47,47 +47,59 @@ public class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Render_ExistingVacancyWithTitle_PrefillsTitleField()
+  public async Task Render_ExistingVacancyWithTitle_ShowsTitleInInlineDisplay()
   {
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1", title: "Senior Unity Dev"));
 
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
 
-    cut.WaitForAssertion(() => Assert.Equal("Senior Unity Dev", cut.Find(".vacancy-title input").GetAttribute("value")));
+    cut.WaitForAssertion(() => Assert.Equal("Senior Unity Dev", cut.Find(".vacancy-title .inline-text-display").TextContent.Trim()));
+    Assert.Empty(cut.FindAll(".vacancy-title input"));
   }
 
   [Fact]
-  public async Task Save_TitleEditedOnExistingVacancy_PersistsNewTitle()
+  public void Route_Page_IsOnlyTheVacancyIdRoute()
   {
-    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1", title: "Old title"));
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Equal("Old title", cut.Find(".vacancy-title input").GetAttribute("value")));
-    cut.Find(".vacancy-title input").Change("New title");
+    var templates = typeof(VacancyPage).GetCustomAttributes(typeof(RouteAttribute), false)
+      .Cast<RouteAttribute>()
+      .Select(r => r.Template)
+      .ToList();
 
-    cut.Find(".vacancy-save").Click();
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var found = await Vacancies.FindAsync(created.Id);
-    while (DateTime.UtcNow < deadline && found!.Title != "New title")
-    {
-      await Task.Delay(50);
-      found = await Vacancies.FindAsync(created.Id);
-    }
-    Assert.Equal("New title", found!.Title);
+    Assert.Equal(["/vacancies/{Id:guid}"], templates);
   }
 
   [Fact]
-  public async Task ClickFetchTitle_ExistingVacancy_FillsTitleFieldFromReader()
+  public async Task Render_Page_HasNoGeneralSaveButton()
+  {
+    var cut = await RenderVacancyPageAsync();
+
+    Assert.Empty(cut.FindAll(".vacancy-save"));
+  }
+
+  [Fact]
+  public async Task ClickDisplay_Title_ShowsFetchTitleButtonNextToInput()
+  {
+    var cut = await RenderVacancyPageAsync();
+    Assert.Empty(cut.FindAll(".vacancy-fetch-title"));
+
+    cut.Find(".vacancy-title .inline-text-display").Click();
+
+    Assert.NotNull(cut.Find(".vacancy-title .vacancy-fetch-title"));
+    Assert.NotNull(cut.Find(".vacancy-title .inline-text-input input"));
+  }
+
+  [Fact]
+  public async Task ClickFetchTitle_ExistingVacancy_FillsTitleFromReader()
   {
     TitleReader.Title = "Fetched title";
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1", title: "Old title"));
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Equal("Old title", cut.Find(".vacancy-title input").GetAttribute("value")));
+    cut.WaitForElement(".vacancy-title .inline-text-display").Click();
     TitleReader.RequestedUrls.Clear();
 
-    cut.Find(".vacancy-fetch-title").Click();
+    cut.WaitForElement(".vacancy-fetch-title").Click();
 
-    cut.WaitForAssertion(() => Assert.Equal("Fetched title", cut.Find(".vacancy-title input").GetAttribute("value")));
+    cut.WaitForAssertion(() => Assert.Equal("Fetched title", TitleText(cut)));
     Assert.Equal(["https://example.com/jobs/1"], TitleReader.RequestedUrls);
   }
 
@@ -107,16 +119,22 @@ public class VacancyPageTests : VacancyWebFixture
     });
   }
 
-  [Theory]
-  [InlineData(".vacancy-fetch-title", "Fetch the title from the link")]
-  [InlineData(".url-field-open", "Open the link")]
-  public async Task Render_IconButton_HasAccessibleLabel(string selector, string label)
+  [Fact]
+  public async Task Render_OpenLink_HasAccessibleLabel()
   {
-    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1"));
+    var cut = await RenderVacancyPageAsync();
 
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
+    cut.WaitForAssertion(() => Assert.Equal("Open the link", cut.Find(".url-field-open").GetAttribute("aria-label")));
+  }
 
-    cut.WaitForAssertion(() => Assert.Equal(label, cut.Find(selector).GetAttribute("aria-label")));
+  [Fact]
+  public async Task Render_FetchTitleButton_HasAccessibleLabel()
+  {
+    var cut = await RenderVacancyPageAsync();
+    cut.Find(".vacancy-title .inline-text-display").Click();
+
+    cut.WaitForAssertion(() =>
+      Assert.Equal("Fetch the title from the link", cut.Find(".vacancy-fetch-title").GetAttribute("aria-label")));
   }
 
   [Fact]
@@ -147,19 +165,10 @@ public class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
-  public void Render_NewVacancyWithEmptyUrl_HasNoOpenLink()
-  {
-    var cut = Context.Render<VacancyPage>();
-
-    cut.WaitForElement(".vacancy-url");
-    Assert.Empty(cut.FindAll(".url-field-open"));
-  }
-
-  [Fact]
   public async Task Input_Url_ShowsUrlFieldOpenLink()
   {
     Context.Render<MudPopoverProvider>();
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
 
     await UrlFieldProbe.TypeAsync(cut, ".vacancy-url", "https://example.com/jobs/42");
 
@@ -222,35 +231,9 @@ public class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Save_ValidUrlOnNewPage_CreatesVacancyAndNavigatesToIt()
+  public async Task Render_Page_ShowsPlatformsMultiSelectWithLabel()
   {
-    var cut = Context.Render<VacancyPage>();
-    cut.WaitForElement(".vacancy-url input").Input("https://example.com/jobs/42");
-
-    cut.Find(".vacancy-save").Click();
-
-    var created = await WaitForSingleInboxVacancyAsync();
-    var navigation = Context.Services.GetRequiredService<NavigationManager>();
-    cut.WaitForAssertion(() =>
-      Assert.EndsWith($"/vacancies/{created.Id}", navigation.Uri.TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
-  }
-
-  [Fact]
-  public async Task Save_InvalidUrlOnNewPage_ShowsErrorAndCreatesNothing()
-  {
-    var cut = Context.Render<VacancyPage>();
-    cut.WaitForElement(".vacancy-url input").Input("not a url");
-
-    cut.Find(".vacancy-save").Click();
-
-    cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vacancy-url .mud-input-error")));
-    Assert.Empty(await Vacancies.ListAsync(VacancyStage.Inbox));
-  }
-
-  [Fact]
-  public void Render_NewVacancy_ShowsPlatformsMultiSelectWithLabel()
-  {
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
 
     cut.WaitForAssertion(() =>
     {
@@ -274,44 +257,22 @@ public class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Save_PlatformsSelectedOnNewPage_PersistsPlatforms()
-  {
-    var cut = Context.Render<VacancyPage>();
-    cut.WaitForElement(".vacancy-url input").Input("https://example.com/jobs/platforms");
-    await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.PcPlatformId, SeedData.VrPlatformId]));
-
-    cut.Find(".vacancy-save").Click();
-
-    var created = await WaitForSingleInboxVacancyAsync();
-    var found = await Vacancies.FindAsync(created.Id);
-    Assert.Equal(new[] { SeedData.PcPlatformId, SeedData.VrPlatformId }.Order(), found!.PlatformIds.Order());
-  }
-
-  [Fact]
-  public async Task Save_PlatformsChangedOnExistingVacancy_ReplacesPlatforms()
+  public async Task Select_PlatformsChanged_AutosavesReplacement()
   {
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { PlatformIds = [SeedData.PcPlatformId] });
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
     cut.WaitForAssertion(() => Assert.Equal([SeedData.PcPlatformId], PlatformsSelect(cut).Instance.SelectedValues!));
+
     await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.ConsolesPlatformId]));
 
-    cut.Find(".vacancy-save").Click();
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var found = await Vacancies.FindAsync(created.Id);
-    while (DateTime.UtcNow < deadline && !found!.PlatformIds.Contains(SeedData.ConsolesPlatformId))
-    {
-      await Task.Delay(50);
-      found = await Vacancies.FindAsync(created.Id);
-    }
-
-    Assert.Equal([SeedData.ConsolesPlatformId], found!.PlatformIds);
+    var found = await WaitForVacancyAsync(created.Id, v => v.PlatformIds.Contains(SeedData.ConsolesPlatformId));
+    Assert.Equal([SeedData.ConsolesPlatformId], found.PlatformIds);
   }
 
   [Fact]
-  public void Render_NewVacancy_ShowsSalaryCurrencySelectWithCatalogCodesDefaultingToRub()
+  public async Task Render_PageWithoutSalary_ShowsSalaryCurrencySelectWithCatalogCodesDefaultingToRub()
   {
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
 
     cut.WaitForAssertion(() =>
     {
@@ -328,7 +289,7 @@ public class VacancyPageTests : VacancyWebFixture
   {
     await Catalogs.CreateAsync(CatalogKind.Currency, new CatalogInput("Фунт стерлингов", "GBP"));
 
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
 
     cut.WaitForAssertion(() => Assert.Contains(
       SalaryCurrencySelect(cut).FindComponents<MudSelectItem<string>>(),
@@ -347,39 +308,36 @@ public class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Save_SalaryWithDefaultCurrencyOnNewPage_PersistsRub()
+  public async Task Change_SalaryMinWithDefaultCurrency_AutosavesRub()
   {
-    var cut = Context.Render<VacancyPage>();
-    cut.WaitForElement(".vacancy-url input").Input("https://example.com/jobs/salary-default");
+    var cut = await RenderVacancyPageAsync();
+
     await cut.InvokeAsync(() => SalaryMinField(cut).Instance.ValueChanged.InvokeAsync(3000L));
 
-    cut.Find(".vacancy-save").Click();
-
-    var created = await WaitForSingleInboxVacancyAsync();
-    var found = await Vacancies.FindAsync(created.Id);
-    Assert.Equal(3000, found!.SalaryMin);
+    var found = await WaitForVacancyAsync(RenderedVacancyId, v => v.SalaryMin is not null);
+    Assert.Equal(3000, found.SalaryMin);
     Assert.Equal("RUB", found.SalaryCurrency);
   }
 
   [Fact]
-  public async Task Save_SalaryWithChosenCurrencyOnNewPage_PersistsChosenCode()
+  public async Task Change_SalaryCurrencyWithSalarySet_AutosavesChosenCode()
   {
-    var cut = Context.Render<VacancyPage>();
-    cut.WaitForElement(".vacancy-url input").Input("https://example.com/jobs/salary-usd");
-    await cut.InvokeAsync(() => SalaryMinField(cut).Instance.ValueChanged.InvokeAsync(3000L));
+    var created = await Vacancies.CreateAsync(
+      Input("https://example.com/jobs/1") with { SalaryMin = 3000, SalaryCurrency = "RUB" });
+    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
+    cut.WaitForAssertion(() => Assert.Equal("RUB", SalaryCurrencySelect(cut).Instance.Value));
+
     await cut.InvokeAsync(() => SalaryCurrencySelect(cut).Instance.ValueChanged.InvokeAsync("USD"));
 
-    cut.Find(".vacancy-save").Click();
-
-    var created = await WaitForSingleInboxVacancyAsync();
-    var found = await Vacancies.FindAsync(created.Id);
-    Assert.Equal("USD", found!.SalaryCurrency);
+    var found = await WaitForVacancyAsync(created.Id, v => v.SalaryCurrency == "USD");
+    Assert.Equal("USD", found.SalaryCurrency);
+    Assert.Equal(3000, found.SalaryMin);
   }
 
   [Fact]
-  public void Render_NewVacancy_ShowsEnginesMultiSelectWithLabel()
+  public async Task Render_Page_ShowsEnginesMultiSelectWithLabel()
   {
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
 
     cut.WaitForAssertion(() =>
     {
@@ -403,47 +361,24 @@ public class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Save_EnginesSelectedOnNewPage_PersistsEngines()
-  {
-    var cut = Context.Render<VacancyPage>();
-    cut.WaitForElement(".vacancy-url input").Input("https://example.com/jobs/engines");
-    await cut.InvokeAsync(() => EnginesSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.UnrealEngineId, SeedData.DefoldEngineId]));
-
-    cut.Find(".vacancy-save").Click();
-
-    var created = await WaitForSingleInboxVacancyAsync();
-    var found = await Vacancies.FindAsync(created.Id);
-    Assert.Equal(new[] { SeedData.UnrealEngineId, SeedData.DefoldEngineId }.Order(), found!.EngineIds.Order());
-  }
-
-  [Fact]
-  public async Task Save_EnginesChangedOnExistingVacancy_ReplacesEngines()
+  public async Task Select_EnginesChanged_AutosavesReplacement()
   {
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { EngineIds = [SeedData.UnityEngineId] });
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
     cut.WaitForAssertion(() => Assert.Equal([SeedData.UnityEngineId], EnginesSelect(cut).Instance.SelectedValues!));
+
     await cut.InvokeAsync(() => EnginesSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.CocosEngineId]));
 
-    cut.Find(".vacancy-save").Click();
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var found = await Vacancies.FindAsync(created.Id);
-    while (DateTime.UtcNow < deadline && !found!.EngineIds.Contains(SeedData.CocosEngineId))
-    {
-      await Task.Delay(50);
-      found = await Vacancies.FindAsync(created.Id);
-    }
-
-    Assert.Equal([SeedData.CocosEngineId], found!.EngineIds);
+    var found = await WaitForVacancyAsync(created.Id, v => v.EngineIds.Contains(SeedData.CocosEngineId));
+    Assert.Equal([SeedData.CocosEngineId], found.EngineIds);
   }
 
   [Fact]
-  public async Task Select_CompanyAndRoleMatchingExistingVacancyOnNewPage_ShowsSimilarWarning()
+  public async Task Select_CompanyAndRoleMatchingExistingVacancy_ShowsSimilarWarning()
   {
     var company = await Companies.CreateAsync(new CompanyInput("pixel-forge", "Pixel Forge", null, null, [], [], []));
     await Vacancies.CreateAsync(Input("https://example.com/jobs/1", company.Id, SeedData.UnityDeveloperRoleId));
-    var cut = Context.Render<VacancyPage>();
-    cut.WaitForElement(".vacancy-url");
+    var cut = await RenderVacancyPageAsync(Input("https://example.com/jobs/2"));
 
     await SelectCompanyAsync(cut, ToItem(company));
     Assert.Empty(cut.FindAll(".vacancy-similar"));
@@ -476,8 +411,7 @@ public class VacancyPageTests : VacancyWebFixture
     await Vacancies.CreateAsync(Input("https://example.com/jobs/1", company.Id, SeedData.UnityDeveloperRoleId));
     Context.Render<MudPopoverProvider>();
     var provider = Context.Render<MudDialogProvider>();
-    var cut = Context.Render<VacancyPage>();
-    cut.WaitForElement(".vacancy-url input").Input("https://example.com/jobs/2");
+    var cut = await RenderVacancyPageAsync(Input("https://example.com/jobs/2"));
     await SelectCompanyAsync(cut, ToItem(company));
     await SelectRoleAsync(cut, SeedData.UnityDeveloperRoleId);
     cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vacancy-similar")));
@@ -489,9 +423,8 @@ public class VacancyPageTests : VacancyWebFixture
     await pending.WaitAsync(TimeSpan.FromSeconds(5));
 
     cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vacancy-similar")));
-    cut.Find(".vacancy-save").Click();
-    var saved = await WaitForInboxCountAsync(2);
-    Assert.Contains(saved, v => v.CompanyName == "Pixel Forge");
+    var found = await WaitForVacancyAsync(RenderedVacancyId, v => v.CompanyId == company.Id);
+    Assert.Equal("Pixel Forge", found.CompanyName);
   }
 
   [Fact]
@@ -500,7 +433,7 @@ public class VacancyPageTests : VacancyWebFixture
     Context.Render<MudPopoverProvider>();
     var snackbars = Context.Render<MudSnackbarProvider>();
     var provider = Context.Render<MudDialogProvider>();
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     cut.WaitForElement(".vacancy-url");
 
     var pending = cut.InvokeAsync(() => CompanyAutocomplete(cut).Instance.ValueChanged.InvokeAsync(
@@ -528,7 +461,7 @@ public class VacancyPageTests : VacancyWebFixture
   {
     Context.Render<MudPopoverProvider>();
     var provider = Context.Render<MudDialogProvider>();
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     cut.WaitForElement(".vacancy-url");
 
     var pending = cut.InvokeAsync(() => CompanyAutocomplete(cut).Instance.ValueChanged.InvokeAsync(
@@ -538,111 +471,6 @@ public class VacancyPageTests : VacancyWebFixture
     await pending.WaitAsync(TimeSpan.FromSeconds(5));
 
     Assert.Empty(Context.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
-  }
-
-  [Theory]
-  [InlineData(VacancyStage.Applied, ApplicationOutcome.Rejected)]
-  [InlineData(VacancyStage.Interviewing, ApplicationOutcome.Rejected)]
-  [InlineData(VacancyStage.Closed, ApplicationOutcome.Rejected)]
-  [InlineData(VacancyStage.Closed, ApplicationOutcome.Offer)]
-  public async Task Render_StageWithApplicationAndCoverLetter_ShowsLetterText(VacancyStage stage, ApplicationOutcome outcome)
-  {
-    var id = await CreateWithLetterAsync(stage, "Hello,\nI am a Unity developer.", outcome);
-
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, id));
-
-    cut.WaitForAssertion(() =>
-    {
-      var text = cut.Find(".vacancy-cover-letter .cover-letter-text").TextContent;
-      Assert.Contains("Hello,", text);
-      Assert.Contains("I am a Unity developer.", text);
-      Assert.Empty(cut.FindAll(".cover-letter-empty"));
-    });
-  }
-
-  [Fact]
-  public async Task Render_AppliedWithoutCoverLetter_ShowsPlaceholderAndNoCopyButton()
-  {
-    var id = await CreateWithLetterAsync(VacancyStage.Applied, null);
-
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, id));
-
-    cut.WaitForAssertion(() =>
-    {
-      Assert.Contains("No cover letter", cut.Find(".vacancy-cover-letter .cover-letter-empty").TextContent);
-      Assert.Empty(cut.FindAll(".cover-letter-text"));
-      Assert.Empty(cut.FindAll(".cover-letter-copy"));
-    });
-  }
-
-  [Theory]
-  [InlineData(VacancyStage.Inbox)]
-  [InlineData(VacancyStage.Targeted)]
-  [InlineData(VacancyStage.Preparing)]
-  public async Task Render_StageBeforeApplied_HasNoCoverLetterCard(VacancyStage stage)
-  {
-    var id = await CreateWithLetterAsync(stage, null);
-
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, id));
-
-    cut.WaitForElement(".vacancy-url");
-    Assert.Empty(cut.FindAll(".vacancy-cover-letter"));
-  }
-
-  [Fact]
-  public async Task Copy_ClickCopyButton_WritesLetterToClipboard()
-  {
-    const string letter = "Hello,\nI am a Unity developer.";
-    var id = await CreateWithLetterAsync(VacancyStage.Applied, letter);
-    Context.JSInterop.SetupVoid("navigator.clipboard.writeText", letter);
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, id));
-
-    cut.WaitForElement(".cover-letter-copy");
-    cut.Find("button.cover-letter-copy, .cover-letter-copy button").Click();
-
-    cut.WaitForAssertion(() =>
-    {
-      var call = Context.JSInterop.VerifyInvoke("navigator.clipboard.writeText");
-      Assert.Equal(letter, Assert.Single(call.Arguments));
-    });
-  }
-
-  [Fact]
-  public async Task Copy_ClipboardSucceeds_ShowsCopiedSnackbar()
-  {
-    const string letter = "Hello,\nI am a Unity developer.";
-    var id = await CreateWithLetterAsync(VacancyStage.Applied, letter);
-    Context.JSInterop.SetupVoid("navigator.clipboard.writeText", letter).SetVoidResult();
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, id));
-
-    cut.WaitForElement(".cover-letter-copy");
-    cut.Find("button.cover-letter-copy, .cover-letter-copy button").Click();
-
-    cut.WaitForAssertion(() =>
-    {
-      var snackbar = Assert.Single(Context.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
-      Assert.Equal(Severity.Success, snackbar.Severity);
-      Assert.Equal("Copied", snackbar.Message?.ToString());
-    });
-  }
-
-  [Fact]
-  public async Task Copy_ClipboardUnavailable_ShowsWarningSnackbar()
-  {
-    const string letter = "Hello,\nI am a Unity developer.";
-    var id = await CreateWithLetterAsync(VacancyStage.Applied, letter);
-    Context.JSInterop.SetupVoid("navigator.clipboard.writeText", letter).SetException(new JSException("not allowed"));
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, id));
-
-    cut.WaitForElement(".cover-letter-copy");
-    cut.Find("button.cover-letter-copy, .cover-letter-copy button").Click();
-
-    cut.WaitForAssertion(() =>
-    {
-      var snackbar = Assert.Single(Context.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
-      Assert.Equal(Severity.Warning, snackbar.Severity);
-      Assert.Equal("Could not copy, select the text manually", snackbar.Message?.ToString());
-    });
   }
 
   private async Task<Guid> CreateWithLetterAsync(VacancyStage stage, string? letter, ApplicationOutcome outcome = ApplicationOutcome.Rejected)
@@ -726,7 +554,7 @@ public class VacancyPageTests : VacancyWebFixture
   {
     var unity = await CreateTrackAsync("Unity one");
     await CreateTrackAsync("Unreal one", SeedData.UnrealDeveloperRoleId);
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     cut.WaitForElement(".vacancy-url input");
 
     await SelectRoleAsync(cut, SeedData.UnityDeveloperRoleId);
@@ -740,7 +568,7 @@ public class VacancyPageTests : VacancyWebFixture
     var unity = await CreateTrackAsync("Unity one");
     var both = await CreateTrackAsync("Unreal and Unity", SeedData.UnrealDeveloperRoleId, additionalRoleIds: [SeedData.UnityDeveloperRoleId]);
     await CreateTrackAsync("Unreal one", SeedData.UnrealDeveloperRoleId);
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     cut.WaitForElement(".vacancy-url input");
 
     await SelectRoleAsync(cut, SeedData.UnityDeveloperRoleId);
@@ -754,7 +582,7 @@ public class VacancyPageTests : VacancyWebFixture
     var unity = await CreateTrackAsync("Unity one");
     var unreal = await CreateTrackAsync("Unreal one", SeedData.UnrealDeveloperRoleId);
 
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
 
     cut.WaitForAssertion(() => Assert.Equal(new[] { unity, unreal }.Order(), TrackOptionIds(cut).Order()));
   }
@@ -793,7 +621,7 @@ public class VacancyPageTests : VacancyWebFixture
   {
     await CreateDetailedTrackAsync();
     var popover = Context.Render<MudPopoverProvider>();
-    var cut = Context.Render<VacancyPage>();
+    var cut = await RenderVacancyPageAsync();
     cut.WaitForElement(".vacancy-tracks");
     var select = cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class?.Contains("vacancy-tracks") == true);
 
@@ -864,32 +692,6 @@ public class VacancyPageTests : VacancyWebFixture
     await cut.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(roleId));
   }
 
-  private async Task<IReadOnlyList<VacancyListItem>> WaitForInboxCountAsync(int count)
-  {
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var items = await Vacancies.ListAsync(VacancyStage.Inbox);
-    while (DateTime.UtcNow < deadline && items.Count < count)
-    {
-      await Task.Delay(50);
-      items = await Vacancies.ListAsync(VacancyStage.Inbox);
-    }
-
-    return items;
-  }
-
-  private async Task<VacancyListItem> WaitForSingleInboxVacancyAsync()
-  {
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    IReadOnlyList<VacancyListItem> items = [];
-    while (DateTime.UtcNow < deadline && items.Count == 0)
-    {
-      items = await Vacancies.ListAsync(VacancyStage.Inbox);
-      await Task.Delay(50);
-    }
-
-    return Assert.Single(items);
-  }
-
   [Fact]
   public async Task Render_VacancyWithMarkdownDescription_ShowsRenderedPreview()
   {
@@ -916,134 +718,12 @@ public class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Save_DescriptionEdited_PersistsRawMarkdown()
-  {
-    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { Description = "old" });
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Contains("old", cut.Find(".vacancy-description textarea").TextContent));
-    cut.Find(".vacancy-description textarea").Input("## New\n\n- item");
-
-    cut.Find(".vacancy-save").Click();
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var found = await Vacancies.FindAsync(created.Id);
-    while (DateTime.UtcNow < deadline && found!.Description != "## New\n\n- item")
-    {
-      await Task.Delay(50);
-      found = await Vacancies.FindAsync(created.Id);
-    }
-    Assert.Equal("## New\n\n- item", found!.Description);
-  }
-
-  [Fact]
-  public async Task Render_VacancyWithDraft_PrefillsDraftField()
-  {
-    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { CoverLetterDraft = "Dear team,\nDraft" });
-
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-
-    cut.WaitForAssertion(() =>
-      Assert.Contains("Dear team,\nDraft", cut.Find(".vacancy-cover-letter-draft textarea").TextContent));
-  }
-
-  [Theory]
-  [InlineData(VacancyStage.Inbox)]
-  [InlineData(VacancyStage.Targeted)]
-  [InlineData(VacancyStage.Preparing)]
-  [InlineData(VacancyStage.Applied)]
-  [InlineData(VacancyStage.Closed)]
-  public async Task Render_AnyStage_ShowsDraftField(VacancyStage stage)
-  {
-    var id = await CreateWithLetterAsync(stage, null);
-
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, id));
-
-    cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".vacancy-cover-letter-draft textarea")));
-  }
-
-  [Fact]
-  public async Task Render_NewVacancyPage_ShowsEmptyDraftField()
-  {
-    var cut = Context.Render<VacancyPage>();
-
-    cut.WaitForAssertion(() => Assert.Equal(string.Empty, cut.Find(".vacancy-cover-letter-draft textarea").TextContent.Trim()));
-  }
-
-  [Fact]
-  public async Task Save_DraftEdited_PersistsDraft()
-  {
-    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { CoverLetterDraft = "old" });
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Contains("old", cut.Find(".vacancy-cover-letter-draft textarea").TextContent));
-    cut.Find(".vacancy-cover-letter-draft textarea").Input("New draft\nsecond line");
-
-    cut.Find(".vacancy-save").Click();
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var found = await Vacancies.FindAsync(created.Id);
-    while (DateTime.UtcNow < deadline && found!.CoverLetterDraft != "New draft\nsecond line")
-    {
-      await Task.Delay(50);
-      found = await Vacancies.FindAsync(created.Id);
-    }
-    Assert.Equal("New draft\nsecond line", found!.CoverLetterDraft);
-  }
-
-  [Fact]
-  public async Task Save_DraftUntouchedAfterOutsideChange_KeepsOutsideDraft()
-  {
-    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { CoverLetterDraft = "old" });
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Contains("old", cut.Find(".vacancy-cover-letter-draft textarea").TextContent));
-    await Vacancies.SaveCoverLetterDraftAsync(created.Id, "written elsewhere");
-
-    cut.Find(".vacancy-save").Click();
-
-    await Task.Delay(500);
-    var found = await Vacancies.FindAsync(created.Id);
-    Assert.Equal("written elsewhere", found!.CoverLetterDraft);
-  }
-
-  [Fact]
-  public async Task Save_DraftCleared_StoresNull()
-  {
-    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { CoverLetterDraft = "old" });
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Contains("old", cut.Find(".vacancy-cover-letter-draft textarea").TextContent));
-    cut.Find(".vacancy-cover-letter-draft textarea").Input("");
-
-    cut.Find(".vacancy-save").Click();
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var found = await Vacancies.FindAsync(created.Id);
-    while (DateTime.UtcNow < deadline && found!.CoverLetterDraft is not null)
-    {
-      await Task.Delay(50);
-      found = await Vacancies.FindAsync(created.Id);
-    }
-    Assert.Null(found!.CoverLetterDraft);
-  }
-
-  [Fact]
-  public async Task Input_DescriptionTyped_UpdatesPreviewOnPage()
-  {
-    var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1"));
-    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".vacancy-description textarea")));
-
-    cut.Find(".vacancy-description textarea").Input("# Heading");
-
-    cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".vacancy-description .markdown-field-preview").QuerySelector("h1")));
-  }
-
-  [Fact]
-  public async Task Navigate_ToAnotherVacancy_ResetsDescriptionToCollapsedPreview()
+  public async Task Navigate_ToAnotherVacancy_ResetsDescriptionToCollapsedPreviewWithoutUnsavedDraft()
   {
     var first = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { Description = "first" });
     var second = await Vacancies.CreateAsync(Input("https://example.com/jobs/2") with { Description = "second" });
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, first.Id));
-    cut.WaitForElement(".vacancy-description [role=tab]");
-    cut.FindAll(".vacancy-description [role=tab]")[0].Click();
+    cut.WaitForElement(".vacancy-description textarea").Input("unsaved draft");
     cut.Find(".vacancy-description .markdown-field-expand").Click();
 
     cut.Render(p => p.Add(c => c.Id, second.Id));
@@ -1051,8 +731,27 @@ public class VacancyPageTests : VacancyWebFixture
     cut.WaitForAssertion(() =>
     {
       Assert.Contains("second", cut.Find(".vacancy-description textarea").TextContent);
-      Assert.Equal("Preview", cut.Find(".vacancy-description [role=tab][aria-selected=true]").TextContent.Trim());
+      Assert.Empty(cut.FindAll(".vacancy-description .commit-field-toolbar"));
       Assert.DoesNotContain("markdown-field-expanded", cut.Find(".vacancy-description").ClassList);
     });
+  }
+
+  private async Task<VacancyDetails> WaitForVacancyAsync(Guid id, Func<VacancyDetails, bool> done)
+  {
+    var deadline = DateTime.UtcNow.AddSeconds(5);
+    var found = await Vacancies.FindAsync(id);
+    while (DateTime.UtcNow < deadline && !done(found!))
+    {
+      await Task.Delay(50);
+      found = await Vacancies.FindAsync(id);
+    }
+
+    return found!;
+  }
+
+  private static string? TitleText(IRenderedComponent<VacancyPage> cut)
+  {
+    return cut.FindAll(".vacancy-title .inline-text-display").FirstOrDefault()?.TextContent.Trim()
+      ?? cut.FindAll(".vacancy-title .inline-text-input input").FirstOrDefault()?.GetAttribute("value");
   }
 }

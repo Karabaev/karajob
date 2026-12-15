@@ -1,14 +1,12 @@
-@page "/vacancies/new"
 @page "/vacancies/{Id:guid}"
+@implements IDisposable
 @inject VacancyService VacancyService
 @inject CompanyService CompanyService
 @inject TrackService TrackService
 @inject CatalogService CatalogService
 @inject JobBoardService JobBoardService
-@inject NavigationManager Navigation
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
-@inject InboxNotifier InboxNotifier
 @inject UserDates Dates
 
 <AppTitle Text="@Title" />
@@ -18,12 +16,22 @@
   <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">@L["Page.NotFound"]</MudText>
   <MudButton Href="/inbox">@L["Page.ToInbox"]</MudButton>
 }
-else if (_loaded)
+else if (_loaded && _details is not null)
 {
-  <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
-    <MudText Typo="Typo.h4" HtmlTag="h1">@Title</MudText>
-    @if (_details is not null)
-    {
+  <MudPaper Class="vacancy-header pa-3 mb-4">
+    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="3">
+      <InlineTextField Class="vacancy-title" Value="@_title" ValueChanged="OnTitleChangedAsync" MaxLength="Vacancy.TitleMaxLength"
+                       Placeholder="@L["Page.Untitled"]">
+        <Actions>
+          @* The mouse-down default would blur the input first, which commits and removes this button before its click. *@
+          <span @onmousedown:preventDefault="true">
+            <MudTooltip Text="@L["Page.FetchTitle"]">
+              <MudIconButton Class="vacancy-fetch-title" Icon="@Icons.Material.Filled.Download" aria-label="@L["Page.FetchTitle"]"
+                             Disabled="_fetchingTitle" OnClick="FetchTitleAsync" />
+            </MudTooltip>
+          </span>
+        </Actions>
+      </InlineTextField>
       <MudChip T="string" Class="vacancy-stage" Size="Size.Small" Color="@VacancyText.StageColor(_details.Stage)">
         @VacancyText.Stage(_details.Stage)@(_details.DismissReason is { } reason ? $": {VacancyText.Dismiss(reason)}" : "")
       </MudChip>
@@ -35,201 +43,189 @@ else if (_loaded)
       {
         <MudButton Class="vacancy-reopen" Size="Size.Small" Variant="Variant.Outlined" OnClick="() => ReopenAsync(reopenTarget)">@L["Page.Reopen"]</MudButton>
       }
-    }
-  </MudStack>
+      <MudSelect T="Guid" Class="vacancy-tracks" Label="@L["Page.Tracks"]" MultiSelection="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined"
+                 SelectedValues="_trackIds" SelectedValuesChanged="OnTracksChangedAsync"
+                 ToStringFunc="TrackName" MultiSelectionTextFunc="JoinNames"
+                 HelperText="@TracksHint()"
+                 Error="HasError(nameof(VacancyInput.TrackIds))" ErrorText="@ErrorOf(nameof(VacancyInput.TrackIds))">
+        @foreach (var track in VisibleTracks())
+        {
+          <MudSelectItem T="Guid" Value="track.Id"><TrackOptionLabel Track="track" /></MudSelectItem>
+        }
+      </MudSelect>
+      <MudButton Class="@CoverLetterButtonClass" Size="Size.Small" Variant="@(HasLetter ? Variant.Filled : Variant.Outlined)" Color="Color.Primary"
+                 StartIcon="@(HasLetter ? Icons.Material.Filled.MarkEmailRead : Icons.Material.Outlined.Drafts)" OnClick="OpenCoverLetterAsync">
+        @L["CoverLetter.Title"]
+      </MudButton>
+      @if (_showSaved)
+      {
+        <MudText Class="vacancy-saved mud-text-secondary" Typo="Typo.caption">@L["Page.Saved"]</MudText>
+      }
+    </MudStack>
+  </MudPaper>
 
   <MudGrid>
-    <MudItem xs="12" md="7">
+    <MudItem xs="12" md="8" Class="vacancy-main">
+      <MudStack Spacing="4">
+        @if (_errors.TryGetValue("", out var general))
+        {
+          <MudAlert Severity="Severity.Error">@general</MudAlert>
+        }
+        @if (_similar.Count > 0)
+        {
+          <MudAlert Class="vacancy-similar" Severity="Severity.Warning">
+            <div>@L["Page.Similar"]</div>
+            @foreach (var similar in _similar)
+            {
+              <div>
+                <MudLink Href="@($"/vacancies/{similar.Id}")" Style="overflow-wrap: anywhere;">@similar.Url</MudLink>
+                <MudText Typo="Typo.caption" Inline="true">· @VacancyText.Stage(similar.Stage), @Dates.Format(similar.DiscoveredAt)</MudText>
+              </div>
+            }
+          </MudAlert>
+        }
+
+        <UrlField Class="vacancy-url" Label="@L["Page.Url"]" Required="true" Value="@_url" ValueChanged="OnUrlChanged"
+                  Error="HasError(nameof(VacancyInput.Url))" ErrorText="@ErrorOf(nameof(VacancyInput.Url))" />
+
+        @* The page instance is reused across vacancies; the key resets the field's expanded and editing state. *@
+        <CommitMarkdownField @key="(_currentId, nameof(VacancyDetails.Description))" Class="vacancy-description" Label="@L["Page.Description"]" Value="@_details.Description" OnSave="SaveDescriptionAsync" />
+        <CommitMarkdownField @key="(_currentId, nameof(VacancyDetails.Notes))" Class="vacancy-notes" Compact="true" Label="@L["Page.Notes"]" Value="@_details.Notes" OnSave="SaveNotesAsync" />
+        <VacancyMatches Items="_details.Matches" />
+        <VacancyTimeline Items="_details.Timeline" DiscoveredAt="_details.DiscoveredAt"
+                         HasApplication="_details.HasApplication" OnAdd="AddEventAsync" OnSchedule="ScheduleMeetingAsync" OnDelete="DeleteEventAsync" />
+      </MudStack>
+    </MudItem>
+
+    <MudItem xs="12" md="4" Class="vacancy-side">
       <MudPaper Class="pa-4">
-        <MudForm>
-          <MudStack Spacing="2">
-            @if (_errors.TryGetValue("", out var general))
+        <MudStack Spacing="2">
+          <MudSelect T="Guid?" Class="vacancy-role" Label="@L["Page.Role"]"
+                     Value="_roleId" ValueChanged="OnRoleChangedAsync" ToStringFunc="RoleName"
+                     HelperText="@EmptyHint(_roles)"
+                     Error="HasError(nameof(VacancyInput.RoleId))" ErrorText="@ErrorOf(nameof(VacancyInput.RoleId))">
+            <MudSelectItem T="Guid?" Value="@((Guid?)null)">@L["Page.NotSelected"]</MudSelectItem>
+            @foreach (var role in _roles)
             {
-              <MudAlert Severity="Severity.Error">@general</MudAlert>
+              <MudSelectItem T="Guid?" Value="@((Guid?)role.Id)">@role.Name</MudSelectItem>
             }
-            @if (_similar.Count > 0)
-            {
-              <MudAlert Class="vacancy-similar" Severity="Severity.Warning">
-                <div>@L["Page.Similar"]</div>
-                @foreach (var similar in _similar)
-                {
-                  <div>
-                    <MudLink Href="@($"/vacancies/{similar.Id}")" Style="overflow-wrap: anywhere;">@similar.Url</MudLink>
-                    <MudText Typo="Typo.caption" Inline="true">· @VacancyText.Stage(similar.Stage), @Dates.Format(similar.DiscoveredAt)</MudText>
-                  </div>
-                }
-              </MudAlert>
-            }
+          </MudSelect>
 
-            <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
-              <MudTextField T="string" Class="vacancy-title" Label="@L["Page.VacancyTitle"]"
-                            MaxLength="Vacancy.TitleMaxLength" @bind-Value="_title" />
-              <MudTooltip Text="@L["Page.FetchTitle"]">
-                <MudIconButton Class="vacancy-fetch-title" Icon="@Icons.Material.Filled.Download" aria-label="@L["Page.FetchTitle"]"
-                               Disabled="_fetchingTitle || _saving" OnClick="FetchTitleAsync" />
-              </MudTooltip>
-            </MudStack>
-
-            <UrlField Class="vacancy-url" Label="@L["Page.Url"]" Required="true" @bind-Value="_url"
-                      Error="HasError(nameof(VacancyInput.Url))" ErrorText="@ErrorOf(nameof(VacancyInput.Url))" />
-
-            <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
-              <IconField Class="company-field" Name="@_company?.Name" IconUrl="@_company?.IconUrl">
-                <MudAutocomplete T="CompanyListItem" @key="_companyKey" Class="vacancy-company" Label="@L["Page.Company"]"
-                                 Value="_company" ValueChanged="OnCompanyChangedAsync"
-                                 SearchFunc="SearchCompaniesAsync" ToStringFunc="CompanyText"
-                                 Clearable="true" ResetValueOnEmptyText="true" DebounceInterval="200"
-                                 Error="HasError(nameof(VacancyInput.CompanyId))" ErrorText="@ErrorOf(nameof(VacancyInput.CompanyId))">
-                  <ItemTemplate Context="item">
-                    @if (item.Id == Guid.Empty)
-                    {
-                      @item.Name
-                    }
-                    else
-                    {
-                      <CompanyLabel Name="@item.Name" IconUrl="@item.IconUrl" />
-                    }
-                  </ItemTemplate>
-                </MudAutocomplete>
-              </IconField>
-              @if (_company is { Slug.Length: > 0 })
-              {
-                <MudTooltip Text="@L["Page.OpenCompany"]">
-                  <MudIconButton Class="vacancy-open-company" Icon="@Icons.Material.Filled.OpenInNew" aria-label="@L["Page.OpenCompany"]"
-                                 Href="@CompanyHref(_company.Slug)" Target="_blank" rel="noopener noreferrer" />
-                </MudTooltip>
-              }
-            </MudStack>
-
-            <MudSelect T="Guid?" Class="vacancy-role" Label="@L["Page.Role"]"
-                       Value="_roleId" ValueChanged="OnRoleChangedAsync" ToStringFunc="RoleName"
-                       HelperText="@EmptyHint(_roles)"
-                       Error="HasError(nameof(VacancyInput.RoleId))" ErrorText="@ErrorOf(nameof(VacancyInput.RoleId))">
-              <MudSelectItem T="Guid?" Value="@((Guid?)null)">@L["Page.NotSelected"]</MudSelectItem>
-              @foreach (var role in _roles)
-              {
-                <MudSelectItem T="Guid?" Value="@((Guid?)role.Id)">@role.Name</MudSelectItem>
-              }
-            </MudSelect>
-            <CatalogAutocomplete Class="vacancy-location" Label="@L["Page.Location"]" Items="_locations" ShowFlags="true" @bind-Value="_locationId"
-                                 HelperText="@EmptyHint(_locations)"
-                                 Error="HasError(nameof(VacancyInput.LocationId))" ErrorText="@ErrorOf(nameof(VacancyInput.LocationId))" />
-            <IconField Name="@_jobBoard?.Name" IconUrl="@_jobBoard?.IconUrl">
-              <MudAutocomplete T="JobBoardListItem" Class="vacancy-job-board" Label="@L["Page.JobBoard"]" @bind-Value="_jobBoard"
-                               SearchFunc="SearchJobBoardsAsync" ToStringFunc="JobBoardText"
-                               Clearable="true" ResetValueOnEmptyText="true" DebounceInterval="200" Strict="false" MaxItems="null"
-                               Error="HasError(nameof(VacancyInput.JobBoardId))" ErrorText="@ErrorOf(nameof(VacancyInput.JobBoardId))">
-                <ItemTemplate Context="board">
-                  <CompanyLabel Name="@board.Name" IconUrl="@board.IconUrl" />
+          <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+            <IconField Class="company-field" Name="@_company?.Name" IconUrl="@_company?.IconUrl">
+              <MudAutocomplete T="CompanyListItem" @key="_companyKey" Class="vacancy-company" Label="@L["Page.Company"]"
+                               Value="_company" ValueChanged="OnCompanyChangedAsync"
+                               SearchFunc="SearchCompaniesAsync" ToStringFunc="CompanyText"
+                               Clearable="true" ResetValueOnEmptyText="true" DebounceInterval="200"
+                               Error="HasError(nameof(VacancyInput.CompanyId))" ErrorText="@ErrorOf(nameof(VacancyInput.CompanyId))">
+                <ItemTemplate Context="item">
+                  @if (item.Id == Guid.Empty)
+                  {
+                    @item.Name
+                  }
+                  else
+                  {
+                    <CompanyLabel Name="@item.Name" IconUrl="@item.IconUrl" />
+                  }
                 </ItemTemplate>
               </MudAutocomplete>
             </IconField>
-            <MudSelect T="Guid" Class="vacancy-platforms" Label="@L["Page.Platforms"]" MultiSelection="true"
-                       SelectedValues="_platformIds" SelectedValuesChanged="OnPlatformsChanged"
-                       ToStringFunc="PlatformName" MultiSelectionTextFunc="JoinNames"
-                       HelperText="@EmptyHint(_platforms)"
-                       Error="HasError(nameof(VacancyInput.PlatformIds))" ErrorText="@ErrorOf(nameof(VacancyInput.PlatformIds))">
-              @foreach (var platform in _platforms)
-              {
-                <MudSelectItem T="Guid" Value="platform.Id">@platform.Name</MudSelectItem>
-              }
-            </MudSelect>
-            <MudSelect T="Guid" Class="vacancy-engines" Label="@L["Page.Engines"]" MultiSelection="true"
-                       SelectedValues="_engineIds" SelectedValuesChanged="OnEnginesChanged"
-                       ToStringFunc="EngineName" MultiSelectionTextFunc="JoinNames"
-                       HelperText="@EmptyHint(_engines)"
-                       Error="HasError(nameof(VacancyInput.EngineIds))" ErrorText="@ErrorOf(nameof(VacancyInput.EngineIds))">
-              @foreach (var engine in _engines)
-              {
-                <MudSelectItem T="Guid" Value="engine.Id">@engine.Name</MudSelectItem>
-              }
-            </MudSelect>
-            <MudSelect T="Guid?" Class="vacancy-language" Label="@L["Page.Language"]" @bind-Value="_languageId" ToStringFunc="LanguageName"
-                       HelperText="@EmptyHint(_languages)"
-                       Error="HasError(nameof(VacancyInput.LanguageId))" ErrorText="@ErrorOf(nameof(VacancyInput.LanguageId))">
-              <MudSelectItem T="Guid?" Value="@((Guid?)null)">@L["Page.NotSelectedLanguage"]</MudSelectItem>
-              @foreach (var language in _languages)
-              {
-                <MudSelectItem T="Guid?" Value="@((Guid?)language.Id)">@language.Name</MudSelectItem>
-              }
-            </MudSelect>
-
-            <div>
-              <MudText Typo="Typo.subtitle2">@L["Page.WorkFormat"]</MudText>
-              <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
-                <MudCheckBox T="bool" Class="vacancy-format-remote" Label="@L["Page.Remote"]"
-                             Value="HasFormat(WorkFormat.Remote)" ValueChanged="value => SetFormat(WorkFormat.Remote, value)" />
-                <MudCheckBox T="bool" Class="vacancy-format-hybrid" Label="@L["Page.Hybrid"]"
-                             Value="HasFormat(WorkFormat.Hybrid)" ValueChanged="value => SetFormat(WorkFormat.Hybrid, value)" />
-                <MudCheckBox T="bool" Class="vacancy-format-onsite" Label="@L["Page.OnSite"]"
-                             Value="HasFormat(WorkFormat.OnSite)" ValueChanged="value => SetFormat(WorkFormat.OnSite, value)" />
-                <MudCheckBox T="bool" Class="vacancy-format-relocation" Label="@L["Page.Relocation"]"
-                             Value="HasFormat(WorkFormat.Relocation)" ValueChanged="value => SetFormat(WorkFormat.Relocation, value)" />
-              </MudStack>
-            </div>
-
-            <div>
-              <MudGrid Spacing="2">
-                <MudItem xs="6" sm="4">
-                  <MudNumericField T="long?" Class="vacancy-salary-min" Label="@L["Page.SalaryMin"]" HideSpinButtons="true"
-                                   @bind-Value="_salaryMin" Error="HasError(SalaryKey)" />
-                </MudItem>
-                <MudItem xs="6" sm="4">
-                  <MudNumericField T="long?" Class="vacancy-salary-max" Label="@L["Page.SalaryMax"]" HideSpinButtons="true"
-                                   @bind-Value="_salaryMax" Error="HasError(SalaryKey)" />
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                  <MudSelect T="string" Class="vacancy-salary-currency" Label="@L["Page.Currency"]" ToStringFunc="CurrencyCode" RelativeWidth="DropdownWidth.Adaptive" @bind-Value="_salaryCurrency"
-                             Error="HasError(SalaryKey)">
-                    @foreach (var currency in _currencies)
-                    {
-                      <MudSelectItem T="string" Value="currency.Code!">@currency.Code — @currency.Name</MudSelectItem>
-                    }
-                  </MudSelect>
-                </MudItem>
-              </MudGrid>
-              @if (HasError(SalaryKey))
-              {
-                <MudText Typo="Typo.caption" Color="Color.Error">@ErrorOf(SalaryKey)</MudText>
-              }
-            </div>
-
-            <MudSelect T="Guid" Class="vacancy-tracks" Label="@L["Page.Tracks"]" MultiSelection="true"
-                       SelectedValues="_trackIds" SelectedValuesChanged="OnTracksChanged"
-                       ToStringFunc="TrackName" MultiSelectionTextFunc="JoinNames"
-                       HelperText="@TracksHint()"
-                       Error="HasError(nameof(VacancyInput.TrackIds))" ErrorText="@ErrorOf(nameof(VacancyInput.TrackIds))">
-              @foreach (var track in VisibleTracks())
-              {
-                <MudSelectItem T="Guid" Value="track.Id"><TrackOptionLabel Track="track" /></MudSelectItem>
-              }
-            </MudSelect>
-
-            @* The page instance is reused across vacancies; the key resets the field's tab and expanded state. *@
-            <MarkdownField @key="_currentId" Class="vacancy-description"Label="@L["Page.Description"]" @bind-Value="_description" />
-            <MudTextField T="string" Class="vacancy-notes" Label="@L["Page.Notes"]" Lines="3" Sizing="InputSizing.Auto"
-                          @bind-Value="_notes" />
-            <MudTextField T="string" Class="vacancy-cover-letter-draft" Label="@L["Page.CoverLetterDraft"]" Lines="4" Sizing="InputSizing.Auto" Immediate="true"
-                          @bind-Value="_coverLetterDraft" />
-
-            <MudButton Class="vacancy-save" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving || _fetchingTitle" OnClick="SaveAsync">@L["Common.Save"]</MudButton>
+            @if (_company is { Slug.Length: > 0 })
+            {
+              <MudTooltip Text="@L["Page.OpenCompany"]">
+                <MudIconButton Class="vacancy-open-company" Icon="@Icons.Material.Filled.OpenInNew" aria-label="@L["Page.OpenCompany"]"
+                               Href="@CompanyHref(_company.Slug)" Target="_blank" rel="noopener noreferrer" />
+              </MudTooltip>
+            }
           </MudStack>
-        </MudForm>
+
+          <MudSelect T="Guid?" Class="vacancy-language" Label="@L["Page.Language"]" Value="_languageId" ValueChanged="OnLanguageChangedAsync" ToStringFunc="LanguageName"
+                     HelperText="@EmptyHint(_languages)"
+                     Error="HasError(nameof(VacancyInput.LanguageId))" ErrorText="@ErrorOf(nameof(VacancyInput.LanguageId))">
+            <MudSelectItem T="Guid?" Value="@((Guid?)null)">@L["Page.NotSelectedLanguage"]</MudSelectItem>
+            @foreach (var language in _languages)
+            {
+              <MudSelectItem T="Guid?" Value="@((Guid?)language.Id)">@language.Name</MudSelectItem>
+            }
+          </MudSelect>
+          <CatalogAutocomplete Class="vacancy-location" Label="@L["Page.Location"]" Items="_locations" ShowFlags="true"
+                               Value="_locationId" ValueChanged="OnLocationChangedAsync"
+                               HelperText="@EmptyHint(_locations)"
+                               Error="HasError(nameof(VacancyInput.LocationId))" ErrorText="@ErrorOf(nameof(VacancyInput.LocationId))" />
+
+          <div>
+            <MudText Typo="Typo.subtitle2">@L["Page.WorkFormat"]</MudText>
+            <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
+              <MudCheckBox T="bool" Class="vacancy-format-remote" Label="@L["Page.Remote"]"
+                           Value="HasFormat(WorkFormat.Remote)" ValueChanged="value => SetFormatAsync(WorkFormat.Remote, value)" />
+              <MudCheckBox T="bool" Class="vacancy-format-hybrid" Label="@L["Page.Hybrid"]"
+                           Value="HasFormat(WorkFormat.Hybrid)" ValueChanged="value => SetFormatAsync(WorkFormat.Hybrid, value)" />
+              <MudCheckBox T="bool" Class="vacancy-format-onsite" Label="@L["Page.OnSite"]"
+                           Value="HasFormat(WorkFormat.OnSite)" ValueChanged="value => SetFormatAsync(WorkFormat.OnSite, value)" />
+              <MudCheckBox T="bool" Class="vacancy-format-relocation" Label="@L["Page.Relocation"]"
+                           Value="HasFormat(WorkFormat.Relocation)" ValueChanged="value => SetFormatAsync(WorkFormat.Relocation, value)" />
+            </MudStack>
+          </div>
+
+          <IconField Name="@_jobBoard?.Name" IconUrl="@_jobBoard?.IconUrl">
+            <MudAutocomplete T="JobBoardListItem" Class="vacancy-job-board" Label="@L["Page.JobBoard"]" Value="_jobBoard" ValueChanged="OnJobBoardChangedAsync"
+                             SearchFunc="SearchJobBoardsAsync" ToStringFunc="JobBoardText"
+                             Clearable="true" ResetValueOnEmptyText="true" DebounceInterval="200" Strict="false" MaxItems="null"
+                             Error="HasError(nameof(VacancyInput.JobBoardId))" ErrorText="@ErrorOf(nameof(VacancyInput.JobBoardId))">
+              <ItemTemplate Context="board">
+                <CompanyLabel Name="@board.Name" IconUrl="@board.IconUrl" />
+              </ItemTemplate>
+            </MudAutocomplete>
+          </IconField>
+          <MudSelect T="Guid" Class="vacancy-platforms" Label="@L["Page.Platforms"]" MultiSelection="true"
+                     SelectedValues="_platformIds" SelectedValuesChanged="OnPlatformsChangedAsync"
+                     ToStringFunc="PlatformName" MultiSelectionTextFunc="JoinNames"
+                     HelperText="@EmptyHint(_platforms)"
+                     Error="HasError(nameof(VacancyInput.PlatformIds))" ErrorText="@ErrorOf(nameof(VacancyInput.PlatformIds))">
+            @foreach (var platform in _platforms)
+            {
+              <MudSelectItem T="Guid" Value="platform.Id">@platform.Name</MudSelectItem>
+            }
+          </MudSelect>
+          <MudSelect T="Guid" Class="vacancy-engines" Label="@L["Page.Engines"]" MultiSelection="true"
+                     SelectedValues="_engineIds" SelectedValuesChanged="OnEnginesChangedAsync"
+                     ToStringFunc="EngineName" MultiSelectionTextFunc="JoinNames"
+                     HelperText="@EmptyHint(_engines)"
+                     Error="HasError(nameof(VacancyInput.EngineIds))" ErrorText="@ErrorOf(nameof(VacancyInput.EngineIds))">
+            @foreach (var engine in _engines)
+            {
+              <MudSelectItem T="Guid" Value="engine.Id">@engine.Name</MudSelectItem>
+            }
+          </MudSelect>
+
+          <div>
+            <MudGrid Spacing="2">
+              <MudItem xs="6">
+                <MudNumericField T="long?" Class="vacancy-salary-min" Label="@L["Page.SalaryMin"]" HideSpinButtons="true"
+                                 Value="_salaryMin" ValueChanged="OnSalaryMinChangedAsync" Error="HasError(SalaryKey)" />
+              </MudItem>
+              <MudItem xs="6">
+                <MudNumericField T="long?" Class="vacancy-salary-max" Label="@L["Page.SalaryMax"]" HideSpinButtons="true"
+                                 Value="_salaryMax" ValueChanged="OnSalaryMaxChangedAsync" Error="HasError(SalaryKey)" />
+              </MudItem>
+              <MudItem xs="12">
+                <MudSelect T="string" Class="vacancy-salary-currency" Label="@L["Page.Currency"]" ToStringFunc="CurrencyCode" RelativeWidth="DropdownWidth.Adaptive"
+                           Value="@_salaryCurrency" ValueChanged="OnSalaryCurrencyChangedAsync" Error="HasError(SalaryKey)">
+                  @foreach (var currency in _currencies)
+                  {
+                    <MudSelectItem T="string" Value="currency.Code!">@currency.Code — @currency.Name</MudSelectItem>
+                  }
+                </MudSelect>
+              </MudItem>
+            </MudGrid>
+            @if (HasError(SalaryKey))
+            {
+              <MudText Typo="Typo.caption" Color="Color.Error">@ErrorOf(SalaryKey)</MudText>
+            }
+          </div>
+        </MudStack>
       </MudPaper>
     </MudItem>
-
-    @if (_details is not null)
-    {
-      <MudItem xs="12" md="5">
-        <VacancyMatches Items="_details.Matches" />
-        @if (_details.HasApplication)
-        {
-          <VacancyCoverLetter Text="@_details.CoverLetter" />
-        }
-        <VacancyTimeline Items="_details.Timeline" DiscoveredAt="_details.DiscoveredAt"
-                         HasApplication="_details.HasApplication" OnAdd="AddEventAsync" OnSchedule="ScheduleMeetingAsync" OnDelete="DeleteEventAsync" />
-      </MudItem>
-    }
   </MudGrid>
 }
 
@@ -247,10 +243,12 @@ else if (_loaded)
   private IReadOnlyList<TrackListItem> _tracks = [];
   private IReadOnlyList<SimilarVacancy> _similar = [];
   private VacancyDetails? _details;
-  private Guid? _currentId;
+  private Guid _currentId;
   private bool _loaded;
   private bool _notFound;
   private bool _saving;
+  private bool _savePending;
+  private bool _showSaved;
   private int _companyKey;
   private string? _companyQuery;
   private string? _url;
@@ -268,17 +266,23 @@ else if (_loaded)
   private long? _salaryMax;
   private string? _salaryCurrency;
   private IReadOnlyCollection<Guid> _trackIds = [];
-  private string? _description;
-  private string? _notes;
-  private string? _coverLetterDraft;
+  private CancellationTokenSource? _urlDebounce;
+
+  private static readonly TimeSpan UrlDebounce = TimeSpan.FromMilliseconds(250);
 
   [Parameter]
-  public Guid? Id { get; set; }
+  public Guid Id { get; set; }
 
-  private string Title => _details is not null ? L["Page.Title"].Value : Id is null ? L["Page.New"].Value : L["Page.NotFound"].Value;
+  private string Title => _details is not null
+    ? string.IsNullOrWhiteSpace(_details.Title) ? L["Page.Title"].Value : _details.Title
+    : L["Page.NotFound"].Value;
+
+  private bool HasLetter => _details is { } details
+    && !string.IsNullOrWhiteSpace(details.HasApplication ? details.CoverLetter : details.CoverLetterDraft);
+
+  private string CoverLetterButtonClass => HasLetter ? "vacancy-cover-letter-button has-letter" : "vacancy-cover-letter-button";
 
   // The same component instance is reused when the route changes, so load here, not in OnInitialized.
-  // After our own create the page already holds the saved vacancy, so the navigation to its id must not reload.
   protected override async Task OnParametersSetAsync()
   {
     if (_loaded && Id == _currentId) return;
@@ -293,6 +297,7 @@ else if (_loaded)
     _notFound = false;
     _details = null;
     _currentId = Id;
+    _showSaved = false;
     _roles = await CatalogService.ListAsync(CatalogKind.Role);
     _locations = await CatalogService.ListAsync(CatalogKind.Location);
     _languages = await CatalogService.ListAsync(CatalogKind.Language);
@@ -300,11 +305,8 @@ else if (_loaded)
     _engines = await CatalogService.ListAsync(CatalogKind.Engine);
     _currencies = await CatalogService.ListAsync(CatalogKind.Currency);
 
-    if (Id is not null)
-    {
-      _details = await VacancyService.FindAsync(Id.Value);
-      _notFound = _details is null;
-    }
+    _details = await VacancyService.FindAsync(Id);
+    _notFound = _details is null;
 
     var matched = _details?.TrackIds ?? [];
     var tracks = await TrackService.ListAsync();
@@ -335,9 +337,6 @@ else if (_loaded)
     _salaryMax = _details?.SalaryMax;
     _salaryCurrency = _details?.SalaryCurrency ?? (_currencies.Any(c => c.Code == DefaultCurrency) ? DefaultCurrency : null);
     _trackIds = _details?.TrackIds.ToList() ?? [];
-    _description = _details?.Description;
-    _notes = _details?.Notes;
-    _coverLetterDraft = _details?.CoverLetterDraft;
     _similar = _details?.Similar ?? [];
   }
 
@@ -389,6 +388,7 @@ else if (_loaded)
     }
 
     await RefreshSimilarAsync();
+    await AutosaveAsync();
   }
 
   private async Task<CompanyListItem?> CreateCompanyAsync()
@@ -426,6 +426,7 @@ else if (_loaded)
   {
     _roleId = roleId;
     await RefreshSimilarAsync();
+    await AutosaveAsync();
   }
 
   private async Task RefreshSimilarAsync()
@@ -462,9 +463,73 @@ else if (_loaded)
     return VisibleTracks().Any() ? null : L["Page.NoTracksForRole"].Value;
   }
 
-  private void OnTracksChanged(IReadOnlyCollection<Guid>? trackIds)
+  private async Task OnTracksChangedAsync(IReadOnlyCollection<Guid>? trackIds)
   {
     _trackIds = trackIds?.ToList() ?? [];
+    await AutosaveAsync();
+  }
+
+  private async Task OnTitleChangedAsync(string? title)
+  {
+    _title = title;
+    await AutosaveAsync();
+  }
+
+  private async Task OnLanguageChangedAsync(Guid? languageId)
+  {
+    _languageId = languageId;
+    await AutosaveAsync();
+  }
+
+  private async Task OnLocationChangedAsync(Guid? locationId)
+  {
+    _locationId = locationId;
+    await AutosaveAsync();
+  }
+
+  private async Task OnJobBoardChangedAsync(JobBoardListItem? board)
+  {
+    if (board?.Id == _jobBoard?.Id) return;
+
+    _jobBoard = board;
+    await AutosaveAsync();
+  }
+
+  private async Task OnSalaryMinChangedAsync(long? value)
+  {
+    _salaryMin = value;
+    await AutosaveAsync();
+  }
+
+  private async Task OnSalaryMaxChangedAsync(long? value)
+  {
+    _salaryMax = value;
+    await AutosaveAsync();
+  }
+
+  private async Task OnSalaryCurrencyChangedAsync(string? currency)
+  {
+    _salaryCurrency = currency;
+    await AutosaveAsync();
+  }
+
+  // The field is immediate, so saving on every keystroke would validate half-typed links.
+  private async Task OnUrlChanged(string? url)
+  {
+    _url = url;
+    _urlDebounce?.Cancel();
+    _urlDebounce?.Dispose();
+    var debounce = _urlDebounce = new CancellationTokenSource();
+    try
+    {
+      await Task.Delay(UrlDebounce, debounce.Token);
+    }
+    catch (TaskCanceledException)
+    {
+      return;
+    }
+
+    await AutosaveAsync();
   }
 
   private string RoleName(Guid? id)
@@ -482,9 +547,10 @@ else if (_loaded)
     return board?.Name ?? "";
   }
 
-  private void OnPlatformsChanged(IReadOnlyCollection<Guid>? platformIds)
+  private async Task OnPlatformsChangedAsync(IReadOnlyCollection<Guid>? platformIds)
   {
     _platformIds = platformIds?.ToList() ?? [];
+    await AutosaveAsync();
   }
 
   private string PlatformName(Guid id)
@@ -492,9 +558,10 @@ else if (_loaded)
     return _platforms.FirstOrDefault(p => p.Id == id)?.Name ?? "";
   }
 
-  private void OnEnginesChanged(IReadOnlyCollection<Guid>? engineIds)
+  private async Task OnEnginesChangedAsync(IReadOnlyCollection<Guid>? engineIds)
   {
     _engineIds = engineIds?.ToList() ?? [];
+    await AutosaveAsync();
   }
 
   private static string CurrencyCode(string? code)
@@ -532,9 +599,10 @@ else if (_loaded)
     return _format.HasFlag(flag);
   }
 
-  private void SetFormat(WorkFormat flag, bool value)
+  private async Task SetFormatAsync(WorkFormat flag, bool value)
   {
     _format = value ? _format | flag : _format & ~flag;
+    await AutosaveAsync();
   }
 
   private bool HasError(string key)
@@ -563,6 +631,7 @@ else if (_loaded)
       }
 
       _title = title;
+      await AutosaveAsync();
     }
     catch (ValidationFailedException exception)
     {
@@ -574,12 +643,109 @@ else if (_loaded)
     }
   }
 
-  private async Task SaveAsync()
+  private Task SaveDescriptionAsync(string? description)
   {
-    if (_saving) return;
+    return SaveTextAsync(input => input with { Description = description });
+  }
 
+  private Task SaveNotesAsync(string? notes)
+  {
+    return SaveTextAsync(input => input with { Notes = notes });
+  }
+
+  private async Task OpenCoverLetterAsync()
+  {
+    var parameters = new DialogParameters<CoverLetterDialog>
+    {
+      { d => d.Draft, _details!.CoverLetterDraft },
+      { d => d.SentLetter, _details.CoverLetter },
+      { d => d.HasApplication, _details.HasApplication },
+    };
+    var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true };
+    var reference = await DialogService.ShowAsync<CoverLetterDialog>(L["CoverLetter.Title"], parameters, options);
+    var result = await reference.Result;
+    if (result is { Canceled: false })
+    {
+      var draft = result.Data as string;
+      await SaveTextAsync(input => input with { CoverLetterDraft = draft ?? "" });
+    }
+  }
+
+  private async Task SaveTextAsync(Func<VacancyInput, VacancyInput> edit)
+  {
+    if (!await SaveAsync(edit) && _errors.Count > 0)
+    {
+      Snackbar.Add(_errors.Values.First(), Severity.Error);
+    }
+  }
+
+  private async Task AutosaveAsync()
+  {
+    await SaveAsync(null);
+  }
+
+  // Text fields (description, notes, cover letter draft) are sent as last saved, so a field's autosave never persists text still being edited.
+  // Saves are serialized: a change made while one is running triggers one more run with the latest values.
+  private async Task<bool> SaveAsync(Func<VacancyInput, VacancyInput>? edit)
+  {
+    if (_saving && edit is null)
+    {
+      _savePending = true;
+      return true;
+    }
+
+    while (_saving)
+    {
+      await Task.Delay(25);
+    }
+
+    _saving = true;
+    var succeeded = false;
+    try
+    {
+      do
+      {
+        _savePending = false;
+        var input = BuildInput();
+        succeeded = await TrySaveAsync(edit is null ? input : edit(input));
+        edit = null;
+      }
+      while (_savePending && succeeded);
+    }
+    finally
+    {
+      _saving = false;
+    }
+
+    return succeeded;
+  }
+
+  private async Task<bool> TrySaveAsync(VacancyInput input)
+  {
+    try
+    {
+      _details = await VacancyService.UpdateAsync(_details!.Id, input);
+      _errors = new Dictionary<string, string>();
+      _showSaved = true;
+      return true;
+    }
+    catch (ValidationFailedException exception)
+    {
+      _errors = exception.Errors;
+      _showSaved = false;
+      return false;
+    }
+    catch (KeyNotFoundException)
+    {
+      _notFound = true;
+      return false;
+    }
+  }
+
+  private VacancyInput BuildInput()
+  {
     var hasSalary = _salaryMin is not null || _salaryMax is not null;
-    var input = new VacancyInput(
+    return new VacancyInput(
       _url ?? "",
       _title,
       _company?.Id,
@@ -594,46 +760,14 @@ else if (_loaded)
       _salaryMax,
       hasSalary ? _salaryCurrency : null,
       _trackIds.ToList(),
-      _description,
-      _notes,
-      _coverLetterDraft == _details?.CoverLetterDraft ? null : _coverLetterDraft ?? "");
+      _details!.Description,
+      _details.Notes);
+  }
 
-    _saving = true;
-    try
-    {
-      VacancyDetails saved;
-      if (_details is null)
-      {
-        saved = await VacancyService.CreateAsync(input);
-        InboxNotifier.NotifyChanged();
-      }
-      else
-      {
-        saved = await VacancyService.UpdateAsync(_details.Id, input);
-      }
-
-      _errors = new Dictionary<string, string>();
-      _details = saved;
-      _currentId = saved.Id;
-      FillFields();
-      Snackbar.Add(L["Page.Saved"], Severity.Success);
-      if (Id != saved.Id)
-      {
-        Navigation.NavigateTo($"/vacancies/{saved.Id}");
-      }
-    }
-    catch (ValidationFailedException exception)
-    {
-      _errors = exception.Errors;
-    }
-    catch (KeyNotFoundException)
-    {
-      _notFound = true;
-    }
-    finally
-    {
-      _saving = false;
-    }
+  public void Dispose()
+  {
+    _urlDebounce?.Cancel();
+    _urlDebounce?.Dispose();
   }
 
   private async Task ReopenAsync(VacancyStage defaultTarget)

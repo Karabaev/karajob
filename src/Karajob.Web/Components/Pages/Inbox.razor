@@ -7,10 +7,7 @@
 
 <AppTitle Text="@L["Pages.Inbox"]" />
 
-<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
-  <MudText Typo="Typo.h4" HtmlTag="h1">@L["Pages.Inbox"]</MudText>
-  <MudButton Class="inbox-add" Href="/vacancies/new" Variant="Variant.Outlined" Color="Color.Primary">@L["Pages.AddManually"]</MudButton>
-</MudStack>
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">@L["Pages.Inbox"]</MudText>
 
 @if (_items is null)
 {

@@ -21,7 +21,6 @@ public class UiCultureTests : VacancyWebFixture
 
     cut.WaitForAssertion(() =>
     {
-      Assert.Contains("Add manually", cut.Find(".inbox-add").TextContent);
       Assert.Contains("Inbox is empty for now.", cut.Find(".inbox-empty").TextContent);
     });
   }
@@ -35,7 +34,6 @@ public class UiCultureTests : VacancyWebFixture
 
     cut.WaitForAssertion(() =>
     {
-      Assert.Contains("Добавить вручную", cut.Find(".inbox-add").TextContent);
       Assert.Contains("В Inbox пока пусто.", cut.Find(".inbox-empty").TextContent);
     });
   }

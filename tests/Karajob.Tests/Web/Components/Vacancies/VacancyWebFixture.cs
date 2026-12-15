@@ -18,6 +18,7 @@ using Karajob.Tests.Application.Cvs;
 using Karajob.Tests.Application.Vacancies;
 using Karajob.Tests.Infrastructure.Persistence;
 using Karajob.Web.Components.Common;
+using Karajob.Web.Components.Vacancies;
 using Karajob.Web.Vacancies;
 using Microsoft.AspNetCore.Components;
 using Microsoft.EntityFrameworkCore;
@@ -50,6 +51,17 @@ public abstract class VacancyWebFixture : IAsyncLifetime
     Guid? jobBoardId = null)
   {
     return new VacancyInput(url, title, companyId, roleId, null, jobBoardId, [], [], null, null, null, null, null, trackIds ?? [], null, null);
+  }
+
+  protected Guid RenderedVacancyId { get; private set; }
+
+  protected async Task<IRenderedComponent<VacancyPage>> RenderVacancyPageAsync(VacancyInput? input = null)
+  {
+    var created = await Vacancies.CreateAsync(input ?? Input("https://example.com/jobs/1"));
+    RenderedVacancyId = created.Id;
+    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
+    cut.WaitForElement(".vacancy-url");
+    return cut;
   }
 
   protected async Task<Guid> CreateTrackAsync(

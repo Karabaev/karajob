@@ -98,7 +98,6 @@
   <data name="Page.NotFound" xml:space="preserve"><value>Vacancy not found</value></data>
   <data name="Page.ToInbox" xml:space="preserve"><value>To Inbox</value></data>
   <data name="Page.Title" xml:space="preserve"><value>Vacancy</value></data>
-  <data name="Page.New" xml:space="preserve"><value>New vacancy</value></data>
   <data name="Page.Similar" xml:space="preserve"><value>Similar vacancies (same company and role in the last 30 days):</value></data>
   <data name="Page.Url" xml:space="preserve"><value>Link</value></data>
   <data name="Page.VacancyTitle" xml:space="preserve"><value>Title</value></data>
@@ -159,4 +158,5 @@
   <data name="AddVacancy.SaveDescription" xml:space="preserve"><value>Save page text</value></data>
   <data name="AddVacancy.DescriptionSaved" xml:space="preserve"><value>Page text saved to the card</value></data>
   <data name="AddVacancy.DescriptionExists" xml:space="preserve"><value>The card already has a description</value></data>
+  <data name="Page.Untitled" xml:space="preserve"><value>Untitled vacancy</value></data>
 </root>
