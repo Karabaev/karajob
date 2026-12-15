@@ -51,15 +51,12 @@ else if (_loaded)
                                       Values="_additionalRoleIds" ValuesChanged="OnAdditionalRolesChanged"
                                       ExcludedIds="PrimaryRoleIds()"
                                       Error="HasError(nameof(TrackInput.AdditionalRoleIds))" ErrorText="@ErrorOf(nameof(TrackInput.AdditionalRoleIds))" />
-            <MudSelect T="Guid?" Class="track-language" Label="@L["Track.Language"]"
-                       Value="_languageId" ValueChanged="OnLanguageChanged" ToStringFunc="LanguageName"
-                       HelperText="@EmptyHint(_languages)"
-                       Error="HasError(nameof(TrackInput.LanguageId))" ErrorText="@ErrorOf(nameof(TrackInput.LanguageId))">
-              @foreach (var language in _languages)
-              {
-                <MudSelectItem T="Guid?" Value="@((Guid?)language.Id)">@language.Name</MudSelectItem>
-              }
-            </MudSelect>
+            <CatalogAutocomplete Class="track-language"
+              Label="@L["Track.Language"]"
+              Items="_languages" ShowIcons="true"
+              Value="_languageId" ValueChanged="OnLanguageChanged"
+              HelperText="@EmptyHint(_languages)"
+              Error="HasError(nameof(TrackInput.LanguageId))" ErrorText="@ErrorOf(nameof(TrackInput.LanguageId))" />
 
             <div>
               <MudText Typo="Typo.subtitle2">@L["Track.WorkFormat"]</MudText>
@@ -84,26 +81,18 @@ else if (_loaded)
                                       HelperText="@EmptyHint(_locationOptions)"
                                       Error="HasError(nameof(TrackInput.LocationIds))" ErrorText="@ErrorOf(nameof(TrackInput.LocationIds))" />
 
-            <MudSelect T="Guid" Class="track-platforms" Label="@L["Track.Platforms"]" MultiSelection="true"
-                       SelectedValues="_platformIds" SelectedValuesChanged="OnPlatformsChanged"
-                       ToStringFunc="PlatformName" MultiSelectionTextFunc="JoinNames"
-                       HelperText="@EmptyHint(_platformOptions)"
-                       Error="HasError(nameof(TrackInput.PlatformIds))" ErrorText="@ErrorOf(nameof(TrackInput.PlatformIds))">
-              @foreach (var platform in _platformOptions)
-              {
-                <MudSelectItem T="Guid" Value="platform.Id">@platform.Name</MudSelectItem>
-              }
-            </MudSelect>
-            <MudSelect T="Guid" Class="track-engines" Label="@L["Track.Engines"]" MultiSelection="true"
-                       SelectedValues="_engineIds" SelectedValuesChanged="OnEnginesChanged"
-                       ToStringFunc="EngineName" MultiSelectionTextFunc="JoinNames"
-                       HelperText="@EmptyHint(_engineOptions)"
-                       Error="HasError(nameof(TrackInput.EngineIds))" ErrorText="@ErrorOf(nameof(TrackInput.EngineIds))">
-              @foreach (var engine in _engineOptions)
-              {
-                <MudSelectItem T="Guid" Value="engine.Id">@engine.Name</MudSelectItem>
-              }
-            </MudSelect>
+            <CatalogMultiAutocomplete Class="track-platforms"
+              Label="@L["Track.Platforms"]"
+              Items="_platformOptions" ShowIcons="true"
+              Values="_platformIds" ValuesChanged="OnPlatformsChanged" ChipClass="track-platform"
+              HelperText="@EmptyHint(_platformOptions)"
+              Error="HasError(nameof(TrackInput.PlatformIds))" ErrorText="@ErrorOf(nameof(TrackInput.PlatformIds))" />
+            <CatalogMultiAutocomplete Class="track-engines"
+              Label="@L["Track.Engines"]"
+              Items="_engineOptions" ShowIcons="true"
+              Values="_engineIds" ValuesChanged="OnEnginesChanged" ChipClass="track-engine"
+              HelperText="@EmptyHint(_engineOptions)"
+              Error="HasError(nameof(TrackInput.EngineIds))" ErrorText="@ErrorOf(nameof(TrackInput.EngineIds))" />
             <MudTextField T="string" Class="track-industries" Label="@L["Track.Industries"]" HelperText="@L["Track.OnePerLine"]"
                           Lines="3" Sizing="InputSizing.Auto" @bind-Value="_industries"
                           Error="HasError(nameof(TrackInput.Industries))" ErrorText="@ErrorOf(nameof(TrackInput.Industries))" />

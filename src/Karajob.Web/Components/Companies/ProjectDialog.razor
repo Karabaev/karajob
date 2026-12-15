@@ -11,12 +11,10 @@
       <MudTextField T="string" Label="@L["Project.Name"]" @bind-Value="_name" Required="true"
                     Error="HasError(nameof(ProjectInput.Name))" ErrorText="@ErrorOf(nameof(ProjectInput.Name))" />
       <MudTextField T="string" Label="@L["Project.Genre"]" @bind-Value="_genre" />
-      <MudSelect T="Guid?" Class="project-engine" Label="@L["Project.Engine"]" Clearable="true" @bind-Value="_engineId" ToStringFunc="EngineName">
-        @foreach (var engine in _engines)
-        {
-          <MudSelectItem T="Guid?" Value="@((Guid?)engine.Id)">@engine.Name</MudSelectItem>
-        }
-      </MudSelect>
+      <CatalogAutocomplete Class="project-engine"
+        Label="@L["Project.Engine"]"
+        Items="_engines" ShowIcons="true"
+        @bind-Value="_engineId" />
       <MudSelect T="ProjectStatus" Label="@L["Project.Status"]" @bind-Value="_status">
         @foreach (var status in Enum.GetValues<ProjectStatus>())
         {
