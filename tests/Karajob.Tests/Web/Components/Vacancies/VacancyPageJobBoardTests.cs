@@ -47,7 +47,7 @@ public class VacancyPageJobBoardTests : VacancyWebFixture
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
     cut.WaitForAssertion(() => Assert.Equal("Old", cut.Find(".vacancy-title .inline-text-display").TextContent.Trim()));
     cut.Find(".vacancy-title .inline-text-display").Click();
-    cut.Find(".vacancy-title .inline-text-input input").Change("New");
+    cut.WaitForElement(".vacancy-title .inline-text-input input").Input("New");
     cut.Find(".vacancy-title .inline-text-input input").KeyDown(Key.Enter);
 
     var deadline = DateTime.UtcNow.AddSeconds(5);

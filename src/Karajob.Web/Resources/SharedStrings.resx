@@ -9,4 +9,10 @@
   <data name="MarkdownField.Expand" xml:space="preserve"><value>Expand</value></data>
   <data name="MarkdownField.Collapse" xml:space="preserve"><value>Collapse</value></data>
   <data name="UrlField.Open" xml:space="preserve"><value>Open the link</value></data>
+  <data name="CommitField.Save" xml:space="preserve"><value>Save</value></data>
+  <data name="CommitField.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="CommitField.Hint" xml:space="preserve"><value>Press Ctrl+Enter to save, Esc to cancel</value></data>
+  <data name="CommitField.Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="CommitField.ShowPreview" xml:space="preserve"><value>Preview</value></data>
+  <data name="CommitField.Empty" xml:space="preserve"><value>Click to edit</value></data>
 </root>

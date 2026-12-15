@@ -39,7 +39,6 @@
   <data name="Pages.Role" xml:space="preserve"><value>Роль</value></data>
   <data name="Pages.Format" xml:space="preserve"><value>Формат</value></data>
   <data name="Pages.Status" xml:space="preserve"><value>Статус</value></data>
-  <data name="Pages.AddManually" xml:space="preserve"><value>Добавить вручную</value></data>
   <data name="Pages.InboxEmpty" xml:space="preserve"><value>В Inbox пока пусто.</value></data>
   <data name="Pages.Inbox" xml:space="preserve"><value>Inbox</value></data>
   <data name="Pages.QuickAdd" xml:space="preserve"><value>Добавить вакансию</value></data>

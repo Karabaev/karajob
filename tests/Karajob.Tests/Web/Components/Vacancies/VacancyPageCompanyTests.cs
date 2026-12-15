@@ -161,7 +161,7 @@ public class VacancyPageCompanyTests : VacancyWebFixture
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, id));
     cut.WaitForElement(".vacancy-title .inline-text-display").Click();
 
-    cut.WaitForElement(".vacancy-title .inline-text-input input").Change("New title");
+    cut.WaitForElement(".vacancy-title .inline-text-input input").Input("New title");
     cut.Find(".vacancy-title .inline-text-input input").KeyDown(Key.Enter);
 
     var deadline = DateTime.UtcNow.AddSeconds(5);

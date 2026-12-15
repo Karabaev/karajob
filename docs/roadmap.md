@@ -236,6 +236,7 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 ### J. Vacancy card
 
 - [x] #190 Description field layout: full-width Editor/Preview tabs and an expand button (the pane grows to 80% of the window height); the field and the Master profile page open on Preview.
+- [x] #235 Vacancy card restyle: header with a click-to-edit title, stage, matching tracks and a Cover letter button (popup), a two-column body (link, description, note, matches, history / role, company, language, location, format, board, platforms, engines, salary), autosave of every field, Save/Cancel text editors for Description, Note and the cover letter; manual creation (`/vacancies/new`) removed.
 
 ### K. Tracks
 

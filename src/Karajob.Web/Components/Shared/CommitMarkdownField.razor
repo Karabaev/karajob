@@ -1,7 +1,128 @@
+@inject IStringLocalizer<SharedStrings> L
+
+<div class="@RootClass">
+  @if (!string.IsNullOrWhiteSpace(Label))
+  {
+    <MudText Typo="Typo.subtitle2">@Label</MudText>
+  }
+  <div class="markdown-field-body">
+    @* Both panes stay in the DOM, so the textarea keeps its caret and scroll position while the preview is shown. *@
+    <div class="markdown-field-editor" style="@(_editing ? null : "display: none")">
+      <MudTextField T="string" Lines="8" Variant="Variant.Outlined" Immediate="true" aria-label="@Label"
+                    Value="_draft" ValueChanged="OnDraftChanged" OnKeyDown="OnKeyDownAsync" />
+    </div>
+    <div class="markdown-field-preview markdown-body commit-field-preview" style="@(_editing ? "display: none" : null)"
+         role="button" tabindex="0" @onclick="StartEditing">
+      @if (string.IsNullOrWhiteSpace(_draft))
+      {
+        <span class="mud-text-secondary">@L["CommitField.Empty"]</span>
+      }
+      else
+      {
+        @MarkdownHtml.Render(_draft)
+      }
+    </div>
+    <MudTooltip Text="@ExpandText" RootClass="markdown-field-expand-anchor">
+      <MudIconButton Class="markdown-field-expand" Size="Size.Small" aria-label="@ExpandText" OnClick="ToggleExpanded"
+                     Icon="@(_expanded ? Icons.Material.Filled.CloseFullscreen : Icons.Material.Filled.OpenInFull)" />
+    </MudTooltip>
+  </div>
+  @if (_dirty)
+  {
+    <div class="commit-field-toolbar">
+      <MudText Class="commit-field-hint mud-text-secondary" Typo="Typo.caption">@L["CommitField.Hint"]</MudText>
+      <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+        <MudTooltip Text="@ModeText">
+          <MudIconButton Class="commit-field-mode" Size="Size.Small" aria-label="@ModeText" OnClick="ToggleMode"
+                         Icon="@(_editing ? Icons.Material.Filled.Visibility : Icons.Material.Filled.Edit)" />
+        </MudTooltip>
+        <MudButton Class="commit-field-save" Variant="Variant.Filled" Color="Color.Success" Size="Size.Small" OnClick="SaveAsync">@L["CommitField.Save"]</MudButton>
+        <MudButton Class="commit-field-cancel" Variant="Variant.Filled" Color="Color.Default" Size="Size.Small" OnClick="CancelAsync">@L["CommitField.Cancel"]</MudButton>
+      </MudStack>
+    </div>
+  }
+</div>
+
 @code {
+  private string? _draft;
+  private string? _seenValue;
+  private bool _initialized;
+  private bool _dirty;
+  private bool _editing;
+  private bool _expanded;
+
   [Parameter] public string? Label { get; set; }
   [Parameter] public string? Value { get; set; }
   [Parameter] public string? Class { get; set; }
   [Parameter] public EventCallback<string?> OnSave { get; set; }
   [Parameter] public EventCallback OnCancel { get; set; }
+  [Parameter] public bool InitialEditing { get; set; }
+
+  private string RootClass => string.Join(' ',
+    new[] { "markdown-field", "commit-field", _expanded ? "markdown-field-expanded" : null, Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
+
+  private string ExpandText => L[_expanded ? "MarkdownField.Collapse" : "MarkdownField.Expand"];
+
+  private string ModeText => L[_editing ? "CommitField.ShowPreview" : "CommitField.Edit"];
+
+  // Only a real change of Value (the parent applied a save or reloaded) replaces the draft; other parent renders keep the typed text.
+  protected override void OnParametersSet()
+  {
+    if (_initialized && Value == _seenValue) return;
+
+    if (!_initialized)
+    {
+      _editing = InitialEditing;
+    }
+
+    _initialized = true;
+    _seenValue = Value;
+    _draft = Value;
+    _dirty = false;
+  }
+
+  private void StartEditing()
+  {
+    _editing = true;
+  }
+
+  private void ToggleMode()
+  {
+    _editing = !_editing;
+  }
+
+  private void ToggleExpanded() => _expanded = !_expanded;
+
+  private void OnDraftChanged(string? value)
+  {
+    _draft = value;
+    _dirty = (value ?? "") != (Value ?? "");
+  }
+
+  private async Task OnKeyDownAsync(KeyboardEventArgs args)
+  {
+    if (args is { Key: "Enter", CtrlKey: true } && _dirty)
+    {
+      await SaveAsync();
+    }
+    else if (args.Key == "Escape" && _dirty)
+    {
+      await CancelAsync();
+    }
+  }
+
+  private async Task SaveAsync()
+  {
+    _dirty = false;
+    _editing = false;
+    await OnSave.InvokeAsync(_draft);
+  }
+
+  private async Task CancelAsync()
+  {
+    _draft = Value;
+    _dirty = false;
+    _editing = false;
+    await OnCancel.InvokeAsync();
+  }
 }
