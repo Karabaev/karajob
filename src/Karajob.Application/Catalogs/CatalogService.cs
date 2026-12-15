@@ -101,6 +101,11 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
     return ToItem(entry);
   }
 
+  public Task<CatalogListItem> UpdateIconAsync(CatalogKind kind, Guid id, string? iconUrl, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
   public async Task<CatalogListItem> UpdateLocationAsync(
     Guid id, string name, string? timeZoneId, string? countryCode, IReadOnlyList<Guid>? parentIds = null, CancellationToken cancellationToken = default)
   {
