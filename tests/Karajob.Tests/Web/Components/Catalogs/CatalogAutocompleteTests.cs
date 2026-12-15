@@ -16,8 +16,8 @@ public class CatalogAutocompleteTests : IAsyncLifetime
   private static readonly IReadOnlyList<CatalogListItem> Items = [Unity, Unreal, Artist];
 
   private const string SerbiaFlag = "https://flagcdn.com/rs.svg";
-  private static readonly CatalogListItem Serbia = new(Guid.NewGuid(), "Serbia", "rs");
-  private static readonly CatalogListItem Usa = new(Guid.NewGuid(), "USA", "us");
+  private static readonly CatalogListItem Serbia = new(Guid.NewGuid(), "Serbia", "rs", IconUrl: "https://flagcdn.com/rs.svg");
+  private static readonly CatalogListItem Usa = new(Guid.NewGuid(), "USA", "us", IconUrl: "https://flagcdn.com/us.svg");
   private static readonly CatalogListItem Nowhere = new(Guid.NewGuid(), "Nowhere", null);
   private static readonly IReadOnlyList<CatalogListItem> Countries = [Serbia, Usa, Nowhere];
 
