@@ -90,7 +90,7 @@ else if (_loaded && _details is not null)
 
         @* The page instance is reused across vacancies; the key resets the field's expanded and editing state. *@
         <CommitMarkdownField @key="(_currentId, nameof(VacancyDetails.Description))" Class="vacancy-description" Label="@L["Page.Description"]" Value="@_details.Description" OnSave="SaveDescriptionAsync" />
-        <CommitMarkdownField @key="(_currentId, nameof(VacancyDetails.Notes))" Class="vacancy-notes" Label="@L["Page.Notes"]" Value="@_details.Notes" OnSave="SaveNotesAsync" />
+        <CommitMarkdownField @key="(_currentId, nameof(VacancyDetails.Notes))" Class="vacancy-notes" Compact="true" Label="@L["Page.Notes"]" Value="@_details.Notes" OnSave="SaveNotesAsync" />
         <VacancyMatches Items="_details.Matches" />
         <VacancyTimeline Items="_details.Timeline" DiscoveredAt="_details.DiscoveredAt"
                          HasApplication="_details.HasApplication" OnAdd="AddEventAsync" OnSchedule="ScheduleMeetingAsync" OnDelete="DeleteEventAsync" />

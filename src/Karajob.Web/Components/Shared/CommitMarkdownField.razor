@@ -8,7 +8,7 @@
   <div class="markdown-field-body">
     @* Both panes stay in the DOM, so the textarea keeps its caret and scroll position while the preview is shown. *@
     <div class="markdown-field-editor" style="@(_editing ? null : "display: none")">
-      <MudTextField @ref="_editor" T="string" Lines="8" Variant="Variant.Outlined" Immediate="true" aria-label="@Label"
+      <MudTextField @ref="_editor" T="string" Lines="@(Grows ? 2 : 8)" rows="@EditorRows" Variant="Variant.Outlined" Immediate="true" aria-label="@Label"
                     Value="_draft" ValueChanged="OnDraftChanged" OnKeyDown="OnKeyDownAsync" />
     </div>
     <div class="markdown-field-preview markdown-body commit-field-preview" style="@(_editing ? "display: none" : null)"
@@ -26,16 +26,19 @@
       <MudIconButton Class="markdown-field-expand" Size="Size.Small" aria-label="@ExpandText" OnClick="ToggleExpanded"
                      Icon="@(_expanded ? Icons.Material.Filled.CloseFullscreen : Icons.Material.Filled.OpenInFull)" />
     </MudTooltip>
+    @if (_dirty)
+    {
+      <MudTooltip Text="@ModeText" RootClass="commit-field-mode-anchor">
+        <MudIconButton Class="commit-field-mode" Size="Size.Small" aria-label="@ModeText" OnClick="ToggleMode"
+                       Icon="@(_editing ? Icons.Material.Filled.Visibility : Icons.Material.Filled.Edit)" />
+      </MudTooltip>
+    }
   </div>
   @if (_dirty)
   {
     <div class="commit-field-toolbar">
       <MudText Class="commit-field-hint mud-text-secondary" Typo="Typo.caption">@L["CommitField.Hint"]</MudText>
       <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
-        <MudTooltip Text="@ModeText">
-          <MudIconButton Class="commit-field-mode" Size="Size.Small" aria-label="@ModeText" OnClick="ToggleMode"
-                         Icon="@(_editing ? Icons.Material.Filled.Visibility : Icons.Material.Filled.Edit)" />
-        </MudTooltip>
         <MudButton Class="commit-field-save" Variant="Variant.Filled" Color="Color.Success" Size="Size.Small" OnClick="SaveAsync">@L["CommitField.Save"]</MudButton>
         <MudButton Class="commit-field-cancel" Variant="Variant.Filled" Color="Color.Default" Size="Size.Small" OnClick="CancelAsync">@L["CommitField.Cancel"]</MudButton>
       </MudStack>
@@ -59,9 +62,21 @@
   [Parameter] public EventCallback<string?> OnSave { get; set; }
   [Parameter] public EventCallback OnCancel { get; set; }
   [Parameter] public bool InitialEditing { get; set; }
+  [Parameter] public bool Compact { get; set; }
 
   private string RootClass => string.Join(' ',
-    new[] { "markdown-field", "commit-field", _expanded ? "markdown-field-expanded" : null, Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
+    new[] { "markdown-field", "commit-field", Compact ? "commit-field-compact" : null, _expanded ? "markdown-field-expanded" : null, Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
+
+  // A compact field starts at one line and grows with its text; expanded it behaves like a regular field.
+  private bool Grows => Compact && !_expanded;
+
+  // Lines=2 only makes MudTextField render a textarea; the rows attribute that follows it sets the real height.
+  private int EditorRows => !Grows
+    ? 8
+    : Math.Clamp((_draft ?? "").Split('\n').Sum(line => Math.Max(1, (line.Length + WrapWidth - 1) / WrapWidth)), 2, MaxGrowRows);
+
+  private const int WrapWidth = 80;
+  private const int MaxGrowRows = 12;
 
   private string ExpandText => L[_expanded ? "MarkdownField.Collapse" : "MarkdownField.Expand"];
 

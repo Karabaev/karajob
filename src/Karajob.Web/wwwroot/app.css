@@ -266,3 +266,32 @@ h1:focus {
   padding-top: 0.5rem;
   border-top: 1px solid var(--mud-palette-lines-default);
 }
+
+/* Equal offsets from the right and bottom edges; the text keeps clear of the button through right padding. */
+.commit-field .markdown-field-expand-anchor {
+  right: 0.5rem;
+  bottom: 0.5rem;
+}
+
+.commit-field .markdown-field-editor textarea.mud-input-root,
+.commit-field .markdown-field-preview {
+  padding-bottom: 0.75rem;
+  padding-right: 2.75rem;
+}
+
+.commit-field-mode-anchor {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+}
+
+.commit-field-compact:not(.markdown-field-expanded) .markdown-field-editor textarea.mud-input-root {
+  height: auto;
+}
+
+.commit-field-compact:not(.markdown-field-expanded) .markdown-field-preview {
+  height: auto;
+  min-height: 3.25rem;
+  max-height: 16rem;
+}

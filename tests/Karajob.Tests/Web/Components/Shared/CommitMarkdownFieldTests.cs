@@ -97,7 +97,8 @@ public class CommitMarkdownFieldTests : IAsyncLifetime
       var toolbar = cut.Find(".commit-field-toolbar");
       Assert.NotNull(toolbar.QuerySelector(".commit-field-save"));
       Assert.NotNull(toolbar.QuerySelector(".commit-field-cancel"));
-      Assert.NotNull(toolbar.QuerySelector(".commit-field-mode"));
+      Assert.Null(toolbar.QuerySelector(".commit-field-mode"));
+      Assert.NotNull(cut.Find(".markdown-field-body .commit-field-mode"));
     });
   }
 
