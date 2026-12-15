@@ -63,15 +63,11 @@ public class CatalogIconsTests
   [InlineData(CatalogKind.Engine, "Unity", "unity")]
   [InlineData(CatalogKind.Engine, "Unreal Engine", "unrealengine")]
   [InlineData(CatalogKind.Engine, "Godot", "godotengine")]
-  [InlineData(CatalogKind.Platform, "PC", "windows")]
-  [InlineData(CatalogKind.Platform, "Windows", "windows")]
   [InlineData(CatalogKind.Platform, "macOS", "apple")]
   [InlineData(CatalogKind.Platform, "iOS", "ios")]
   [InlineData(CatalogKind.Platform, "Android", "android")]
   [InlineData(CatalogKind.Platform, "Linux", "linux")]
   [InlineData(CatalogKind.Platform, "PlayStation", "playstation")]
-  [InlineData(CatalogKind.Platform, "Xbox", "xbox")]
-  [InlineData(CatalogKind.Platform, "Nintendo Switch", "nintendoswitch")]
   [InlineData(CatalogKind.Platform, "Steam", "steam")]
   public void Default_WellKnownName_ReturnsSimpleIconsUrl(CatalogKind kind, string name, string slug)
   {
@@ -84,6 +80,24 @@ public class CatalogIconsTests
   public void Default_NameWithCaseAndWhitespace_IsCaseInsensitiveAndTrimmed(string name)
   {
     Assert.Equal("https://cdn.simpleicons.org/unity", CatalogIcons.Default(CatalogKind.Engine, name));
+  }
+
+  [Theory]
+  [InlineData("PC")]
+  [InlineData("Windows")]
+  public void Default_Windows_ReturnsDeviconUrl(string name)
+  {
+    Assert.Equal(
+      "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/windows11/windows11-original.svg",
+      CatalogIcons.Default(CatalogKind.Platform, name));
+  }
+
+  [Theory]
+  [InlineData("Xbox")]
+  [InlineData("Nintendo Switch")]
+  public void Default_NamesWithoutACdnIcon_ReturnNull(string name)
+  {
+    Assert.Null(CatalogIcons.Default(CatalogKind.Platform, name));
   }
 
   [Fact]

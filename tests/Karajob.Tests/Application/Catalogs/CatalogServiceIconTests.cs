@@ -39,7 +39,7 @@ public class CatalogServiceIconTests : CatalogServiceFixture
   {
     var items = await Service.ListAsync(CatalogKind.Platform);
 
-    Assert.Equal("https://cdn.simpleicons.org/windows", items.Single(i => i.Id == SeedData.PcPlatformId).IconUrl);
+    Assert.Equal("https://cdn.jsdelivr.net/gh/devicons/devicon/icons/windows11/windows11-original.svg", items.Single(i => i.Id == SeedData.PcPlatformId).IconUrl);
   }
 
   [Fact]

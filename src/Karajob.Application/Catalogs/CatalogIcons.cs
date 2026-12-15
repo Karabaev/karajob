@@ -24,17 +24,15 @@ public static class CatalogIcons
     ["Unity"] = "unity",
     ["Unreal Engine"] = "unrealengine",
     ["Godot"] = "godotengine",
-    ["PC"] = "windows",
-    ["Windows"] = "windows",
     ["macOS"] = "apple",
     ["iOS"] = "ios",
     ["Android"] = "android",
     ["Linux"] = "linux",
     ["PlayStation"] = "playstation",
-    ["Xbox"] = "xbox",
-    ["Nintendo Switch"] = "nintendoswitch",
     ["Steam"] = "steam",
   };
+
+  private const string WindowsIcon = "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/windows11/windows11-original.svg";
 
   public static string? CountryFlag(string? countryCode)
   {
@@ -50,6 +48,9 @@ public static class CatalogIcons
   {
     if (kind is not (CatalogKind.Engine or CatalogKind.Platform)) return null;
 
-    return SimpleIconSlugs.TryGetValue(name.Trim(), out var slug) ? $"https://cdn.simpleicons.org/{slug}" : null;
+    var trimmed = name.Trim();
+    if (trimmed.Equals("PC", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("Windows", StringComparison.OrdinalIgnoreCase)) return WindowsIcon;
+
+    return SimpleIconSlugs.TryGetValue(trimmed, out var slug) ? $"https://cdn.simpleicons.org/{slug}" : null;
   }
 }
