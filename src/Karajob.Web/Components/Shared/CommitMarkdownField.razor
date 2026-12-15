@@ -8,7 +8,7 @@
   <div class="markdown-field-body">
     @* Both panes stay in the DOM, so the textarea keeps its caret and scroll position while the preview is shown. *@
     <div class="markdown-field-editor" style="@(_editing ? null : "display: none")">
-      <MudTextField T="string" Lines="8" Variant="Variant.Outlined" Immediate="true" aria-label="@Label"
+      <MudTextField @ref="_editor" T="string" Lines="8" Variant="Variant.Outlined" Immediate="true" aria-label="@Label"
                     Value="_draft" ValueChanged="OnDraftChanged" OnKeyDown="OnKeyDownAsync" />
     </div>
     <div class="markdown-field-preview markdown-body commit-field-preview" style="@(_editing ? "display: none" : null)"
@@ -46,6 +46,8 @@
 @code {
   private string? _draft;
   private string? _seenValue;
+  private MudTextField<string>? _editor;
+  private bool _focusPending;
   private bool _initialized;
   private bool _dirty;
   private bool _editing;
@@ -73,6 +75,7 @@
     if (!_initialized)
     {
       _editing = InitialEditing;
+      _focusPending = InitialEditing;
     }
 
     _initialized = true;
@@ -81,14 +84,24 @@
     _dirty = false;
   }
 
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!_focusPending || _editor is null) return;
+
+    _focusPending = false;
+    await _editor.FocusAsync();
+  }
+
   private void StartEditing()
   {
     _editing = true;
+    _focusPending = true;
   }
 
   private void ToggleMode()
   {
     _editing = !_editing;
+    _focusPending = _editing;
   }
 
   private void ToggleExpanded() => _expanded = !_expanded;
