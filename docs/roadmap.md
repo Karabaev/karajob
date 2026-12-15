@@ -257,6 +257,7 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 ### O. Countries and pickers
 
 - [x] #230 National flags on countries (an optional country code on a location, images from flagcdn.com; the `AddLocationCountryCode` migration), icons at the start of the job board and country fields and lists, a searchable Location field on the vacancy card, and searchable country fields with flag chips on the track, settings and company pages.
+- [x] #236 Icons for engines, platforms and languages: an optional icon URL on an engine and a platform (editable on the Catalogs page, the `AddCatalogIconUrl` migration) with defaults by well-known name from the Simple Icons CDN, language flags by code, icons in the catalog lists, and chip pickers with icons for platforms and engines and autocompletes with icons for languages and the project engine.
 
 ### Not in Phase 1
 

@@ -126,9 +126,8 @@ public class SettingsPageTests : SettingsWebFixture
     cut.WaitForAssertion(() =>
     {
       var select = PlatformsSelect(cut).Instance;
-      Assert.True(select.MultiSelection);
       Assert.Equal("Platforms", select.Label);
-      Assert.Empty(select.SelectedValues!);
+      Assert.Empty(select.Values!);
     });
   }
 
@@ -157,7 +156,7 @@ public class SettingsPageTests : SettingsWebFixture
 
     cut.WaitForAssertion(() => Assert.Equal(
       new[] { SeedData.ConsolesPlatformId, SeedData.PcPlatformId }.Order(),
-      PlatformsSelect(cut).Instance.SelectedValues!.Order()));
+      PlatformsSelect(cut).Instance.Values.Order()));
   }
 
   [Fact]
@@ -165,7 +164,7 @@ public class SettingsPageTests : SettingsWebFixture
   {
     var cut = Context.Render<SettingsPage>();
     cut.WaitForElement(".settings-role");
-    await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.VrPlatformId, SeedData.WebPlatformId]));
+    await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.VrPlatformId, SeedData.WebPlatformId]));
 
     cut.Find(".settings-save").Click();
 
@@ -223,9 +222,8 @@ public class SettingsPageTests : SettingsWebFixture
     cut.WaitForAssertion(() =>
     {
       var select = EnginesSelect(cut).Instance;
-      Assert.True(select.MultiSelection);
       Assert.Equal("Engines", select.Label);
-      Assert.Empty(select.SelectedValues!);
+      Assert.Empty(select.Values!);
     });
   }
 
@@ -254,7 +252,7 @@ public class SettingsPageTests : SettingsWebFixture
 
     cut.WaitForAssertion(() => Assert.Equal(
       new[] { SeedData.GodotEngineId, SeedData.UnityEngineId }.Order(),
-      EnginesSelect(cut).Instance.SelectedValues!.Order()));
+      EnginesSelect(cut).Instance.Values.Order()));
   }
 
   [Fact]
@@ -262,7 +260,7 @@ public class SettingsPageTests : SettingsWebFixture
   {
     var cut = Context.Render<SettingsPage>();
     cut.WaitForElement(".settings-role");
-    await cut.InvokeAsync(() => EnginesSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.DefoldEngineId, SeedData.UnrealEngineId]));
+    await cut.InvokeAsync(() => EnginesSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.DefoldEngineId, SeedData.UnrealEngineId]));
 
     cut.Find(".settings-save").Click();
 
@@ -394,7 +392,7 @@ public class SettingsPageTests : SettingsWebFixture
     cut.WaitForAssertion(() =>
     {
       var field = LocationsField(cut);
-      Assert.True(field.Instance.ShowFlags);
+      Assert.True(field.Instance.ShowIcons);
       var chip = Assert.Single(field.FindComponents<MudChip<Guid>>());
       Assert.Contains("EU", chip.Markup);
       Assert.Equal("https://flagcdn.com/eu.svg", chip.Find("img").GetAttribute("src"));
@@ -440,9 +438,9 @@ public class SettingsPageTests : SettingsWebFixture
     return cut.FindComponents<MudSelect<string>>().Single(c => c.Instance.Class?.Contains("settings-currency") == true);
   }
 
-  private static IRenderedComponent<MudSelect<Guid>> EnginesSelect(IRenderedComponent<SettingsPage> cut)
+  private static IRenderedComponent<CatalogMultiAutocomplete> EnginesSelect(IRenderedComponent<SettingsPage> cut)
   {
-    return cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class?.Contains("settings-engines") == true);
+    return cut.FindComponents<CatalogMultiAutocomplete>().Single(c => c.Instance.Class?.Contains("settings-engines") == true);
   }
 
   private static IRenderedComponent<MudSelect<Guid?>> RoleSelect(IRenderedComponent<SettingsPage> cut)
@@ -450,9 +448,9 @@ public class SettingsPageTests : SettingsWebFixture
     return cut.FindComponents<MudSelect<Guid?>>().Single(c => c.Instance.Class?.Contains("settings-role") == true);
   }
 
-  private static IRenderedComponent<MudSelect<Guid>> PlatformsSelect(IRenderedComponent<SettingsPage> cut)
+  private static IRenderedComponent<CatalogMultiAutocomplete> PlatformsSelect(IRenderedComponent<SettingsPage> cut)
   {
-    return cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class?.Contains("settings-platforms") == true);
+    return cut.FindComponents<CatalogMultiAutocomplete>().Single(c => c.Instance.Class?.Contains("settings-platforms") == true);
   }
 
   private static IRenderedComponent<CatalogMultiAutocomplete> LocationsField(IRenderedComponent<SettingsPage> cut)

@@ -4,6 +4,7 @@ using Karajob.Application.Companies;
 using Karajob.Domain.Companies;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Tests.Web.Components.Shared;
+using Karajob.Web.Components.Catalogs;
 using Karajob.Web.Components.Companies;
 using MudBlazor;
 
@@ -12,7 +13,7 @@ namespace Karajob.Tests.Web.Components.Companies;
 public class ProjectDialogTests : CompanyWebFixture
 {
   [Fact]
-  public async Task Open_NewProject_ShowsEngineSelectWithCatalogEnginesAndNoSelection()
+  public async Task Open_NewProject_ShowsEngineAutocompleteWithCatalogEnginesAndNoSelection()
   {
     var (_, provider) = await OpenNewProjectDialogAsync();
 
@@ -21,22 +22,20 @@ public class ProjectDialogTests : CompanyWebFixture
       var select = EngineSelect(provider);
       Assert.Equal("Engine", select.Instance.Label);
       Assert.Null(select.Instance.Value);
-      var ids = select.FindComponents<MudSelectItem<Guid?>>().Select(i => i.Instance.Value).ToList();
+      var ids = select.Instance.Items.Select(i => (Guid?)i.Id).ToList();
       Assert.Contains(SeedData.UnityEngineId, ids);
       Assert.Contains(SeedData.ProprietaryEngineId, ids);
     });
   }
 
   [Fact]
-  public async Task Open_EngineAddedToCatalog_IsListedInEngineSelect()
+  public async Task Open_EngineAddedToCatalog_IsListedInEngineAutocomplete()
   {
     var created = await Catalogs.CreateAsync(CatalogKind.Engine, new CatalogInput("Phaser"));
 
     var (_, provider) = await OpenNewProjectDialogAsync();
 
-    provider.WaitForAssertion(() => Assert.Contains(
-      EngineSelect(provider).FindComponents<MudSelectItem<Guid?>>(),
-      i => i.Instance.Value == created.Id));
+    provider.WaitForAssertion(() => Assert.Contains(EngineSelect(provider).Instance.Items, i => i.Id == created.Id));
   }
 
   [Fact]
@@ -145,9 +144,9 @@ public class ProjectDialogTests : CompanyWebFixture
     return details!;
   }
 
-  private static IRenderedComponent<MudSelect<Guid?>> EngineSelect(IRenderedComponent<MudDialogProvider> provider)
+  private static IRenderedComponent<CatalogAutocomplete> EngineSelect(IRenderedComponent<MudDialogProvider> provider)
   {
-    return provider.FindComponents<MudSelect<Guid?>>().Single(c => c.Instance.Class?.Contains("project-engine") == true);
+    return provider.FindComponents<CatalogAutocomplete>().Single(c => c.Instance.Class?.Contains("project-engine") == true);
   }
 
   private static IRenderedComponent<MudTextField<string>> NameField(IRenderedComponent<MudDialogProvider> provider)

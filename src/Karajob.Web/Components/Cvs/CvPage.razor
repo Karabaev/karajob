@@ -30,14 +30,12 @@ else if (_loaded)
           }
           <MudTextField T="string" Class="cv-name" Label="@L["Cv.Name"]" Immediate="true" @bind-Value="_name"
                         Error="HasError(nameof(CvInput.Name))" ErrorText="@ErrorOf(nameof(CvInput.Name))" />
-          <MudSelect T="Guid?" Class="cv-language" Label="@L["Cv.Language"]" @bind-Value="_languageId" ToStringFunc="LanguageName"
-                     HelperText="@(_languages.Count == 0 ? L["Cv.EmptyHint"].Value : null)"
-                     Error="HasError(nameof(CvInput.LanguageId))" ErrorText="@ErrorOf(nameof(CvInput.LanguageId))">
-            @foreach (var language in _languages)
-            {
-              <MudSelectItem T="Guid?" Value="@((Guid?)language.Id)">@language.Name</MudSelectItem>
-            }
-          </MudSelect>
+          <CatalogAutocomplete Class="cv-language"
+            Label="@L["Cv.Language"]"
+            Items="_languages" ShowIcons="true"
+            @bind-Value="_languageId"
+            HelperText="@(_languages.Count == 0 ? L["Cv.EmptyHint"].Value : null)"
+            Error="HasError(nameof(CvInput.LanguageId))" ErrorText="@ErrorOf(nameof(CvInput.LanguageId))" />
           <div>
             <MudAutocomplete T="string" @ref="_tagInput" Class="cv-tag-input" Label="@L["Cv.Tags"]" HelperText="@L["Cv.TagsHint"]"
                              Text="@_tagText" TextChanged="OnTagTextChanged" ValueChanged="OnTagSelected"

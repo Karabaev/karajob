@@ -104,14 +104,13 @@ public class TrackPageTests : TrackWebFixture
   }
 
   [Fact]
-  public void Render_NewTrack_ShowsPlatformsMultiSelectWithLabel()
+  public void Render_NewTrack_ShowsPlatformsFieldWithLabel()
   {
     var cut = Context.Render<TrackPage>();
 
     cut.WaitForAssertion(() =>
     {
       var select = PlatformsSelect(cut).Instance;
-      Assert.True(select.MultiSelection);
       Assert.Equal("Platforms", select.Label);
     });
   }
@@ -125,7 +124,7 @@ public class TrackPageTests : TrackWebFixture
 
     cut.WaitForAssertion(() => Assert.Equal(
       new[] { SeedData.PcPlatformId, SeedData.VrPlatformId }.Order(),
-      PlatformsSelect(cut).Instance.SelectedValues!.Order()));
+      PlatformsSelect(cut).Instance.Values.Order()));
   }
 
   [Fact]
@@ -133,7 +132,7 @@ public class TrackPageTests : TrackWebFixture
   {
     var cut = Context.Render<TrackPage>();
     await SelectRoleAsync(cut, SeedData.UnrealDeveloperRoleId);
-    await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.PcPlatformId, SeedData.WebPlatformId]));
+    await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.PcPlatformId, SeedData.WebPlatformId]));
 
     ClickSave(cut);
 
@@ -154,8 +153,8 @@ public class TrackPageTests : TrackWebFixture
   {
     var created = await Service.CreateAsync(Input("Gamedev EU") with { PlatformIds = [SeedData.PcPlatformId] });
     var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Equal([SeedData.PcPlatformId], PlatformsSelect(cut).Instance.SelectedValues!));
-    await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.MobilePlatformId]));
+    cut.WaitForAssertion(() => Assert.Equal([SeedData.PcPlatformId], PlatformsSelect(cut).Instance.Values));
+    await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.MobilePlatformId]));
 
     ClickSave(cut);
 
@@ -171,14 +170,13 @@ public class TrackPageTests : TrackWebFixture
   }
 
   [Fact]
-  public void Render_NewTrack_ShowsEnginesMultiSelectWithLabel()
+  public void Render_NewTrack_ShowsEnginesFieldWithLabel()
   {
     var cut = Context.Render<TrackPage>();
 
     cut.WaitForAssertion(() =>
     {
       var select = EnginesSelect(cut).Instance;
-      Assert.True(select.MultiSelection);
       Assert.Equal("Engines", select.Label);
     });
   }
@@ -192,7 +190,7 @@ public class TrackPageTests : TrackWebFixture
 
     cut.WaitForAssertion(() => Assert.Equal(
       new[] { SeedData.UnityEngineId, SeedData.UnrealEngineId }.Order(),
-      EnginesSelect(cut).Instance.SelectedValues!.Order()));
+      EnginesSelect(cut).Instance.Values.Order()));
   }
 
   [Fact]
@@ -200,7 +198,7 @@ public class TrackPageTests : TrackWebFixture
   {
     var cut = Context.Render<TrackPage>();
     await SelectRoleAsync(cut, SeedData.UnrealDeveloperRoleId);
-    await cut.InvokeAsync(() => EnginesSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.UnityEngineId, SeedData.DefoldEngineId]));
+    await cut.InvokeAsync(() => EnginesSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.UnityEngineId, SeedData.DefoldEngineId]));
 
     ClickSave(cut);
 
@@ -221,8 +219,8 @@ public class TrackPageTests : TrackWebFixture
   {
     var created = await Service.CreateAsync(Input("Gamedev EU") with { EngineIds = [SeedData.UnityEngineId] });
     var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Equal([SeedData.UnityEngineId], EnginesSelect(cut).Instance.SelectedValues!));
-    await cut.InvokeAsync(() => EnginesSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.GodotEngineId]));
+    cut.WaitForAssertion(() => Assert.Equal([SeedData.UnityEngineId], EnginesSelect(cut).Instance.Values));
+    await cut.InvokeAsync(() => EnginesSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.GodotEngineId]));
 
     ClickSave(cut);
 
@@ -287,7 +285,7 @@ public class TrackPageTests : TrackWebFixture
     cut.WaitForAssertion(() =>
     {
       var field = LocationsField(cut);
-      Assert.True(field.Instance.ShowFlags);
+      Assert.True(field.Instance.ShowIcons);
       var chip = Assert.Single(field.FindComponents<MudChip<Guid>>());
       Assert.Contains("EU", chip.Markup);
       Assert.Equal("https://flagcdn.com/eu.svg", chip.Find("img").GetAttribute("src"));
@@ -339,19 +337,19 @@ public class TrackPageTests : TrackWebFixture
     return cut.FindComponents<MudAutocomplete<Guid?>>().Single(c => c.Instance.Class!.Contains("track-role"));
   }
 
-  private static IRenderedComponent<MudSelect<Guid?>> LanguageSelect(IRenderedComponent<TrackPage> cut)
+  private static IRenderedComponent<MudAutocomplete<Guid?>> LanguageSelect(IRenderedComponent<TrackPage> cut)
   {
-    return cut.FindComponents<MudSelect<Guid?>>().Single(c => c.Instance.Class!.Contains("track-language"));
+    return cut.FindComponents<MudAutocomplete<Guid?>>().Single(c => c.Instance.Class!.Contains("track-language"));
   }
 
-  private static IRenderedComponent<MudSelect<Guid>> PlatformsSelect(IRenderedComponent<TrackPage> cut)
+  private static IRenderedComponent<CatalogMultiAutocomplete> PlatformsSelect(IRenderedComponent<TrackPage> cut)
   {
-    return cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class!.Contains("track-platforms"));
+    return cut.FindComponents<CatalogMultiAutocomplete>().Single(c => c.Instance.Class!.Contains("track-platforms"));
   }
 
-  private static IRenderedComponent<MudSelect<Guid>> EnginesSelect(IRenderedComponent<TrackPage> cut)
+  private static IRenderedComponent<CatalogMultiAutocomplete> EnginesSelect(IRenderedComponent<TrackPage> cut)
   {
-    return cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class!.Contains("track-engines"));
+    return cut.FindComponents<CatalogMultiAutocomplete>().Single(c => c.Instance.Class!.Contains("track-engines"));
   }
 
   private static IRenderedComponent<CatalogMultiAutocomplete> LocationsField(IRenderedComponent<TrackPage> cut)

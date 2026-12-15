@@ -17,4 +17,5 @@
   <data name="Catalog.TimeZone" xml:space="preserve"><value>Time zone</value></data>
   <data name="Catalog.PartOf" xml:space="preserve"><value>Part of</value></data>
   <data name="Catalog.CountryCode" xml:space="preserve"><value>Country code</value></data>
+  <data name="Catalog.IconUrl" xml:space="preserve"><value>Icon URL</value></data>
 </root>

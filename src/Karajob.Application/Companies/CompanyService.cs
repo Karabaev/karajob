@@ -33,7 +33,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       .ToHashSet();
 
     var locations = await db.Locations.AsNoTracking()
-      .ToDictionaryAsync(l => l.Id, l => new CatalogListItem(l.Id, l.Name, l.CountryCode), cancellationToken);
+      .ToDictionaryAsync(l => l.Id, l => new CatalogListItem(l.Id, l.Name, l.CountryCode, IconUrl: CatalogIcons.CountryFlag(l.CountryCode)), cancellationToken);
 
     return companies
       .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)

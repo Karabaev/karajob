@@ -73,7 +73,7 @@ else if (_loaded)
             <MudTextField T="string" Label="@L["Page.Aliases"]" HelperText="@L["Page.OnePerLine"]" Lines="3" Sizing="InputSizing.Auto"
                           @bind-Value="_aliases" spellcheck="false"
                           Error="HasError(nameof(CompanyInput.Aliases))" ErrorText="@ErrorOf(nameof(CompanyInput.Aliases))" />
-            <CatalogMultiAutocomplete Class="company-locations" Label="@L["Page.Locations"]" Items="_locationOptions" ShowFlags="true"
+            <CatalogMultiAutocomplete Class="company-locations" Label="@L["Page.Locations"]" Items="_locationOptions" ShowIcons="true"
                                       Values="_locationIds" ValuesChanged="OnLocationsChanged"
                                       HelperText="@(_locationOptions.Count == 0 ? L["Page.EmptyHint"].Value : null)"
                                       Error="HasError(nameof(CompanyInput.LocationIds))" ErrorText="@ErrorOf(nameof(CompanyInput.LocationIds))" />

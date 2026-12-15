@@ -7,6 +7,7 @@ using Karajob.Domain.Tracks;
 using Karajob.Domain.Vacancies;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Tests.Web.Components.Shared;
+using Karajob.Web.Components.Catalogs;
 using Karajob.Web.Components.Vacancies;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
@@ -238,7 +239,6 @@ public partial class VacancyPageTests : VacancyWebFixture
     cut.WaitForAssertion(() =>
     {
       var select = PlatformsSelect(cut).Instance;
-      Assert.True(select.MultiSelection);
       Assert.Equal("Platforms", select.Label);
     });
   }
@@ -253,7 +253,7 @@ public partial class VacancyPageTests : VacancyWebFixture
 
     cut.WaitForAssertion(() => Assert.Equal(
       new[] { SeedData.MobilePlatformId, SeedData.WebPlatformId }.Order(),
-      PlatformsSelect(cut).Instance.SelectedValues!.Order()));
+      PlatformsSelect(cut).Instance.Values.Order()));
   }
 
   [Fact]
@@ -261,9 +261,9 @@ public partial class VacancyPageTests : VacancyWebFixture
   {
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { PlatformIds = [SeedData.PcPlatformId] });
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Equal([SeedData.PcPlatformId], PlatformsSelect(cut).Instance.SelectedValues!));
+    cut.WaitForAssertion(() => Assert.Equal([SeedData.PcPlatformId], PlatformsSelect(cut).Instance.Values));
 
-    await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.ConsolesPlatformId]));
+    await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.ConsolesPlatformId]));
 
     var found = await WaitForVacancyAsync(created.Id, v => v.PlatformIds.Contains(SeedData.ConsolesPlatformId));
     Assert.Equal([SeedData.ConsolesPlatformId], found.PlatformIds);
@@ -342,7 +342,6 @@ public partial class VacancyPageTests : VacancyWebFixture
     cut.WaitForAssertion(() =>
     {
       var select = EnginesSelect(cut).Instance;
-      Assert.True(select.MultiSelection);
       Assert.Equal("Engines", select.Label);
     });
   }
@@ -357,7 +356,7 @@ public partial class VacancyPageTests : VacancyWebFixture
 
     cut.WaitForAssertion(() => Assert.Equal(
       new[] { SeedData.UnityEngineId, SeedData.GodotEngineId }.Order(),
-      EnginesSelect(cut).Instance.SelectedValues!.Order()));
+      EnginesSelect(cut).Instance.Values.Order()));
   }
 
   [Fact]
@@ -365,9 +364,9 @@ public partial class VacancyPageTests : VacancyWebFixture
   {
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1") with { EngineIds = [SeedData.UnityEngineId] });
     var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Equal([SeedData.UnityEngineId], EnginesSelect(cut).Instance.SelectedValues!));
+    cut.WaitForAssertion(() => Assert.Equal([SeedData.UnityEngineId], EnginesSelect(cut).Instance.Values));
 
-    await cut.InvokeAsync(() => EnginesSelect(cut).Instance.SelectedValuesChanged.InvokeAsync([SeedData.CocosEngineId]));
+    await cut.InvokeAsync(() => EnginesSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.CocosEngineId]));
 
     var found = await WaitForVacancyAsync(created.Id, v => v.EngineIds.Contains(SeedData.CocosEngineId));
     Assert.Equal([SeedData.CocosEngineId], found.EngineIds);
@@ -666,14 +665,14 @@ public partial class VacancyPageTests : VacancyWebFixture
     return select.FindComponents<MudSelectItem<Guid>>().Select(i => i.Instance.Value).ToList();
   }
 
-  private static IRenderedComponent<MudSelect<Guid>> PlatformsSelect(IRenderedComponent<VacancyPage> cut)
+  private static IRenderedComponent<CatalogMultiAutocomplete> PlatformsSelect(IRenderedComponent<VacancyPage> cut)
   {
-    return cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class?.Contains("vacancy-platforms") == true);
+    return cut.FindComponents<CatalogMultiAutocomplete>().Single(c => c.Instance.Class?.Contains("vacancy-platforms") == true);
   }
 
-  private static IRenderedComponent<MudSelect<Guid>> EnginesSelect(IRenderedComponent<VacancyPage> cut)
+  private static IRenderedComponent<CatalogMultiAutocomplete> EnginesSelect(IRenderedComponent<VacancyPage> cut)
   {
-    return cut.FindComponents<MudSelect<Guid>>().Single(c => c.Instance.Class?.Contains("vacancy-engines") == true);
+    return cut.FindComponents<CatalogMultiAutocomplete>().Single(c => c.Instance.Class?.Contains("vacancy-engines") == true);
   }
 
   private static IRenderedComponent<MudSelect<string>> SalaryCurrencySelect(IRenderedComponent<VacancyPage> cut)

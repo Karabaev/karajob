@@ -16,8 +16,8 @@ public class CatalogMultiAutocompleteTests : IAsyncLifetime
   private static readonly IReadOnlyList<CatalogListItem> Items = [Unity, Unreal, Artist, Producer];
 
   private const string SerbiaFlag = "https://flagcdn.com/rs.svg";
-  private static readonly CatalogListItem Serbia = new(Guid.NewGuid(), "Serbia", "rs");
-  private static readonly CatalogListItem Usa = new(Guid.NewGuid(), "USA", "us");
+  private static readonly CatalogListItem Serbia = new(Guid.NewGuid(), "Serbia", "rs", IconUrl: "https://flagcdn.com/rs.svg");
+  private static readonly CatalogListItem Usa = new(Guid.NewGuid(), "USA", "us", IconUrl: "https://flagcdn.com/us.svg");
   private static readonly CatalogListItem Nowhere = new(Guid.NewGuid(), "Nowhere", null);
   private static readonly IReadOnlyList<CatalogListItem> Countries = [Serbia, Usa, Nowhere];
 
@@ -145,7 +145,7 @@ public class CatalogMultiAutocompleteTests : IAsyncLifetime
   }
 
   [Fact]
-  public void Render_ShowFlags_ShowsFlagOnEachChipThatHasACode()
+  public void Render_ShowIcons_ShowsFlagOnEachChipThatHasACode()
   {
     var cut = RenderFlags([Serbia.Id, Nowhere.Id]);
 
@@ -156,7 +156,7 @@ public class CatalogMultiAutocompleteTests : IAsyncLifetime
   }
 
   [Fact]
-  public void Render_ShowFlagsOff_ShowsNoFlagImages()
+  public void Render_ShowIconsOff_ShowsNoFlagImages()
   {
     var cut = RenderFlags([Serbia.Id], showFlags: false);
 
@@ -165,7 +165,7 @@ public class CatalogMultiAutocompleteTests : IAsyncLifetime
   }
 
   [Fact]
-  public async Task OpenMenu_ShowFlags_ListsFlagBeforeEachNameThatHasACode()
+  public async Task OpenMenu_ShowIcons_ListsFlagBeforeEachNameThatHasACode()
   {
     var popovers = context.Render<MudPopoverProvider>();
     var cut = RenderFlags([]);
@@ -188,7 +188,7 @@ public class CatalogMultiAutocompleteTests : IAsyncLifetime
       .Add(c => c.Items, Countries)
       .Add(c => c.Label, "Locations")
       .Add(c => c.ChipClass, "my-chip")
-      .Add(c => c.ShowFlags, showFlags)
+      .Add(c => c.ShowIcons, showFlags)
       .Add(c => c.Values, values));
   }
 

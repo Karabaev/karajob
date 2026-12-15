@@ -155,7 +155,7 @@ public class CvPageTests : CvWebFixture
     var cut = Context.Render<CvPage>();
     cut.WaitForElement(".cv-name input").Input("Fresh CV");
     cut.WaitForElement(".cv-language");
-    var language = cut.FindComponents<MudSelect<Guid?>>().Single(c => c.Instance.Class!.Contains("cv-language"));
+    var language = cut.FindComponents<MudAutocomplete<Guid?>>().Single(c => c.Instance.Class!.Contains("cv-language"));
     await cut.InvokeAsync(() => language.Instance.ValueChanged.InvokeAsync(SeedData.EnglishLanguageId));
     var upload = cut.FindComponent<InputFile>();
     await cut.InvokeAsync(() => upload.UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3, 4], "cv.pdf", contentType: "application/pdf")));

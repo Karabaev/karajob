@@ -16,8 +16,8 @@ public class CatalogAutocompleteTests : IAsyncLifetime
   private static readonly IReadOnlyList<CatalogListItem> Items = [Unity, Unreal, Artist];
 
   private const string SerbiaFlag = "https://flagcdn.com/rs.svg";
-  private static readonly CatalogListItem Serbia = new(Guid.NewGuid(), "Serbia", "rs");
-  private static readonly CatalogListItem Usa = new(Guid.NewGuid(), "USA", "us");
+  private static readonly CatalogListItem Serbia = new(Guid.NewGuid(), "Serbia", "rs", IconUrl: "https://flagcdn.com/rs.svg");
+  private static readonly CatalogListItem Usa = new(Guid.NewGuid(), "USA", "us", IconUrl: "https://flagcdn.com/us.svg");
   private static readonly CatalogListItem Nowhere = new(Guid.NewGuid(), "Nowhere", null);
   private static readonly IReadOnlyList<CatalogListItem> Countries = [Serbia, Usa, Nowhere];
 
@@ -135,7 +135,7 @@ public class CatalogAutocompleteTests : IAsyncLifetime
   }
 
   [Fact]
-  public void Render_ShowFlagsWithValue_ShowsFlagBeforeTheInput()
+  public void Render_ShowIconsWithValue_ShowsFlagBeforeTheInput()
   {
     var cut = RenderFlags(Serbia.Id);
 
@@ -144,7 +144,7 @@ public class CatalogAutocompleteTests : IAsyncLifetime
   }
 
   [Fact]
-  public void Render_ShowFlagsValueChangedByParent_ShowsNewFlag()
+  public void Render_ShowIconsValueChangedByParent_ShowsNewFlag()
   {
     var cut = RenderFlags(Serbia.Id);
 
@@ -154,7 +154,7 @@ public class CatalogAutocompleteTests : IAsyncLifetime
   }
 
   [Fact]
-  public void Render_ShowFlagsValueWithoutCode_ShowsNoFlagImage()
+  public void Render_ShowIconsValueWithoutCode_ShowsNoFlagImage()
   {
     var cut = RenderFlags(Nowhere.Id);
 
@@ -163,7 +163,7 @@ public class CatalogAutocompleteTests : IAsyncLifetime
   }
 
   [Fact]
-  public void Render_ShowFlagsOff_ShowsNoFlagImage()
+  public void Render_ShowIconsOff_ShowsNoFlagImage()
   {
     var cut = RenderFlags(Serbia.Id, showFlags: false);
 
@@ -172,7 +172,7 @@ public class CatalogAutocompleteTests : IAsyncLifetime
   }
 
   [Fact]
-  public async Task OpenMenu_ShowFlags_ListsFlagBeforeEachNameThatHasACode()
+  public async Task OpenMenu_ShowIcons_ListsFlagBeforeEachNameThatHasACode()
   {
     var popovers = context.Render<MudPopoverProvider>();
     var cut = RenderFlags(null);
@@ -195,7 +195,7 @@ public class CatalogAutocompleteTests : IAsyncLifetime
     return context.Render<CatalogAutocomplete>(p => p
       .Add(c => c.Items, Countries)
       .Add(c => c.Label, "Location")
-      .Add(c => c.ShowFlags, showFlags)
+      .Add(c => c.ShowIcons, showFlags)
       .Add(c => c.Value, value));
   }
 

@@ -45,8 +45,8 @@ public class CatalogServiceTests : CatalogServiceFixture
 
     Assert.Equal(
       [
-        new CatalogListItem(SeedData.EnglishLanguageId, "English", "en"),
-        new CatalogListItem(SeedData.RussianLanguageId, "Russian", "ru"),
+        new CatalogListItem(SeedData.EnglishLanguageId, "English", "en", IconUrl: "https://flagcdn.com/gb.svg"),
+        new CatalogListItem(SeedData.RussianLanguageId, "Russian", "ru", IconUrl: "https://flagcdn.com/ru.svg"),
       ],
       items);
   }
