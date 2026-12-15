@@ -116,7 +116,7 @@ public partial class VacancyPageTests
   public async Task Select_Language_AutosavesLanguage()
   {
     var cut = await RenderVacancyPageAsync();
-    var select = cut.FindComponents<MudSelect<Guid?>>().Single(c => c.Instance.Class!.Contains("vacancy-language"));
+    var select = cut.FindComponents<MudAutocomplete<Guid?>>().Single(c => c.Instance.Class!.Contains("vacancy-language"));
 
     await cut.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(SeedData.EnglishLanguageId));
 
