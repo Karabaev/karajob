@@ -16,9 +16,14 @@
                          SearchFunc="SearchTimeZones" ToStringFunc="TimeZoneLabel" MaxItems="null" Clearable="true"
                          Error="_timeZoneError is not null" ErrorText="@_timeZoneError" />
         <CatalogMultiAutocomplete Class="catalog-parents" ChipClass="catalog-parent-chip" Label="@L["Catalog.PartOf"]"
-                                  Items="_locations" ExcludedIds="[Item.Id]" ShowFlags="true"
+                                  Items="_locations" ExcludedIds="[Item.Id]" ShowIcons="true"
                                   @bind-Values="_parentIds" @bind-Values:after="ClearParentError"
                                   Error="_parentError is not null" ErrorText="@_parentError" />
+      }
+      @if (Kind is CatalogKind.Engine or CatalogKind.Platform)
+      {
+        <MudTextField T="string" Class="catalog-icon-url" Label="@L["Catalog.IconUrl"]" @bind-Value="_iconUrl"
+                      Immediate="true" Error="_iconUrlError is not null" ErrorText="@_iconUrlError" />
       }
     </MudStack>
   </DialogContent>
@@ -35,6 +40,8 @@
   private string? _timeZoneError;
   private string? _countryCode;
   private string? _countryCodeError;
+  private string? _iconUrl;
+  private string? _iconUrlError;
   private IReadOnlyList<TimeZoneOption> _timeZones = [];
   private IReadOnlyList<CatalogListItem> _locations = [];
   private IReadOnlyCollection<Guid> _parentIds = [];
@@ -54,6 +61,7 @@
     _name = Item.Name;
     _timeZoneId = Item.TimeZoneId;
     _countryCode = Item.Code;
+    _iconUrl = Item.IconUrl;
     if (Kind == CatalogKind.Location)
     {
       _timeZones = TimeZoneOption.All(TimeProvider.GetUtcNow().UtcDateTime);
@@ -93,6 +101,10 @@
       else
       {
         await CatalogService.RenameAsync(Kind, Item.Id, _name);
+        if (Kind is CatalogKind.Engine or CatalogKind.Platform)
+        {
+          await CatalogService.UpdateIconAsync(Kind, Item.Id, _iconUrl);
+        }
       }
     }
     catch (ValidationFailedException ex)
@@ -100,8 +112,9 @@
       _timeZoneError = ex.Errors.GetValueOrDefault(nameof(CatalogListItem.TimeZoneId));
       _parentError = ex.Errors.GetValueOrDefault(nameof(CatalogListItem.ParentIds));
       _countryCodeError = ex.Errors.GetValueOrDefault(nameof(CatalogInput.Code));
+      _iconUrlError = ex.Errors.GetValueOrDefault(nameof(CatalogListItem.IconUrl));
       var nameErrors = ex.Errors
-        .Where(e => e.Key is not (nameof(CatalogListItem.TimeZoneId) or nameof(CatalogListItem.ParentIds) or nameof(CatalogInput.Code)))
+        .Where(e => e.Key is not (nameof(CatalogListItem.TimeZoneId) or nameof(CatalogListItem.ParentIds) or nameof(CatalogListItem.IconUrl) or nameof(CatalogInput.Code)))
         .Select(e => e.Value);
       _error = nameErrors.Any() ? string.Join(" ", nameErrors) : null;
       return;

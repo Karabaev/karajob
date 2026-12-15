@@ -30,9 +30,9 @@
   </HeaderContent>
   <RowTemplate>
     <MudTd DataLabel="@L["Catalog.Name"]">
-      @if (Kind == CatalogKind.Location)
+      @if (HasIcon)
       {
-        <CompanyLabel Name="@context.Name" IconUrl="@CountryFlag.Url(context.Code)">
+        <CompanyLabel Name="@context.Name" IconUrl="@context.IconUrl">
           <span class="catalog-name">@context.Name</span>
         </CompanyLabel>
       }
@@ -68,6 +68,8 @@
 
   [Parameter, EditorRequired]
   public CatalogKind Kind { get; set; }
+
+  private bool HasIcon => Kind != CatalogKind.Role && Kind != CatalogKind.Currency;
 
   private bool HasCode => Kind is CatalogKind.Language or CatalogKind.Currency or CatalogKind.Location;
 

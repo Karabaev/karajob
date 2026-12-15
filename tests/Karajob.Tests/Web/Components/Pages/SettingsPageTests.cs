@@ -394,7 +394,7 @@ public class SettingsPageTests : SettingsWebFixture
     cut.WaitForAssertion(() =>
     {
       var field = LocationsField(cut);
-      Assert.True(field.Instance.ShowFlags);
+      Assert.True(field.Instance.ShowIcons);
       var chip = Assert.Single(field.FindComponents<MudChip<Guid>>());
       Assert.Contains("EU", chip.Markup);
       Assert.Equal("https://flagcdn.com/eu.svg", chip.Find("img").GetAttribute("src"));

@@ -1,9 +1,9 @@
 @* Strict="false": a filled field then lists every item with the selected one highlighted, so Enter keeps it.
    MaxItems="null": MudAutocomplete otherwise cuts the list at 10 entries. *@
-<IconField Name="@(ShowFlags ? Selected?.Name : null)" IconUrl="@CountryFlag.Url(Selected?.Code)">
+<IconField Name="@(ShowIcons ? Selected?.Name : null)" IconUrl="@Selected?.IconUrl">
   <MudAutocomplete T="Guid?" Class="@Class" Label="@Label" Required="Required"
                    Value="Value" ValueChanged="ValueChanged" SearchFunc="SearchAsync" ToStringFunc="NameOf"
-                   ItemTemplate="@(ShowFlags ? FlagItem : null)"
+                   ItemTemplate="@(ShowIcons ? IconItem : null)"
                    Clearable="true" ResetValueOnEmptyText="true" Strict="false" MaxItems="null"
                    HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" />
 </IconField>
@@ -25,7 +25,7 @@
   public string? Class { get; set; }
 
   [Parameter]
-  public bool ShowFlags { get; set; }
+  public bool ShowIcons { get; set; }
 
   [Parameter]
   public bool Required { get; set; }
@@ -41,7 +41,7 @@
 
   private CatalogListItem? Selected => Find(Value);
 
-  private RenderFragment<Guid?> FlagItem => id => @<CountryLabel Item="Find(id)!" />;
+  private RenderFragment<Guid?> IconItem => id => @<CatalogLabel Item="Find(id)!" />;
 
   private Task<IEnumerable<Guid?>> SearchAsync(string? text, CancellationToken cancellationToken)
   {

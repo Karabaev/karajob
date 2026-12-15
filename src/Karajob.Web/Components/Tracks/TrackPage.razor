@@ -79,7 +79,7 @@ else if (_loaded)
               }
             </div>
 
-            <CatalogMultiAutocomplete Class="track-locations" Label="@L["Track.Locations"]" Items="_locationOptions" ShowFlags="true"
+            <CatalogMultiAutocomplete Class="track-locations" Label="@L["Track.Locations"]" Items="_locationOptions" ShowIcons="true"
                                       Values="_locationIds" ValuesChanged="OnLocationsChanged"
                                       HelperText="@EmptyHint(_locationOptions)"
                                       Error="HasError(nameof(TrackInput.LocationIds))" ErrorText="@ErrorOf(nameof(TrackInput.LocationIds))" />

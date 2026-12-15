@@ -16,7 +16,7 @@ public class VacancyPageLocationTests : VacancyWebFixture
 
     var field = LocationField(cut);
 
-    Assert.True(field.Instance.ShowFlags);
+    Assert.True(field.Instance.ShowIcons);
     Assert.Null(field.Instance.Value);
     Assert.True(Autocomplete(field).Instance.Clearable);
   }

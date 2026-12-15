@@ -29,7 +29,7 @@
                 <MudSelectItem T="Guid?" Value="@((Guid?)role.Id)">@role.Name</MudSelectItem>
               }
             </MudSelect>
-            <CatalogMultiAutocomplete Class="settings-locations" Label="@L["Pages.Countries"]" Items="_locations" ShowFlags="true"
+            <CatalogMultiAutocomplete Class="settings-locations" Label="@L["Pages.Countries"]" Items="_locations" ShowIcons="true"
                                       Values="_locationIds" ValuesChanged="OnLocationsChanged"
                                       HelperText="@EmptyHint(_locations)"
                                       Error="HasError(nameof(SearchGoalInput.LocationIds))" ErrorText="@ErrorOf(nameof(SearchGoalInput.LocationIds))" />

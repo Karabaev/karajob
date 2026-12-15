@@ -148,7 +148,7 @@ else if (_loaded && _details is not null)
               <MudSelectItem T="Guid?" Value="@((Guid?)language.Id)">@language.Name</MudSelectItem>
             }
           </MudSelect>
-          <CatalogAutocomplete Class="vacancy-location" Label="@L["Page.Location"]" Items="_locations" ShowFlags="true"
+          <CatalogAutocomplete Class="vacancy-location" Label="@L["Page.Location"]" Items="_locations" ShowIcons="true"
                                Value="_locationId" ValueChanged="OnLocationChangedAsync"
                                HelperText="@EmptyHint(_locations)"
                                Error="HasError(nameof(VacancyInput.LocationId))" ErrorText="@ErrorOf(nameof(VacancyInput.LocationId))" />
