@@ -1,4 +1,3 @@
-@page "/tracks/new"
 @page "/tracks/{Id:guid}"
 @inject TrackService TrackService
 @inject TrackDecisionService DecisionService
@@ -10,65 +9,94 @@
 
 <AppTitle Text="@Title" />
 
-@if (_notFound)
+@if (_loaded && (_autosave is null || _autosave.NotFound))
 {
   <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">@L["Track.NotFound"]</MudText>
   <MudButton Href="/tracks">@L["Track.BackToList"]</MudButton>
 }
-else if (_loaded)
+else if (_loaded && _autosave is not null)
 {
-  <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">@Title</MudText>
+  var details = _autosave.Details;
 
-  <MudGrid>
-    @* First in the DOM so that it sits above the form on a phone; order-md-last moves it to the right column. *@
-    @if (_details is { Status: not TrackStatus.Draft })
-    {
-      <MudItem xs="12" md="5" Class="order-md-last">
-        @* @key: another track gets a fresh card, so a slow load for the previous one cannot overwrite it. *@
-        <MudStack Spacing="3">
-          <TrackCriteriaCard @key="_details.Id" TrackId="_details.Id" Version="_reviewVersion" />
-          <DecisionHistory Decisions="_decisions" CheckIns="_checkIns" />
+  @* The page instance is reused across tracks; the key resets the editing state and drafts of every field. *@
+  <div @key="details.Id">
+    <MudPaper Class="vacancy-header track-header pa-3 mb-4">
+      <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="3">
+        <InlineTextField Class="track-name" Value="@_name" ValueChanged="OnNameChangedAsync" Placeholder="@L["Track.Name"]"
+                         Error="HasError(nameof(TrackInput.Name))" ErrorText="@ErrorOf(nameof(TrackInput.Name))" />
+        <div style="min-width: 10rem">
+          @* MudSelect keeps its own value, so a declined change needs a new select. *@
+          <MudSelect T="TrackStatus" @key="_statusKey" Class="track-status" Label="@L["Track.Status"]"
+                     Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined"
+                     Value="_status" ValueChanged="OnStatusChangedAsync"
+                     Error="HasError(nameof(TrackInput.Status))" ErrorText="@ErrorOf(nameof(TrackInput.Status))">
+            @foreach (var status in StatusOptions(details.Status))
+            {
+              <MudSelectItem T="TrackStatus" Value="status">@TrackText.Status(status)</MudSelectItem>
+            }
+          </MudSelect>
+        </div>
+        @if (details.StartedAt is { } startedAt)
+        {
+          <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Track.Started", Dates.FormatDate(startedAt)]</MudText>
+        }
+        @if (details.Status is TrackStatus.Active or TrackStatus.Expanded)
+        {
+          <MudButton Class="track-checkin-button" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="CheckInAsync">@L["Track.CheckInButton"]</MudButton>
+          <MudButton Class="track-decision-button" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="DecideAsync">@L["Track.DecisionButton"]</MudButton>
+        }
+        <MudButton Class="track-delete" Size="Size.Small" Color="Color.Error" OnClick="DeleteAsync">@L["Track.Delete"]</MudButton>
+        @if (_autosave.ShowSaved)
+        {
+          <MudText Class="track-saved mud-text-secondary" Typo="Typo.caption">@L["Track.Saved"]</MudText>
+        }
+      </MudStack>
+    </MudPaper>
+
+    <MudGrid>
+      <MudItem xs="12" md="8">
+        <MudStack Spacing="4">
+          @if (_autosave.Errors.TryGetValue("", out var general))
+          {
+            <MudAlert Severity="Severity.Error">@general</MudAlert>
+          }
+          <CommitMarkdownField @key="details.Id" Class="track-positioning" Label="@L["Track.Positioning"]" Value="@details.Positioning" OnSave="SavePositioningAsync" />
+          @if (details.Status != TrackStatus.Draft)
+          {
+            <TrackCriteriaCard TrackId="details.Id" Version="_reviewVersion" />
+            <DecisionHistory Decisions="_decisions" CheckIns="_checkIns" />
+          }
         </MudStack>
       </MudItem>
-    }
-    <MudItem xs="12" md="7">
-      <MudPaper Class="pa-4">
-        <MudForm>
+
+      <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4">
           <MudStack Spacing="2">
-            @if (_errors.TryGetValue("", out var general))
-            {
-              <MudAlert Severity="Severity.Error">@general</MudAlert>
-            }
-            <MudTextField T="string" Class="track-name" Label="@L["Track.Name"]" Immediate="true"
-                          Value="_name" ValueChanged="OnNameChanged"
-                          Error="HasError(nameof(TrackInput.Name))" ErrorText="@ErrorOf(nameof(TrackInput.Name))" />
-            <CatalogAutocomplete Class="track-role" Label="@L["Track.Role"]" Required="true" Items="_roles"
-                                 Value="_roleId" ValueChanged="OnRoleChanged"
+            <CatalogAutocomplete Class="track-role" Label="@L["Track.Role"]" Items="_roles"
+                                 Value="_roleId" ValueChanged="OnRoleChangedAsync"
                                  HelperText="@EmptyHint(_roles)"
                                  Error="HasError(nameof(TrackInput.RoleId))" ErrorText="@ErrorOf(nameof(TrackInput.RoleId))" />
             <CatalogMultiAutocomplete Class="track-additional-roles" ChipClass="track-additional-role"
                                       Label="@L["Track.AdditionalRoles"]" Items="_roles"
-                                      Values="_additionalRoleIds" ValuesChanged="OnAdditionalRolesChanged"
+                                      Values="_additionalRoleIds" ValuesChanged="OnAdditionalRolesChangedAsync"
                                       ExcludedIds="PrimaryRoleIds()"
                                       Error="HasError(nameof(TrackInput.AdditionalRoleIds))" ErrorText="@ErrorOf(nameof(TrackInput.AdditionalRoleIds))" />
-            <CatalogAutocomplete Class="track-language"
-              Label="@L["Track.Language"]"
-              Items="_languages" ShowIcons="true"
-              Value="_languageId" ValueChanged="OnLanguageChanged"
-              HelperText="@EmptyHint(_languages)"
-              Error="HasError(nameof(TrackInput.LanguageId))" ErrorText="@ErrorOf(nameof(TrackInput.LanguageId))" />
+            <CatalogAutocomplete Class="track-language" Label="@L["Track.Language"]" Items="_languages" ShowIcons="true"
+                                 Value="_languageId" ValueChanged="OnLanguageChangedAsync"
+                                 HelperText="@EmptyHint(_languages)"
+                                 Error="HasError(nameof(TrackInput.LanguageId))" ErrorText="@ErrorOf(nameof(TrackInput.LanguageId))" />
 
             <div>
               <MudText Typo="Typo.subtitle2">@L["Track.WorkFormat"]</MudText>
               <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
                 <MudCheckBox T="bool" Class="track-format-remote" Label="@L["WorkFormat.Remote"]"
-                             Value="HasFormat(WorkFormat.Remote)" ValueChanged="value => SetFormat(WorkFormat.Remote, value)" />
+                             Value="HasFormat(WorkFormat.Remote)" ValueChanged="value => SetFormatAsync(WorkFormat.Remote, value)" />
                 <MudCheckBox T="bool" Class="track-format-hybrid" Label="@L["WorkFormat.Hybrid"]"
-                             Value="HasFormat(WorkFormat.Hybrid)" ValueChanged="value => SetFormat(WorkFormat.Hybrid, value)" />
+                             Value="HasFormat(WorkFormat.Hybrid)" ValueChanged="value => SetFormatAsync(WorkFormat.Hybrid, value)" />
                 <MudCheckBox T="bool" Class="track-format-onsite" Label="@L["WorkFormat.OnSite"]"
-                             Value="HasFormat(WorkFormat.OnSite)" ValueChanged="value => SetFormat(WorkFormat.OnSite, value)" />
+                             Value="HasFormat(WorkFormat.OnSite)" ValueChanged="value => SetFormatAsync(WorkFormat.OnSite, value)" />
                 <MudCheckBox T="bool" Class="track-format-relocation" Label="@L["WorkFormat.Relocation"]"
-                             Value="HasFormat(WorkFormat.Relocation)" ValueChanged="value => SetFormat(WorkFormat.Relocation, value)" />
+                             Value="HasFormat(WorkFormat.Relocation)" ValueChanged="value => SetFormatAsync(WorkFormat.Relocation, value)" />
               </MudStack>
               @if (HasError(nameof(TrackInput.WorkFormat)))
               {
@@ -77,35 +105,29 @@ else if (_loaded)
             </div>
 
             <CatalogMultiAutocomplete Class="track-locations" Label="@L["Track.Locations"]" Items="_locationOptions" ShowIcons="true"
-                                      Values="_locationIds" ValuesChanged="OnLocationsChanged"
+                                      Values="_locationIds" ValuesChanged="OnLocationsChangedAsync"
                                       HelperText="@EmptyHint(_locationOptions)"
                                       Error="HasError(nameof(TrackInput.LocationIds))" ErrorText="@ErrorOf(nameof(TrackInput.LocationIds))" />
-
-            <CatalogMultiAutocomplete Class="track-platforms"
-              Label="@L["Track.Platforms"]"
-              Items="_platformOptions" ShowIcons="true"
-              Values="_platformIds" ValuesChanged="OnPlatformsChanged" ChipClass="track-platform"
-              HelperText="@EmptyHint(_platformOptions)"
-              Error="HasError(nameof(TrackInput.PlatformIds))" ErrorText="@ErrorOf(nameof(TrackInput.PlatformIds))" />
-            <CatalogMultiAutocomplete Class="track-engines"
-              Label="@L["Track.Engines"]"
-              Items="_engineOptions" ShowIcons="true"
-              Values="_engineIds" ValuesChanged="OnEnginesChanged" ChipClass="track-engine"
-              HelperText="@EmptyHint(_engineOptions)"
-              Error="HasError(nameof(TrackInput.EngineIds))" ErrorText="@ErrorOf(nameof(TrackInput.EngineIds))" />
+            <CatalogMultiAutocomplete Class="track-platforms" Label="@L["Track.Platforms"]" Items="_platformOptions" ShowIcons="true"
+                                      Values="_platformIds" ValuesChanged="OnPlatformsChangedAsync" ChipClass="track-platform"
+                                      HelperText="@EmptyHint(_platformOptions)"
+                                      Error="HasError(nameof(TrackInput.PlatformIds))" ErrorText="@ErrorOf(nameof(TrackInput.PlatformIds))" />
+            <CatalogMultiAutocomplete Class="track-engines" Label="@L["Track.Engines"]" Items="_engineOptions" ShowIcons="true"
+                                      Values="_engineIds" ValuesChanged="OnEnginesChangedAsync" ChipClass="track-engine"
+                                      HelperText="@EmptyHint(_engineOptions)"
+                                      Error="HasError(nameof(TrackInput.EngineIds))" ErrorText="@ErrorOf(nameof(TrackInput.EngineIds))" />
             <MudTextField T="string" Class="track-industries" Label="@L["Track.Industries"]" HelperText="@L["Track.OnePerLine"]"
-                          Lines="3" Sizing="InputSizing.Auto" @bind-Value="_industries"
+                          Lines="3" Sizing="InputSizing.Auto" Value="_industries" ValueChanged="OnIndustriesChangedAsync"
                           Error="HasError(nameof(TrackInput.Industries))" ErrorText="@ErrorOf(nameof(TrackInput.Industries))" />
-            <TitleTermsInput Values="_titleKeywords" Class="track-title-keywords" ChipClass="track-title-keyword"
+            <TitleTermsInput Values="_titleKeywords" ValuesChanged="OnTitleKeywordsChangedAsync"
+                             Class="track-title-keywords" ChipClass="track-title-keyword"
                              Label="@L["Track.TitleKeywords"]" HelperText="@L["Track.TitleKeywordsHint"]"
                              Error="HasError(nameof(TrackInput.TitleKeywords))" ErrorText="@ErrorOf(nameof(TrackInput.TitleKeywords))" />
-            <TitleTermsInput Values="_titleStopWords" Class="track-title-stopwords" ChipClass="track-title-stopword"
+            <TitleTermsInput Values="_titleStopWords" ValuesChanged="OnTitleStopWordsChangedAsync"
+                             Class="track-title-stopwords" ChipClass="track-title-stopword"
                              Label="@L["Track.TitleStopWords"]" HelperText="@L["Track.TitleStopWordsHint"]"
                              Error="HasError(nameof(TrackInput.TitleStopWords))" ErrorText="@ErrorOf(nameof(TrackInput.TitleStopWords))" />
-            <MudTextField T="string" Class="track-positioning" Label="@L["Track.Positioning"]"
-                          Lines="3" Sizing="InputSizing.Auto" @bind-Value="_positioning"
-                          Error="HasError(nameof(TrackInput.Positioning))" ErrorText="@ErrorOf(nameof(TrackInput.Positioning))" />
-            <MudSelect T="Guid?" Class="track-cv" Label="@L["Track.PrimaryCv"]" @bind-Value="_primaryCvId"
+            <MudSelect T="Guid?" Class="track-cv" Label="@L["Track.PrimaryCv"]" Value="_primaryCvId" ValueChanged="OnPrimaryCvChangedAsync"
                        HelperText="@(_cvOptions.Count == 0 ? L["Track.CvHint"].Value : null)"
                        Error="HasError(nameof(TrackInput.PrimaryCvDocumentId))" ErrorText="@ErrorOf(nameof(TrackInput.PrimaryCvDocumentId))">
               <MudSelectItem T="Guid?" Value="@((Guid?)null)">@L["Track.NotSelected"]</MudSelectItem>
@@ -114,129 +136,273 @@ else if (_loaded)
                 <MudSelectItem T="Guid?" Value="@((Guid?)option.Id)">@option.Name (@option.LanguageCode.ToUpperInvariant())</MudSelectItem>
               }
             </MudSelect>
-            <MudSelect T="TrackStatus" Class="track-status" Label="@L["Track.Status"]" @bind-Value="_status">
-              @foreach (var status in StatusOptions())
-              {
-                <MudSelectItem T="TrackStatus" Value="status">@TrackText.Status(status)</MudSelectItem>
-              }
-            </MudSelect>
-            @if (_details?.StartedAt is { } startedAt)
-            {
-              <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Track.Started", Dates.FormatDate(startedAt)]</MudText>
-            }
-
-            @if (_details is { Status: TrackStatus.Active or TrackStatus.Expanded })
-            {
-              <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
-                <MudButton Class="track-checkin-button" Variant="Variant.Outlined" Color="Color.Primary" OnClick="CheckInAsync">@L["Track.CheckInButton"]</MudButton>
-                <MudButton Class="track-decision-button" Variant="Variant.Outlined" Color="Color.Primary" OnClick="DecideAsync">@L["Track.DecisionButton"]</MudButton>
-              </MudStack>
-            }
-
-            <MudStack Row="true" Justify="Justify.SpaceBetween">
-              <MudButton Class="track-save" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="SaveAsync">@L["Track.Save"]</MudButton>
-              @if (_details is not null)
-              {
-                <MudButton Class="track-delete" Color="Color.Error" OnClick="DeleteAsync">@L["Track.Delete"]</MudButton>
-              }
-            </MudStack>
           </MudStack>
-        </MudForm>
-      </MudPaper>
-    </MudItem>
-  </MudGrid>
+        </MudPaper>
+      </MudItem>
+    </MudGrid>
+  </div>
 }
 
 @code {
-  private IReadOnlyDictionary<string, string> _errors = new Dictionary<string, string>();
+  private FieldAutosave<TrackDetails, TrackInput>? _autosave;
   private IReadOnlyList<CvOption> _cvOptions = [];
   private IReadOnlyList<CatalogListItem> _roles = [];
   private IReadOnlyList<CatalogListItem> _locationOptions = [];
   private IReadOnlyList<CatalogListItem> _platformOptions = [];
   private IReadOnlyList<CatalogListItem> _engineOptions = [];
   private IReadOnlyList<CatalogListItem> _languages = [];
-  private TrackDetails? _details;
+  private Guid _currentId;
   private bool _loaded;
-  private bool _notFound;
-  private bool _nameEdited;
-  private bool _saving;
+  private int _statusKey;
   private string? _name;
   private Guid? _roleId;
   private IReadOnlyCollection<Guid> _additionalRoleIds = [];
   private Guid? _languageId;
-  private WorkFormat _format = WorkFormat.Remote;
+  private WorkFormat _format;
   private IReadOnlyCollection<Guid> _locationIds = [];
   private IReadOnlyCollection<Guid> _platformIds = [];
   private IReadOnlyCollection<Guid> _engineIds = [];
   private string? _industries;
   private List<string> _titleKeywords = [];
   private List<string> _titleStopWords = [];
-  private string? _positioning;
   private Guid? _primaryCvId;
-  private TrackStatus _status = TrackStatus.Draft;
+  private TrackStatus _status;
   private IReadOnlyList<DecisionDetails> _decisions = [];
   private IReadOnlyList<CheckInDetails> _checkIns = [];
   private int _reviewVersion;
 
   [Parameter]
-  public Guid? Id { get; set; }
+  public Guid Id { get; set; }
 
-  private string Title => _details?.Name ?? (Id is null ? L["Track.New"] : L["Track.NotFound"]);
+  private string Title => _autosave is { NotFound: false } ? _autosave.Details.Name : L["Track.NotFound"];
 
   // The same component instance is reused when the route changes, so load here, not in OnInitialized.
-  // After our own save navigates to the saved id the page already holds that track.
   protected override async Task OnParametersSetAsync()
   {
-    if (_loaded && Id is not null && Id == _details?.Id) return;
+    if (_loaded && Id == _currentId) return;
 
     await LoadAsync();
   }
 
   private async Task LoadAsync()
   {
+    var id = _currentId = Id;
     _loaded = false;
-    _errors = new Dictionary<string, string>();
-    _notFound = false;
-    _details = null;
+    _autosave = null;
     _cvOptions = await TrackService.ListCvOptionsAsync();
     _roles = await CatalogService.ListAsync(CatalogKind.Role);
     _locationOptions = await CatalogService.ListAsync(CatalogKind.Location);
     _platformOptions = await CatalogService.ListAsync(CatalogKind.Platform);
     _engineOptions = await CatalogService.ListAsync(CatalogKind.Engine);
     _languages = await CatalogService.ListAsync(CatalogKind.Language);
+    var details = await TrackService.FindAsync(id);
+    var decisions = details is null ? [] : await DecisionService.ListDecisionsAsync(id);
+    var checkIns = details is null ? [] : await DecisionService.ListCheckInsAsync(id);
+    if (id != _currentId) return;
 
-    if (Id is not null)
+    _decisions = decisions;
+    _checkIns = checkIns;
+    if (details is not null)
     {
-      _details = await TrackService.FindAsync(Id.Value);
-      _notFound = _details is null;
+      _autosave = new FieldAutosave<TrackDetails, TrackInput>(details, ToInput, input => TrackService.UpdateAsync(id, input));
+      FillFields(details);
     }
 
-    FillFields();
-    await LoadHistoryAsync();
     _loaded = true;
   }
 
-  private async Task LoadHistoryAsync()
+  private static TrackInput ToInput(TrackDetails details)
   {
-    if (_details is null)
-    {
-      _decisions = [];
-      _checkIns = [];
-      return;
-    }
-
-    _decisions = await DecisionService.ListDecisionsAsync(_details.Id);
-    _checkIns = await DecisionService.ListCheckInsAsync(_details.Id);
+    return new TrackInput(
+      details.Name,
+      details.RoleId,
+      details.LocationIds,
+      details.PlatformIds,
+      details.EngineIds,
+      details.Industries,
+      details.TitleKeywords,
+      details.TitleStopWords,
+      details.WorkFormat,
+      details.LanguageId,
+      details.Positioning,
+      details.PrimaryCvDocumentId,
+      details.Status,
+      details.AdditionalRoleIds);
   }
 
-  private IEnumerable<TrackStatus> StatusOptions()
+  private void FillFields(TrackDetails details)
+  {
+    _name = details.Name;
+    _roleId = details.RoleId;
+    _additionalRoleIds = details.AdditionalRoleIds.ToList();
+    _languageId = details.LanguageId;
+    _format = details.WorkFormat;
+    _locationIds = details.LocationIds.ToList();
+    _platformIds = details.PlatformIds.ToList();
+    _engineIds = details.EngineIds.ToList();
+    _industries = string.Join('\n', details.Industries);
+    _titleKeywords = details.TitleKeywords.ToList();
+    _titleStopWords = details.TitleStopWords.ToList();
+    _primaryCvId = details.PrimaryCvDocumentId;
+    _status = details.Status;
+  }
+
+  // False also when the page has moved to another track meanwhile, so the caller leaves its fields alone.
+  private async Task<bool> SaveAsync(Func<TrackInput, TrackInput> edit, string field, params string[] otherFields)
+  {
+    var autosave = _autosave!;
+    var saved = await autosave.SaveAsync(edit, [field, .. otherFields]);
+    return saved && autosave == _autosave;
+  }
+
+  private async Task OnNameChangedAsync(string? name)
+  {
+    _name = name;
+    await SaveAsync(input => input with { Name = name ?? "" }, nameof(TrackInput.Name));
+  }
+
+  private async Task OnRoleChangedAsync(Guid? roleId)
+  {
+    if (roleId == _roleId) return;
+
+    _roleId = roleId;
+    var additionalRoleIds = _additionalRoleIds.Where(id => id != roleId).ToList();
+    _additionalRoleIds = additionalRoleIds;
+    await SaveAsync(
+      input => input with { RoleId = roleId, AdditionalRoleIds = additionalRoleIds },
+      nameof(TrackInput.RoleId), nameof(TrackInput.AdditionalRoleIds));
+  }
+
+  private async Task OnAdditionalRolesChangedAsync(IReadOnlyCollection<Guid> roleIds)
+  {
+    _additionalRoleIds = roleIds;
+    await SaveAsync(input => input with { AdditionalRoleIds = roleIds.ToList() }, nameof(TrackInput.AdditionalRoleIds));
+  }
+
+  private IReadOnlyCollection<Guid> PrimaryRoleIds()
+  {
+    return _roleId is { } roleId ? [roleId] : [];
+  }
+
+  private async Task OnLanguageChangedAsync(Guid? languageId)
+  {
+    if (languageId == _languageId) return;
+
+    _languageId = languageId;
+    await SaveAsync(input => input with { LanguageId = languageId }, nameof(TrackInput.LanguageId));
+  }
+
+  private bool HasFormat(WorkFormat flag)
+  {
+    return _format.HasFlag(flag);
+  }
+
+  private async Task SetFormatAsync(WorkFormat flag, bool value)
+  {
+    var format = value ? _format | flag : _format & ~flag;
+    _format = format;
+    await SaveAsync(input => input with { WorkFormat = format }, nameof(TrackInput.WorkFormat));
+  }
+
+  private async Task OnLocationsChangedAsync(IReadOnlyCollection<Guid> locationIds)
+  {
+    _locationIds = locationIds;
+    await SaveAsync(input => input with { LocationIds = locationIds.ToList() }, nameof(TrackInput.LocationIds));
+  }
+
+  private async Task OnPlatformsChangedAsync(IReadOnlyCollection<Guid> platformIds)
+  {
+    _platformIds = platformIds;
+    await SaveAsync(input => input with { PlatformIds = platformIds.ToList() }, nameof(TrackInput.PlatformIds));
+  }
+
+  private async Task OnEnginesChangedAsync(IReadOnlyCollection<Guid> engineIds)
+  {
+    _engineIds = engineIds;
+    await SaveAsync(input => input with { EngineIds = engineIds.ToList() }, nameof(TrackInput.EngineIds));
+  }
+
+  private async Task OnIndustriesChangedAsync(string? text)
+  {
+    _industries = text;
+    var industries = (text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    // The normalized list replaces the typed text only if nothing was typed since.
+    if (await SaveAsync(input => input with { Industries = industries }, nameof(TrackInput.Industries)) && _industries == text)
+    {
+      _industries = string.Join('\n', _autosave!.Details.Industries);
+    }
+  }
+
+  private async Task OnTitleKeywordsChangedAsync(List<string> keywords)
+  {
+    _titleKeywords = keywords;
+    if (await SaveAsync(input => input with { TitleKeywords = keywords }, nameof(TrackInput.TitleKeywords)) && _titleKeywords == keywords)
+    {
+      _titleKeywords = _autosave!.Details.TitleKeywords.ToList();
+    }
+  }
+
+  private async Task OnTitleStopWordsChangedAsync(List<string> stopWords)
+  {
+    _titleStopWords = stopWords;
+    if (await SaveAsync(input => input with { TitleStopWords = stopWords }, nameof(TrackInput.TitleStopWords)) && _titleStopWords == stopWords)
+    {
+      _titleStopWords = _autosave!.Details.TitleStopWords.ToList();
+    }
+  }
+
+  private async Task OnPrimaryCvChangedAsync(Guid? cvId)
+  {
+    _primaryCvId = cvId;
+    await SaveAsync(input => input with { PrimaryCvDocumentId = cvId }, nameof(TrackInput.PrimaryCvDocumentId));
+  }
+
+  private async Task SavePositioningAsync(string? positioning)
+  {
+    var autosave = _autosave!;
+    var saved = await SaveAsync(input => input with { Positioning = positioning }, nameof(TrackInput.Positioning));
+    if (!saved && autosave == _autosave && autosave.Errors.Count > 0)
+    {
+      Snackbar.Add(autosave.Errors.Values.First(), Severity.Error);
+    }
+  }
+
+  private async Task OnStatusChangedAsync(TrackStatus status)
+  {
+    if (status == _status) return;
+
+    var autosave = _autosave!;
+    if (status == TrackStatus.Active && autosave.Details.StartedAt is null)
+    {
+      var confirmed = await DialogService.ShowMessageBoxAsync(
+        L["Track.ActivateTitle"],
+        L["Track.ActivateMessage"].Value,
+        yesText: L["Track.ActivateConfirm"],
+        cancelText: L["Track.Cancel"]);
+      if (autosave != _autosave) return;
+
+      if (confirmed != true)
+      {
+        _statusKey++;
+        return;
+      }
+    }
+
+    _status = status;
+    if (await SaveAsync(input => input with { Status = status }, nameof(TrackInput.Status)))
+    {
+      _reviewVersion++;
+    }
+  }
+
+  private static IEnumerable<TrackStatus> StatusOptions(TrackStatus current)
   {
     yield return TrackStatus.Draft;
     yield return TrackStatus.Active;
     yield return TrackStatus.Paused;
-    if (_details?.Status is TrackStatus.Expanded or TrackStatus.Disabled)
+    if (current is TrackStatus.Expanded or TrackStatus.Disabled)
     {
-      yield return _details.Status;
+      yield return current;
     }
   }
 
@@ -253,7 +419,9 @@ else if (_loaded)
   private async Task ShowDialogAsync<TDialog>(string title)
     where TDialog : Microsoft.AspNetCore.Components.IComponent
   {
-    var parameters = new DialogParameters { [nameof(CheckInDialog.TrackId)] = _details!.Id };
+    var autosave = _autosave!;
+    var id = autosave.Details.Id;
+    var parameters = new DialogParameters { [nameof(CheckInDialog.TrackId)] = id };
     var reference = await DialogService.ShowAsync<TDialog>(title, parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
     var result = await reference.Result;
     if (result is null || result.Canceled)
@@ -263,208 +431,38 @@ else if (_loaded)
 
     try
     {
-      _details = await TrackService.FindAsync(_details.Id);
-      _notFound = _details is null;
-      if (_details is not null)
+      var fresh = await TrackService.FindAsync(id);
+      var decisions = await DecisionService.ListDecisionsAsync(id);
+      var checkIns = await DecisionService.ListCheckInsAsync(id);
+      if (autosave != _autosave) return;
+
+      if (fresh is null)
       {
-        _status = _details.Status;
+        _autosave = null;
+        return;
       }
 
-      await LoadHistoryAsync();
+      autosave.Replace(fresh);
+      _status = fresh.Status;
+      _decisions = decisions;
+      _checkIns = checkIns;
       _reviewVersion++;
     }
     catch (KeyNotFoundException)
     {
-      _notFound = true;
-    }
-  }
-
-  private void FillFields()
-  {
-    _nameEdited = _details is not null;
-    _name = _details?.Name;
-    _roleId = _details?.RoleId;
-    _additionalRoleIds = _details?.AdditionalRoleIds.ToList() ?? [];
-    _languageId = _details?.LanguageId ?? _languages.FirstOrDefault(l => l.Code == "ru")?.Id;
-    _format = _details?.WorkFormat ?? WorkFormat.Remote;
-    _locationIds = _details?.LocationIds.ToList() ?? [];
-    _platformIds = _details?.PlatformIds.ToList() ?? [];
-    _engineIds = _details?.EngineIds.ToList() ?? [];
-    _industries = _details is null ? null : string.Join('\n', _details.Industries);
-    _titleKeywords = _details?.TitleKeywords.ToList() ?? [];
-    _titleStopWords = _details?.TitleStopWords.ToList() ?? [];
-    _positioning = _details?.Positioning;
-    _primaryCvId = _details?.PrimaryCvDocumentId;
-    _status = _details?.Status ?? TrackStatus.Draft;
-  }
-
-  private void SuggestName()
-  {
-    if (_nameEdited)
-    {
-      return;
-    }
-
-    var role = RoleName(_roleId);
-    var code = _languages.FirstOrDefault(l => l.Id == _languageId)?.Code;
-    _name = role.Length == 0 || code is null ? role : $"{role} {code.ToUpperInvariant()}";
-  }
-
-  private void OnNameChanged(string? name)
-  {
-    _name = name;
-    _nameEdited = true;
-  }
-
-  private void OnRoleChanged(Guid? roleId)
-  {
-    _roleId = roleId;
-    _additionalRoleIds = _additionalRoleIds.Where(id => id != roleId).ToList();
-    SuggestName();
-  }
-
-  private void OnAdditionalRolesChanged(IReadOnlyCollection<Guid> roleIds)
-  {
-    _additionalRoleIds = roleIds;
-  }
-
-  private IReadOnlyCollection<Guid> PrimaryRoleIds()
-  {
-    return _roleId is { } roleId ? [roleId] : [];
-  }
-
-  private void OnLanguageChanged(Guid? languageId)
-  {
-    _languageId = languageId;
-    SuggestName();
-  }
-
-  private void OnLocationsChanged(IReadOnlyCollection<Guid> locationIds)
-  {
-    _locationIds = locationIds.ToList();
-  }
-
-  private void OnPlatformsChanged(IReadOnlyCollection<Guid>? platformIds)
-  {
-    _platformIds = platformIds?.ToList() ?? [];
-  }
-
-  private string RoleName(Guid? id)
-  {
-    return _roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
-  }
-
-  private string LanguageName(Guid? id)
-  {
-    return _languages.FirstOrDefault(l => l.Id == id)?.Name ?? "";
-  }
-
-  private static string JoinNames(IReadOnlyList<string?> names)
-  {
-    return string.Join(", ", names);
-  }
-
-  private void OnEnginesChanged(IReadOnlyCollection<Guid>? engineIds)
-  {
-    _engineIds = engineIds?.ToList() ?? [];
-  }
-
-  private string EngineName(Guid id)
-  {
-    return _engineOptions.FirstOrDefault(e => e.Id == id)?.Name ?? "";
-  }
-
-  private string PlatformName(Guid id)
-  {
-    return _platformOptions.FirstOrDefault(p => p.Id == id)?.Name ?? "";
-  }
-
-  private string? EmptyHint(IReadOnlyList<CatalogListItem> items)
-  {
-    return items.Count == 0 ? L["Track.EmptyHint"].Value : null;
-  }
-
-  private bool HasFormat(WorkFormat flag)
-  {
-    return _format.HasFlag(flag);
-  }
-
-  private void SetFormat(WorkFormat flag, bool value)
-  {
-    _format = value ? _format | flag : _format & ~flag;
-  }
-
-  private bool HasError(string key)
-  {
-    return _errors.ContainsKey(key);
-  }
-
-  private string? ErrorOf(string key)
-  {
-    return _errors.GetValueOrDefault(key);
-  }
-
-  private static IReadOnlyList<string> SplitLines(string? text)
-  {
-    return (text ?? "")
-      .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-      .ToList();
-  }
-
-  private async Task SaveAsync()
-  {
-    var input = new TrackInput(
-      _name ?? "",
-      _roleId,
-      _locationIds.ToList(),
-      _platformIds.ToList(),
-      _engineIds.ToList(),
-      SplitLines(_industries),
-      _titleKeywords.ToList(),
-      _titleStopWords.ToList(),
-      _format,
-      _languageId,
-      _positioning,
-      _primaryCvId,
-      _status,
-      _additionalRoleIds.ToList());
-
-    _saving = true;
-    try
-    {
-      var saved = _details is null
-        ? await TrackService.CreateAsync(input)
-        : await TrackService.UpdateAsync(_details.Id, input);
-
-      _errors = new Dictionary<string, string>();
-      _details = saved;
-      FillFields();
-      _reviewVersion++;
-      Snackbar.Add(L["Track.Saved"], Severity.Success);
-      if (Id != saved.Id)
+      if (autosave == _autosave)
       {
-        Navigation.NavigateTo($"/tracks/{saved.Id}");
+        _autosave = null;
       }
-    }
-    catch (ValidationFailedException exception)
-    {
-      _errors = exception.Errors;
-    }
-    catch (KeyNotFoundException)
-    {
-      _notFound = true;
-    }
-    finally
-    {
-      _saving = false;
     }
   }
 
   private async Task DeleteAsync()
   {
+    var autosave = _autosave!;
     var confirmed = await DialogService.ShowMessageBoxAsync(
       L["Track.DeleteTitle"],
-      L["Track.DeleteMessage", _details!.Name],
+      L["Track.DeleteMessage", autosave.Details.Name],
       yesText: L["Track.DeleteConfirm"],
       cancelText: L["Track.Cancel"]);
     if (confirmed != true)
@@ -474,7 +472,7 @@ else if (_loaded)
 
     try
     {
-      await TrackService.DeleteAsync(_details.Id);
+      await TrackService.DeleteAsync(autosave.Details.Id);
       Navigation.NavigateTo("/tracks");
     }
     catch (ValidationFailedException exception)
@@ -483,7 +481,25 @@ else if (_loaded)
     }
     catch (KeyNotFoundException)
     {
-      _notFound = true;
+      if (autosave == _autosave)
+      {
+        _autosave = null;
+      }
     }
+  }
+
+  private string? EmptyHint(IReadOnlyList<CatalogListItem> items)
+  {
+    return items.Count == 0 ? L["Track.EmptyHint"].Value : null;
+  }
+
+  private bool HasError(string key)
+  {
+    return _autosave!.Errors.ContainsKey(key);
+  }
+
+  private string? ErrorOf(string key)
+  {
+    return _autosave!.Errors.GetValueOrDefault(key);
   }
 }

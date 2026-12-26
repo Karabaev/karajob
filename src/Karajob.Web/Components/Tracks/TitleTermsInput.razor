@@ -6,7 +6,7 @@
     @foreach (var term in Values)
     {
       var value = term;
-      <MudChip T="string" Class="@ChipClass" Size="Size.Small" OnClose="() => Values.Remove(value)">@value</MudChip>
+      <MudChip T="string" Class="@ChipClass" Size="Size.Small" OnClose="() => RemoveAsync(value)">@value</MudChip>
     }
   </MudStack>
 </div>
@@ -35,10 +35,7 @@
   private async Task Commit()
   {
     var term = _text?.Trim();
-    if (!string.IsNullOrEmpty(term) && !Values.Contains(term, StringComparer.OrdinalIgnoreCase))
-    {
-      Values.Add(term);
-    }
+    _text = null;
 
     // A focused MudTextField ignores a new Value, so the visible text is cleared explicitly.
     if (_input is not null)
@@ -46,6 +43,13 @@
       await _input.ClearAsync();
     }
 
-    _text = null;
+    if (string.IsNullOrEmpty(term) || Values.Contains(term, StringComparer.OrdinalIgnoreCase)) return;
+
+    await ValuesChanged.InvokeAsync([.. Values, term]);
+  }
+
+  private Task RemoveAsync(string term)
+  {
+    return ValuesChanged.InvokeAsync(Values.Where(v => v != term).ToList());
   }
 }

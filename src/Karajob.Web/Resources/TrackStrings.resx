@@ -47,6 +47,11 @@
   <data name="Track.DeleteMessage" xml:space="preserve"><value>Track “{0}” will be deleted.</value></data>
   <data name="Track.DeleteConfirm" xml:space="preserve"><value>Delete</value></data>
   <data name="Track.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Track.Create" xml:space="preserve"><value>Create</value></data>
+  <data name="Track.NewHint" xml:space="preserve"><value>You can fill in the other fields on the next page.</value></data>
+  <data name="Track.ActivateTitle" xml:space="preserve"><value>Activate track?</value></data>
+  <data name="Track.ActivateMessage" xml:space="preserve"><value>This starts the track and fixes its start date.</value></data>
+  <data name="Track.ActivateConfirm" xml:space="preserve"><value>Activate</value></data>
   <data name="Status.Draft" xml:space="preserve"><value>Draft</value></data>
   <data name="Status.Active" xml:space="preserve"><value>Active</value></data>
   <data name="Status.Expanded" xml:space="preserve"><value>Expanded</value></data>
