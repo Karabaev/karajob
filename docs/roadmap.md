@@ -226,6 +226,8 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 - [x] #163 Telegram notifications: one bot (token in `.env`), a profile links its chat with a `/start` code from Profile Settings, a digest of new cards after each scan; outbound requests only.
 - [x] #164 Import companies with careers pages from JSON/CSV on the companies page: matched by domain, slug or alias, only empty careers URL / ATS board filled, new companies get the "needs review" mark (built here as `Company.NeedsReview`, cleared on a UI save). `karajob-company-research` filling the careers URL goes with #154.
 - [x] #188 Job board RSS feeds in the scan: an optional feed URL on a job board (RSS 2.0 / Atom), the same title filters, the job page's schema.org `JobPosting` for the company, full description and remote flag, new companies marked "needs review".
+- [x] #240 Active tracks without title keywords, which the scanner skips, are named on `/scans` (a warning for the last run and a count per run), and the keywords hint says so (the `AddScanRunSkippedTracks` migration).
+- [x] #241 A title keyword matches only from a word start: `Unity` no longer finds "Community", while "Unity3D" still fits.
 
 ### I. Board
 
