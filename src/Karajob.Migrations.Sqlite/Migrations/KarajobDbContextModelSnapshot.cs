@@ -1003,6 +1003,10 @@ namespace Karajob.Migrations.Sqlite.Migrations
                     b.Property<int>("PostingsFound")
                         .HasColumnType("INTEGER");
 
+                    b.PrimitiveCollection<string>("SkippedTracks")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("TEXT");
 

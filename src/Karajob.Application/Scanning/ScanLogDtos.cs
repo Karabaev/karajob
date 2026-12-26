@@ -13,4 +13,5 @@ public record ScanRunItem(
   int BoardsScanned,
   int PostingsFound,
   int CardsAdded,
+  IReadOnlyList<string> SkippedTracks,
   IReadOnlyList<ScanErrorItem> Errors);
