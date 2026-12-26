@@ -34,6 +34,10 @@
       </MudTooltip>
     }
   </div>
+  @if (!string.IsNullOrWhiteSpace(HelperText))
+  {
+    <MudText Class="commit-field-helper mud-text-secondary" Typo="Typo.caption" HtmlTag="div">@HelperText</MudText>
+  }
   @if (_dirty)
   {
     <div class="commit-field-toolbar">
@@ -57,6 +61,7 @@
   private bool _expanded;
 
   [Parameter] public string? Label { get; set; }
+  [Parameter] public string? HelperText { get; set; }
   [Parameter] public string? Value { get; set; }
   [Parameter] public string? Class { get; set; }
   [Parameter] public EventCallback<string?> OnSave { get; set; }

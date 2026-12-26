@@ -10,7 +10,7 @@ public static class ConversionPercent
   public static int ToPermille(decimal percent)
   {
     // Out-of-range input must reach the service as a validation error, not crash the circuit with OverflowException.
-    var permille = Math.Round(percent * 10m, MidpointRounding.AwayFromZero);
-    return (int)Math.Clamp(permille, int.MinValue, int.MaxValue);
+    var bounded = Math.Clamp(percent, int.MinValue / 10m, int.MaxValue / 10m);
+    return (int)Math.Round(bounded * 10m, MidpointRounding.AwayFromZero);
   }
 }

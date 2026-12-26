@@ -50,6 +50,24 @@ public class CommitMarkdownFieldTests : IAsyncLifetime
   }
 
   [Fact]
+  public void Render_HelperText_ShowsIt()
+  {
+    var cut = Context.Render<CommitMarkdownField>(p => p.Add(c => c.HelperText, "Say why"));
+
+    Assert.Equal("Say why", cut.Find(".commit-field-helper").TextContent.Trim());
+  }
+
+  [Theory]
+  [InlineData(null)]
+  [InlineData("  ")]
+  public void Render_NoHelperText_HasNoHelperElement(string? helperText)
+  {
+    var cut = Context.Render<CommitMarkdownField>(p => p.Add(c => c.HelperText, helperText));
+
+    Assert.Empty(cut.FindAll(".commit-field-helper"));
+  }
+
+  [Fact]
   public void Render_Default_HasNoToolbar()
   {
     var cut = Context.Render<CommitMarkdownField>(p => p.Add(c => c.Value, "text"));
