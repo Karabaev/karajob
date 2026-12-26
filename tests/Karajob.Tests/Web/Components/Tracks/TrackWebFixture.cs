@@ -44,15 +44,21 @@ public abstract class TrackWebFixture : IAsyncLifetime
   protected async Task<TrackDetails> WaitForTrackAsync(Guid id, Func<TrackDetails, bool> done)
   {
     var deadline = DateTime.UtcNow.AddSeconds(3);
-    var found = await Service.FindAsync(id);
+    var found = await ReadAsync(() => Service.FindAsync(id));
     while (DateTime.UtcNow < deadline && !done(found!))
     {
       await Task.Delay(50);
-      found = await Service.FindAsync(id);
+      found = await ReadAsync(() => Service.FindAsync(id));
     }
 
     Assert.True(done(found!), "The track was not saved as expected.");
     return found!;
+  }
+
+  // The test database is one connection; reading on the renderer's thread keeps it from being used while the page saves.
+  private Task<T> ReadAsync<T>(Func<Task<T>> read)
+  {
+    return Context.Renderer.Dispatcher.InvokeAsync(read);
   }
 
   public async Task InitializeAsync()

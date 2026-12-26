@@ -52,16 +52,22 @@ public abstract class CompanyWebFixture : IAsyncLifetime
   protected async Task<CompanyDetails> WaitForCompanyAsync(Func<CompanyDetails, bool> done, string slug = "pixel-forge")
   {
     var deadline = DateTime.UtcNow.AddSeconds(3);
-    var found = await Service.FindBySlugAsync(slug);
+    var found = await ReadAsync(() => Service.FindBySlugAsync(slug));
     while (DateTime.UtcNow < deadline && (found is null || !done(found)))
     {
       await Task.Delay(50);
-      found = await Service.FindBySlugAsync(slug);
+      found = await ReadAsync(() => Service.FindBySlugAsync(slug));
     }
 
     Assert.NotNull(found);
     Assert.True(done(found), "The company was not saved as expected.");
     return found;
+  }
+
+  // The test database is one connection; reading on the renderer's thread keeps it from being used while the page saves.
+  private Task<T> ReadAsync<T>(Func<Task<T>> read)
+  {
+    return Context.Renderer.Dispatcher.InvokeAsync(read);
   }
 
   public async Task InitializeAsync()
