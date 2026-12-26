@@ -8,6 +8,7 @@ using Karajob.Infrastructure.Persistence;
 using Karajob.Infrastructure.Users;
 using Karajob.Tests.Application;
 using Karajob.Tests.Infrastructure.Persistence;
+using Karajob.Tests.Web.Components.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Services;
 
@@ -20,6 +21,20 @@ public abstract class SettingsWebFixture : IAsyncLifetime
   protected SearchGoalService Service { get; private set; } = null!;
   protected CatalogService Catalogs { get; private set; } = null!;
   protected StubDatabaseTransfer Transfer { get; } = new();
+
+  // The test database is one connection; reading on the renderer's thread keeps it from being used while the page saves.
+  protected Task<SearchGoalDetails> ReadGoalAsync()
+  {
+    return Context.Renderer.Dispatcher.InvokeAsync(() => Service.GetAsync());
+  }
+
+  protected async Task<SearchGoalDetails> WaitForGoalAsync(Func<SearchGoalDetails, bool> predicate)
+  {
+    var details = await Context.WaitForStoredAsync(() => Service.GetAsync(), predicate);
+
+    Assert.True(predicate(details), "Settings were not persisted in time.");
+    return details;
+  }
 
   public async Task InitializeAsync()
   {

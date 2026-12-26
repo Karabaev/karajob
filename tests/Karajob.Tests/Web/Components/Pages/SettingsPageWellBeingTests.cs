@@ -2,7 +2,6 @@ using Bunit;
 using Karajob.Application.Goals;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Tests.Web.Components.Settings;
-using Karajob.Tests.Web.Components.Shared;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using SettingsPage = Karajob.Web.Components.Pages.Settings;
@@ -30,26 +29,22 @@ public class SettingsPageWellBeingTests : SettingsWebFixture
   }
 
   [Fact]
-  public async Task Save_ChangedThreshold_PersistsThroughSearchGoalService()
+  public async Task Edit_Threshold_PersistsThroughSearchGoalService()
   {
     var cut = Context.Render<SettingsPage>();
     cut.WaitForElement(".settings-wellbeing-threshold");
     await cut.InvokeAsync(() => Numeric(cut).Instance.ValueChanged.InvokeAsync(5));
-
-    cut.Find(".settings-save").Click();
 
     var saved = await WaitForGoalAsync(g => g.WellBeingThreshold == 5);
     Assert.Equal(5, saved.WellBeingThreshold);
   }
 
   [Fact]
-  public async Task Save_ThresholdChanged_KeepsOtherSettings()
+  public async Task Edit_Threshold_KeepsOtherSettings()
   {
     var cut = Context.Render<SettingsPage>();
     cut.WaitForElement(".settings-wellbeing-threshold");
     await cut.InvokeAsync(() => Numeric(cut).Instance.ValueChanged.InvokeAsync(3));
-
-    cut.Find(".settings-save").Click();
 
     var saved = await WaitForGoalAsync(g => g.WellBeingThreshold == 3);
     Assert.Equal(10, saved.WeeklyApplicationTarget);
@@ -60,16 +55,14 @@ public class SettingsPageWellBeingTests : SettingsWebFixture
   [Theory]
   [InlineData(0)]
   [InlineData(6)]
-  public async Task Save_ThresholdOutOfRange_DoesNotSaveAndMarksFieldInvalid(int value)
+  public async Task Edit_ThresholdOutOfRange_DoesNotSaveAndMarksFieldInvalid(int value)
   {
     var cut = Context.Render<SettingsPage>();
     cut.WaitForElement(".settings-wellbeing-threshold");
     await cut.InvokeAsync(() => Numeric(cut).Instance.ValueChanged.InvokeAsync(value));
 
-    cut.Find(".settings-save").Click();
-
     cut.WaitForAssertion(() => Assert.True(Numeric(cut).Instance.Error));
-    Assert.Equal(2, (await Service.GetAsync()).WellBeingThreshold);
+    Assert.Equal(2, (await ReadGoalAsync()).WellBeingThreshold);
   }
 
   private async Task StoreThresholdAsync(int threshold)
@@ -78,14 +71,6 @@ public class SettingsPageWellBeingTests : SettingsWebFixture
     var goal = await context.SearchGoals.SingleAsync();
     goal.WellBeingThreshold = threshold;
     await context.SaveChangesAsync();
-  }
-
-  private async Task<SearchGoalDetails> WaitForGoalAsync(Func<SearchGoalDetails, bool> predicate)
-  {
-    var details = await Context.WaitForStoredAsync(() => Service.GetAsync(), predicate);
-
-    Assert.True(predicate(details), "Settings were not persisted in time.");
-    return details;
   }
 
   private static IRenderedComponent<MudNumericField<int>> Numeric(IRenderedComponent<SettingsPage> cut)

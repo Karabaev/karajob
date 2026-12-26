@@ -3,14 +3,14 @@ using Karajob.Application.Catalogs;
 using Karajob.Application.Goals;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Tests.Web.Components.Settings;
-using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.Catalogs;
+using Karajob.Web.Components.Shared;
 using MudBlazor;
 using SettingsPage = Karajob.Web.Components.Pages.Settings;
 
 namespace Karajob.Tests.Web.Components.Pages;
 
-public class SettingsPageTests : SettingsWebFixture
+public partial class SettingsPageTests : SettingsWebFixture
 {
   [Fact]
   public void Render_DefaultGoal_ShowsDefaultThresholds()
@@ -51,12 +51,12 @@ public class SettingsPageTests : SettingsWebFixture
 
     cut.WaitForAssertion(() =>
     {
-      Assert.Equal<Guid?>(SeedData.UnrealDeveloperRoleId, RoleSelect(cut).Instance.Value);
+      Assert.Equal<Guid?>(SeedData.UnrealDeveloperRoleId, RoleField(cut).Instance.Value);
       Assert.Equal(
         new[] { SeedData.EuLocationId, SeedData.SerbiaLocationId }.Order(),
         LocationsField(cut).Instance.Values.Order());
-      Assert.Equal("Gamedev", Text(cut, "settings-industries").Instance.Value);
-      Assert.Equal("Remote", Text(cut, "settings-must-have").Instance.Value);
+      Assert.Equal("Gamedev", CommitField(cut, "settings-industries").Instance.Value);
+      Assert.Equal("Remote", CommitField(cut, "settings-must-have").Instance.Value);
       Assert.Equal(17, Numeric<int>(cut, "settings-weekly-target").Instance.Value);
       Assert.Equal(new DateTime(2027, 3, 1), DeadlinePicker(cut).Instance.Date);
       Assert.Equal(6000L, Numeric<long?>(cut, "settings-income").Instance.Value);
@@ -69,31 +69,29 @@ public class SettingsPageTests : SettingsWebFixture
   }
 
   [Fact]
-  public async Task Save_ChangedNumbers_PersistsWeeklyTargetAndConversionAsPermille()
+  public async Task Edit_Numbers_PersistsWeeklyTargetAndConversionAsPermille()
   {
     var cut = Context.Render<SettingsPage>();
     cut.WaitForElement(".settings-weekly-target");
     await SetNumericAsync<int>(cut, "settings-weekly-target", 15);
     await SetNumericAsync<decimal>(cut, "settings-conversion-threshold", 4.5m);
 
-    cut.Find(".settings-save").Click();
-
-    var saved = await WaitForGoalAsync(g => g.WeeklyApplicationTarget == 15);
-    Assert.Equal(45, saved.ConversionThresholdPermille);
+    var saved = await WaitForGoalAsync(g => g.ConversionThresholdPermille == 45);
+    Assert.Equal(15, saved.WeeklyApplicationTarget);
     Assert.Equal(10, saved.MarketThresholdPerWeek);
     Assert.Equal(30, saved.MinSampleSize);
     Assert.Equal(14, saved.MaturationDays);
   }
 
   [Fact]
-  public async Task Save_AllFieldsChanged_PersistsEveryField()
+  public async Task Edit_EveryField_PersistsEveryField()
   {
     var cut = Context.Render<SettingsPage>();
     cut.WaitForElement(".settings-role");
-    await cut.InvokeAsync(() => RoleSelect(cut).Instance.ValueChanged.InvokeAsync(SeedData.UnityDeveloperRoleId));
+    await cut.InvokeAsync(() => RoleField(cut).Instance.ValueChanged.InvokeAsync(SeedData.UnityDeveloperRoleId));
     await cut.InvokeAsync(() => LocationsField(cut).Instance.ValuesChanged.InvokeAsync([SeedData.EuLocationId, SeedData.UsaLocationId]));
-    await SetTextAsync(cut, "settings-industries", " Gamedev ");
-    await SetTextAsync(cut, "settings-must-have", "Remote");
+    SaveCommitField(cut, "settings-industries", " Gamedev ");
+    SaveCommitField(cut, "settings-must-have", "Remote");
     await SetNumericAsync<int>(cut, "settings-weekly-target", 12);
     await cut.InvokeAsync(() => DeadlinePicker(cut).Instance.DateChanged.InvokeAsync(new DateTime(2027, 2, 1)));
     await SetNumericAsync<long?>(cut, "settings-income", 5000);
@@ -103,13 +101,12 @@ public class SettingsPageTests : SettingsWebFixture
     await SetNumericAsync<int>(cut, "settings-min-sample", 40);
     await SetNumericAsync<int>(cut, "settings-maturation-days", 30);
 
-    cut.Find(".settings-save").Click();
-
-    var saved = await WaitForGoalAsync(g => g.WeeklyApplicationTarget == 12);
+    var saved = await WaitForGoalAsync(g => g.MaturationDays == 30);
     Assert.Equal(SeedData.UnityDeveloperRoleId, saved.RoleId);
     Assert.Equal(new[] { SeedData.EuLocationId, SeedData.UsaLocationId }.Order(), saved.LocationIds.Order());
     Assert.Equal("Gamedev", saved.Industries);
     Assert.Equal("Remote", saved.MustHave);
+    Assert.Equal(12, saved.WeeklyApplicationTarget);
     Assert.Equal(new DateOnly(2027, 2, 1), saved.Deadline);
     Assert.Equal(5000, saved.DesiredMonthlyIncome);
     Assert.Equal("USD", saved.IncomeCurrency);
@@ -161,13 +158,11 @@ public class SettingsPageTests : SettingsWebFixture
   }
 
   [Fact]
-  public async Task Save_PlatformsSelected_PersistsPlatforms()
+  public async Task Edit_PlatformsSelected_PersistsPlatforms()
   {
     var cut = Context.Render<SettingsPage>();
     cut.WaitForElement(".settings-role");
     await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.VrPlatformId, SeedData.WebPlatformId]));
-
-    cut.Find(".settings-save").Click();
 
     var saved = await WaitForGoalAsync(g => g.PlatformIds.Count == 2);
     Assert.Equal(new[] { SeedData.VrPlatformId, SeedData.WebPlatformId }.Order(), saved.PlatformIds.Order());
@@ -202,14 +197,12 @@ public class SettingsPageTests : SettingsWebFixture
   }
 
   [Fact]
-  public async Task Save_CurrencyChosenFromSelect_PersistsCode()
+  public async Task Edit_CurrencyChosenFromSelect_PersistsCode()
   {
     var cut = Context.Render<SettingsPage>();
     cut.WaitForElement(".settings-income");
     await SetNumericAsync<long?>(cut, "settings-income", 4000);
     await SelectCurrencyAsync(cut, "EUR");
-
-    cut.Find(".settings-save").Click();
 
     var saved = await WaitForGoalAsync(g => g.DesiredMonthlyIncome == 4000);
     Assert.Equal("EUR", saved.IncomeCurrency);
@@ -257,83 +250,14 @@ public class SettingsPageTests : SettingsWebFixture
   }
 
   [Fact]
-  public async Task Save_EnginesSelected_PersistsEngines()
+  public async Task Edit_EnginesSelected_PersistsEngines()
   {
     var cut = Context.Render<SettingsPage>();
     cut.WaitForElement(".settings-role");
     await cut.InvokeAsync(() => EnginesSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.DefoldEngineId, SeedData.UnrealEngineId]));
 
-    cut.Find(".settings-save").Click();
-
     var saved = await WaitForGoalAsync(g => g.EngineIds.Count == 2);
     Assert.Equal(new[] { SeedData.DefoldEngineId, SeedData.UnrealEngineId }.Order(), saved.EngineIds.Order());
-  }
-
-  [Fact]
-  public async Task Save_MinSampleZero_DoesNotSaveAndMarksFieldInvalid()
-  {
-    var cut = Context.Render<SettingsPage>();
-    cut.WaitForElement(".settings-min-sample");
-    await SetNumericAsync<int>(cut, "settings-weekly-target", 15);
-    await SetNumericAsync<int>(cut, "settings-min-sample", 0);
-
-    cut.Find(".settings-save").Click();
-
-    cut.WaitForAssertion(() => Assert.True(Numeric<int>(cut, "settings-min-sample").Instance.Error));
-    var stored = await Service.GetAsync();
-    Assert.Equal(10, stored.WeeklyApplicationTarget);
-    Assert.Equal(30, stored.MinSampleSize);
-  }
-
-  [Fact]
-  public async Task Save_IncomeWithoutCurrency_DoesNotSave()
-  {
-    var cut = Context.Render<SettingsPage>();
-    cut.WaitForElement(".settings-income");
-    await SetNumericAsync<long?>(cut, "settings-income", 5000);
-
-    cut.Find(".settings-save").Click();
-
-    cut.WaitForAssertion(() => Assert.True(CurrencySelect(cut).Instance.Error));
-    Assert.Null((await Service.GetAsync()).DesiredMonthlyIncome);
-  }
-
-  [Fact]
-  public async Task Save_CurrencyWithoutIncome_DoesNotSaveAndMarksIncomeInvalid()
-  {
-    var cut = Context.Render<SettingsPage>();
-    cut.WaitForElement(".settings-currency");
-    await SetNumericAsync<int>(cut, "settings-weekly-target", 15);
-    await SelectCurrencyAsync(cut, "EUR");
-
-    cut.Find(".settings-save").Click();
-
-    cut.WaitForAssertion(() => Assert.True(Numeric<long?>(cut, "settings-income").Instance.Error));
-    Assert.Equal("EUR", CurrencySelect(cut).Instance.Value);
-    var stored = await Service.GetAsync();
-    Assert.Equal(10, stored.WeeklyApplicationTarget);
-    Assert.Null(stored.IncomeCurrency);
-  }
-
-  [Fact]
-  public async Task Save_HugeConversionPercent_ShowsValidationErrorInsteadOfCrashing()
-  {
-    var cut = Context.Render<SettingsPage>();
-    cut.WaitForElement(".settings-conversion-threshold");
-    await SetNumericAsync<decimal>(cut, "settings-conversion-threshold", 300_000_000m);
-
-    cut.Find(".settings-save").Click();
-
-    cut.WaitForAssertion(() => Assert.True(Numeric<decimal>(cut, "settings-conversion-threshold").Instance.Error));
-    Assert.Equal(30, (await Service.GetAsync()).ConversionThresholdPermille);
-  }
-
-  private async Task<SearchGoalDetails> WaitForGoalAsync(Func<SearchGoalDetails, bool> predicate)
-  {
-    var details = await Context.WaitForStoredAsync(() => Service.GetAsync(), predicate);
-
-    Assert.True(predicate(details), "Settings were not persisted in time.");
-    return details;
   }
 
   private static async Task SetNumericAsync<T>(IRenderedComponent<SettingsPage> cut, string cssClass, T value)
@@ -342,23 +266,28 @@ public class SettingsPageTests : SettingsWebFixture
     await cut.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync(value));
   }
 
-  private static async Task SetTextAsync(IRenderedComponent<SettingsPage> cut, string cssClass, string value)
-  {
-    var field = Text(cut, cssClass);
-    await cut.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync(value));
-  }
-
   private static IRenderedComponent<MudNumericField<T>> Numeric<T>(IRenderedComponent<SettingsPage> cut, string cssClass)
   {
     return cut.FindComponents<MudNumericField<T>>().Single(c => c.Instance.Class?.Contains(cssClass) == true);
   }
 
-  private static IRenderedComponent<MudTextField<string>> Text(IRenderedComponent<SettingsPage> cut, string cssClass)
+  private static IRenderedComponent<CommitMarkdownField> CommitField(IRenderedComponent<SettingsPage> cut, string cssClass)
   {
-    return cut.FindComponents<MudTextField<string>>().Single(c => c.Instance.Class?.Contains(cssClass) == true);
+    return Assert.Single(cut.FindComponents<CommitMarkdownField>(), c => c.Instance.Class?.Contains(cssClass) == true);
   }
 
-  private static async Task SelectCurrencyAsync(IRenderedComponent<SettingsPage> cut, string code)
+  private static void TypeInCommitField(IRenderedComponent<SettingsPage> cut, string cssClass, string value)
+  {
+    CommitField(cut, cssClass).Find("textarea").Input(value);
+  }
+
+  private static void SaveCommitField(IRenderedComponent<SettingsPage> cut, string cssClass, string value)
+  {
+    TypeInCommitField(cut, cssClass, value);
+    cut.WaitForElement($".{cssClass} .commit-field-save").Click();
+  }
+
+  private static async Task SelectCurrencyAsync(IRenderedComponent<SettingsPage> cut, string? code)
   {
     await cut.InvokeAsync(() => CurrencySelect(cut).Instance.ValueChanged.InvokeAsync(code));
   }
@@ -395,7 +324,7 @@ public class SettingsPageTests : SettingsWebFixture
   }
 
   [Fact]
-  public async Task Save_GoalLocationPickedAndChipRemoved_PersistsTheRest()
+  public async Task Edit_GoalLocationPickedAndChipRemoved_PersistsTheRest()
   {
     await Service.UpdateAsync(new SearchGoalInput(
       null,
@@ -423,7 +352,6 @@ public class SettingsPageTests : SettingsWebFixture
     var eu = LocationsField(cut).FindComponents<MudChip<Guid>>().Single(c => c.Markup.Contains("EU"));
     eu.Find(".mud-chip-close-button").Click();
     cut.WaitForAssertion(() => Assert.Equal([SeedData.SerbiaLocationId], LocationsField(cut).Instance.Values));
-    cut.Find(".settings-save").Click();
 
     await WaitForGoalAsync(g => g.LocationIds.SequenceEqual([SeedData.SerbiaLocationId]));
   }
@@ -438,9 +366,9 @@ public class SettingsPageTests : SettingsWebFixture
     return cut.FindComponents<CatalogMultiAutocomplete>().Single(c => c.Instance.Class?.Contains("settings-engines") == true);
   }
 
-  private static IRenderedComponent<MudSelect<Guid?>> RoleSelect(IRenderedComponent<SettingsPage> cut)
+  private static IRenderedComponent<CatalogAutocomplete> RoleField(IRenderedComponent<SettingsPage> cut)
   {
-    return cut.FindComponents<MudSelect<Guid?>>().Single(c => c.Instance.Class?.Contains("settings-role") == true);
+    return Assert.Single(cut.FindComponents<CatalogAutocomplete>(), c => c.Instance.Class?.Contains("settings-role") == true);
   }
 
   private static IRenderedComponent<CatalogMultiAutocomplete> PlatformsSelect(IRenderedComponent<SettingsPage> cut)
