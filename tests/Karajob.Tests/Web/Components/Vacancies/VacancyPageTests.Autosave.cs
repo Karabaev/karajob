@@ -171,6 +171,29 @@ public partial class VacancyPageTests
     Assert.Equal(5000, found.SalaryMin);
   }
 
+  [Theory]
+  [InlineData("vacancy-salary-min")]
+  [InlineData("vacancy-salary-max")]
+  [InlineData("vacancy-salary-currency")]
+  public async Task Blur_InvalidSalaryRange_KeepsErrorUntilCorrected(string field)
+  {
+    var created = await Vacancies.CreateAsync(
+      Input("https://example.com/jobs/1") with { SalaryMin = 5000, SalaryCurrency = "RUB" });
+    var cut = Context.Render<VacancyPage>(p => p.Add(c => c.Id, created.Id));
+    cut.WaitForElement(".vacancy-salary-max input").Change("3000");
+    cut.WaitForElement($".{field} .mud-input-error");
+
+    cut.Find($".{field} input").Blur();
+
+    Assert.NotEmpty(cut.FindAll($".{field} .mud-input-error"));
+
+    cut.Find(".vacancy-salary-max input").Change("7000");
+    cut.Find(".vacancy-salary-max input").Blur();
+
+    await WaitForVacancyAsync(created.Id, v => v.SalaryMax == 7000);
+    cut.WaitForAssertion(() => Assert.Empty(cut.FindAll($".{field} .mud-input-error")));
+  }
+
   [Fact]
   public async Task Select_TrackOfAnotherRole_ShowsInlineErrorKeepsSelectionAndStoresNothing()
   {
