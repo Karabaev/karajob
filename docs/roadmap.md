@@ -264,6 +264,10 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 
 - [x] #242 Company and track pages in the style of the vacancy card: every field autosaves on its own (an invalid field does not block the others), Save/Cancel text editors for the description, note and positioning, short creation pages (`/companies/new`, `/tracks/new`). An edit no longer clears "Needs review" (a "Mark as reviewed" button does), the company icon is read again only when its page changes or on request, and a track's first activation asks for confirmation.
 
+### Q. CI
+
+- [x] #246 Faster tests: the migrations are applied once per test run and every test gets its own copy of the migrated in-memory database, so the CI test job stays far from its timeout.
+
 ### Not in Phase 1
 
 `ILlmClient` and the `claude -p` worker, parsing a link with a button from the UI, CV adaptation with a button, LLM scoring of scanned postings, location and format filters in the scanner, hh.ru, the Contact entity, native Google Calendar sync from the app, a remote MCP connector with OAuth, form auto-filling, interview preparation. If you feel like adding something from this list along the way, write it into the backlog and move on.

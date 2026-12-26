@@ -7,14 +7,22 @@ namespace Karajob.Tests.Infrastructure.Persistence;
 
 public class SqliteTestDatabase : IAsyncDisposable
 {
+  // Applying every migration takes most of a second, so it runs once and each test gets a copy of the result.
+  private static readonly Lazy<Task<SqliteTestDatabase>> template = new(CreateMigratedAsync);
+
   private readonly SqliteConnection connection;
   private readonly DbContextOptions<KarajobDbContext> options;
 
   public static async Task<SqliteTestDatabase> CreateAsync()
   {
+    var source = await template.Value;
     var database = new SqliteTestDatabase();
-    await using var context = database.CreateContext(SeedData.OwnerId);
-    await context.Database.MigrateAsync();
+    // SqliteConnection is not thread-safe and test classes run in parallel.
+    lock (source.connection)
+    {
+      source.connection.BackupDatabase(database.connection);
+    }
+
     return database;
   }
 
@@ -26,6 +34,14 @@ public class SqliteTestDatabase : IAsyncDisposable
   public async ValueTask DisposeAsync()
   {
     await connection.DisposeAsync();
+  }
+
+  private static async Task<SqliteTestDatabase> CreateMigratedAsync()
+  {
+    var database = new SqliteTestDatabase();
+    await using var context = database.CreateContext(SeedData.OwnerId);
+    await context.Database.MigrateAsync();
+    return database;
   }
 
   private SqliteTestDatabase()
