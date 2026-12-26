@@ -17,12 +17,18 @@ public class FieldAutosave<TDetails, TInput>(
   public bool ShowSaved => _saved && Errors.Count == 0;
   public bool NotFound { get; private set; }
 
-  public async Task<bool> SaveAsync(Func<TInput, TInput> edit, params string[] fields)
+  public Task<bool> SaveAsync(Func<TInput, TInput> edit, params string[] fields)
+  {
+    return RunAsync(details => update(edit(toInput(details))), fields);
+  }
+
+  // Changes made through other service calls share the queue: a slow one returning older details would undo a save made meanwhile.
+  public async Task<bool> RunAsync(Func<TDetails, Task<TDetails>> change, params string[] fields)
   {
     await _gate.WaitAsync();
     try
     {
-      Details = await update(edit(toInput(Details)));
+      Details = await change(Details);
       Errors = ErrorsExcept(fields);
       _saved = true;
       return true;
@@ -53,6 +59,11 @@ public class FieldAutosave<TDetails, TInput>(
   public void Replace(TDetails fresh)
   {
     Details = fresh;
+  }
+
+  public void ClearErrors(params string[] fields)
+  {
+    Errors = Errors.Where(e => !fields.Contains(e.Key)).ToDictionary();
   }
 
   private Dictionary<string, string> ErrorsExcept(string[] fields)

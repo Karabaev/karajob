@@ -35,7 +35,7 @@ else if (_loaded && _autosave is not null)
       <MudSwitch T="bool" Class="company-blacklist" Label="@L["Page.Blacklist"]" Color="Color.Error"
                  Value="_blacklisted" ValueChanged="OnBlacklistChangedAsync" />
       <MudButton Class="company-delete" Size="Size.Small" Color="Color.Error" OnClick="DeleteAsync">@L["Page.DeleteCompany"]</MudButton>
-      @if (ShowSaved)
+      @if (_autosave.ShowSaved)
       {
         <MudText Class="company-saved mud-text-secondary" Typo="Typo.caption">@L["Page.Saved"]</MudText>
       }
@@ -148,7 +148,6 @@ else if (_loaded && _autosave is not null)
   private FieldAutosave<CompanyDetails, CompanyInput>? _autosave;
   private bool _loaded;
   private bool _notFound;
-  private bool _savedOutside;
   private bool _refreshingIcon;
   private string? _name;
   private string? _slug;
@@ -172,8 +171,6 @@ else if (_loaded && _autosave is not null)
 
   private string Title => IsNotFound ? L["Page.NotFound"].Value : _autosave?.Details.Name ?? "";
 
-  private bool ShowSaved => _savedOutside || _autosave!.ShowSaved;
-
   private bool IsBoardIncomplete => (_atsProvider is null) != string.IsNullOrWhiteSpace(_atsBoardSlug);
 
   // The same component instance is reused when the route changes, so load here, not in OnInitialized.
@@ -191,7 +188,6 @@ else if (_loaded && _autosave is not null)
     var slug = Slug;
     _loaded = false;
     _notFound = false;
-    _savedOutside = false;
     _refreshingIcon = false;
     _autosave = null;
     _locationOptions = await CatalogService.ListAsync(CatalogKind.Location);
@@ -255,7 +251,6 @@ else if (_loaded && _autosave is not null)
   private async Task<bool> SaveAsync(Func<CompanyInput, CompanyInput> edit, params string[] fields)
   {
     var autosave = _autosave!;
-    _savedOutside = false;
     var saved = await autosave.SaveAsync(edit, fields);
     return saved && autosave == _autosave;
   }
@@ -359,7 +354,11 @@ else if (_loaded && _autosave is not null)
 
   private async Task SaveBoardAsync()
   {
-    if (IsBoardIncomplete) return;
+    if (IsBoardIncomplete)
+    {
+      _autosave!.ClearErrors(nameof(CompanyInput.AtsBoardSlug), nameof(CompanyInput.AtsRegion));
+      return;
+    }
 
     var provider = _atsProvider;
     var slug = _atsBoardSlug;
@@ -401,7 +400,6 @@ else if (_loaded && _autosave is not null)
   private async Task SaveDescriptionAsync(string? description)
   {
     var autosave = _autosave!;
-    _savedOutside = false;
     var saved = await autosave.SaveAsync(input => input with { Description = description }, nameof(CompanyInput.Description));
     if (!saved && autosave.Errors.Count > 0)
     {
@@ -425,16 +423,16 @@ else if (_loaded && _autosave is not null)
   {
     var note = _note;
     var blacklisted = _blacklisted;
-    return SaveOutsideAsync(async autosave =>
+    return _autosave!.RunAsync(async details =>
     {
-      await CompanyService.SaveNoteAsync(autosave.Details.Id, note, blacklisted);
-      return autosave.Details with { Note = note, IsBlacklisted = blacklisted };
+      await CompanyService.SaveNoteAsync(details.Id, note, blacklisted);
+      return details with { Note = note, IsBlacklisted = blacklisted };
     });
   }
 
   private Task MarkReviewedAsync()
   {
-    return SaveOutsideAsync(autosave => CompanyService.MarkReviewedAsync(autosave.Details.Id));
+    return _autosave!.RunAsync(details => CompanyService.MarkReviewedAsync(details.Id));
   }
 
   private async Task RefreshIconAsync()
@@ -442,7 +440,7 @@ else if (_loaded && _autosave is not null)
     _refreshingIcon = true;
     try
     {
-      await SaveOutsideAsync(autosave => CompanyService.RefreshIconAsync(autosave.Details.Id));
+      await _autosave!.RunAsync(details => CompanyService.RefreshIconAsync(details.Id));
     }
     finally
     {
@@ -450,38 +448,13 @@ else if (_loaded && _autosave is not null)
     }
   }
 
-  private async Task SaveOutsideAsync(Func<FieldAutosave<CompanyDetails, CompanyInput>, Task<CompanyDetails>> save)
-  {
-    var autosave = _autosave!;
-    try
-    {
-      autosave.Replace(await save(autosave));
-      if (autosave == _autosave)
-      {
-        _savedOutside = true;
-      }
-    }
-    catch (KeyNotFoundException)
-    {
-      if (autosave == _autosave)
-      {
-        _notFound = true;
-      }
-    }
-  }
-
   private async Task RefreshProjectsAsync()
   {
-    var autosave = _autosave!;
-    var fresh = await CompanyService.FindBySlugAsync(autosave.Details.Slug);
-    if (fresh is not null)
+    await _autosave!.RunAsync(async details =>
     {
-      autosave.Replace(autosave.Details with { Projects = fresh.Projects });
-    }
-    else if (autosave == _autosave)
-    {
-      _notFound = true;
-    }
+      var fresh = await CompanyService.FindBySlugAsync(details.Slug) ?? throw new KeyNotFoundException($"Company {details.Id} was not found.");
+      return details with { Projects = fresh.Projects };
+    });
   }
 
   private bool HasError(string key)
@@ -489,11 +462,8 @@ else if (_loaded && _autosave is not null)
     return ErrorOf(key) is not null;
   }
 
-  // An incomplete board is not sent, so errors left from the last attempted pair no longer describe what is shown.
   private string? ErrorOf(string key)
   {
-    if (IsBoardIncomplete && key is nameof(CompanyInput.AtsBoardSlug) or nameof(CompanyInput.AtsRegion)) return null;
-
     return _autosave!.Errors.GetValueOrDefault(key);
   }
 
