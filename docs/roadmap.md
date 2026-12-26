@@ -260,6 +260,10 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 - [x] #230 National flags on countries (an optional country code on a location, images from flagcdn.com; the `AddLocationCountryCode` migration), icons at the start of the job board and country fields and lists, a searchable Location field on the vacancy card, and searchable country fields with flag chips on the track, settings and company pages.
 - [x] #236 Icons for engines, platforms and languages: an optional icon URL on an engine and a platform (editable on the Catalogs page, the `AddCatalogIconUrl` migration) with defaults by well-known name from the Simple Icons CDN, language flags by code, icons in the catalog lists, and chip pickers with icons for platforms and engines and autocompletes with icons for languages and the project engine.
 
+### P. Company and track pages
+
+- [x] #242 Company and track pages in the style of the vacancy card: every field autosaves on its own (an invalid field does not block the others), Save/Cancel text editors for the description, note and positioning, short creation pages (`/companies/new`, `/tracks/new`). An edit no longer clears "Needs review" (a "Mark as reviewed" button does), the company icon is read again only when its page changes or on request, and a track's first activation asks for confirmation.
+
 ### Not in Phase 1
 
 `ILlmClient` and the `claude -p` worker, parsing a link with a button from the UI, CV adaptation with a button, LLM scoring of scanned postings, location and format filters in the scanner, hh.ru, the Contact entity, native Google Calendar sync from the app, a remote MCP connector with OAuth, form auto-filling, interview preparation. If you feel like adding something from this list along the way, write it into the backlog and move on.
