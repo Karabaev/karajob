@@ -2,6 +2,7 @@ using Bunit;
 using Karajob.Application.Goals;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Tests.Web.Components.Settings;
+using Karajob.Tests.Web.Components.Shared;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using SettingsPage = Karajob.Web.Components.Pages.Settings;
@@ -81,13 +82,7 @@ public class SettingsPageWellBeingTests : SettingsWebFixture
 
   private async Task<SearchGoalDetails> WaitForGoalAsync(Func<SearchGoalDetails, bool> predicate)
   {
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var details = await Service.GetAsync();
-    while (DateTime.UtcNow < deadline && !predicate(details))
-    {
-      await Task.Delay(50);
-      details = await Service.GetAsync();
-    }
+    var details = await Context.WaitForStoredAsync(() => Service.GetAsync(), predicate);
 
     Assert.True(predicate(details), "Settings were not persisted in time.");
     return details;

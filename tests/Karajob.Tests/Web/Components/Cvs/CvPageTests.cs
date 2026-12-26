@@ -1,5 +1,6 @@
 using Bunit;
 using Karajob.Infrastructure.Persistence;
+using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.Cvs;
 using Microsoft.AspNetCore.Components.Forms;
 using MudBlazor;
@@ -162,13 +163,7 @@ public class CvPageTests : CvWebFixture
 
     cut.Find(".cv-save").Click();
 
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var items = await Service.ListAsync();
-    while (DateTime.UtcNow < deadline && items.Count == 0)
-    {
-      await Task.Delay(50);
-      items = await Service.ListAsync();
-    }
+    var items = await Context.WaitForStoredAsync(() => Service.ListAsync(), cvs => cvs.Count > 0);
 
     var item = Assert.Single(items);
     Assert.Equal("Fresh CV", item.Name);

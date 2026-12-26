@@ -1,6 +1,7 @@
 using Bunit;
 using Karajob.Domain.Tracks;
 using Karajob.Infrastructure.Persistence;
+using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.Tracks;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -67,13 +68,7 @@ public class NewTrackPageTests : TrackWebFixture
 
     cut.Find(".track-save").Click();
 
-    var deadline = DateTime.UtcNow.AddSeconds(3);
-    var items = await Service.ListAsync();
-    while (DateTime.UtcNow < deadline && items.Count == 0)
-    {
-      await Task.Delay(50);
-      items = await Service.ListAsync();
-    }
+    var items = await Context.WaitForStoredAsync(() => Service.ListAsync(), tracks => tracks.Count > 0);
 
     var saved = await Service.FindAsync(Assert.Single(items).Id);
     Assert.Equal("Unreal Developer EN", saved!.Name);

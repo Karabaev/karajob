@@ -4,6 +4,7 @@ using Karajob.Application.Cvs;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Tests.Infrastructure.Persistence;
 using Karajob.Tests.Web.Components.Cvs;
+using Karajob.Tests.Web.Components.Shared;
 using MudBlazor;
 using TagsPage = Karajob.Web.Components.Pages.Tags;
 
@@ -30,17 +31,9 @@ public class TagsPageTests : CvWebFixture
     input.Input(value);
   }
 
-  private async Task<IReadOnlyList<TagListItem>> WaitForTagsAsync(Func<IReadOnlyList<TagListItem>, bool> condition)
+  private Task<IReadOnlyList<TagListItem>> WaitForTagsAsync(Func<IReadOnlyList<TagListItem>, bool> condition)
   {
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var items = await Tags.ListAsync();
-    while (DateTime.UtcNow < deadline && !condition(items))
-    {
-      await Task.Delay(50);
-      items = await Tags.ListAsync();
-    }
-
-    return items;
+    return Context.WaitForStoredAsync(() => Tags.ListAsync(), condition);
   }
 
   [Fact]
