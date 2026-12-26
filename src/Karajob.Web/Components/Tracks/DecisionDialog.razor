@@ -26,15 +26,15 @@
             <MudRadio T="TrackDecisionKind" Value="kind">@TrackText.DecisionKind(kind)</MudRadio>
           }
         </MudRadioGroup>
-        <MudTextField T="string" Class="decision-reason" Label="@L["Decision.Reason"]" Lines="2" Sizing="InputSizing.Auto"
-                      Required="@(_kind == TrackDecisionKind.Disable)" @bind-Value="_reason"
-                      ShrinkLabel="@(!string.IsNullOrEmpty(_reason))"
-                      Error="HasError(nameof(DecisionInput.Reason))" ErrorText="@ErrorOf(nameof(DecisionInput.Reason))" />
+        <TextField Class="decision-reason" Label="@L["Decision.Reason"]" Lines="2" Sizing="InputSizing.Auto"
+                   Required="@(_kind == TrackDecisionKind.Disable)" @bind-Value="_reason"
+                   ShrinkLabel="@(!string.IsNullOrEmpty(_reason))"
+                   Error="HasError(nameof(DecisionInput.Reason))" ErrorText="@ErrorOf(nameof(DecisionInput.Reason))" />
         @if (_kind == TrackDecisionKind.Expand)
         {
-          <MudTextField T="string" Class="decision-changes" Label="@L["Decision.Changes"]" Lines="3" Sizing="InputSizing.Auto"
-                        Required="true" @bind-Value="_changes"
-                        Error="HasError(nameof(DecisionInput.Changes))" ErrorText="@ErrorOf(nameof(DecisionInput.Changes))" />
+          <TextField Class="decision-changes" Label="@L["Decision.Changes"]" Lines="3" Sizing="InputSizing.Auto"
+                     Required="true" @bind-Value="_changes"
+                     Error="HasError(nameof(DecisionInput.Changes))" ErrorText="@ErrorOf(nameof(DecisionInput.Changes))" />
         }
         @if (_kind == TrackDecisionKind.Disable && _options is not null)
         {

@@ -135,6 +135,22 @@ public class CatalogAutocompleteTests : IAsyncLifetime
   }
 
   [Fact]
+  public void Blur_RequiredWithError_KeepsErrorText()
+  {
+    var cut = context.Render<CatalogAutocomplete>(p => p
+      .Add(c => c.Items, Items)
+      .Add(c => c.Label, "Role")
+      .Add(c => c.Value, Unity.Id)
+      .Add(c => c.Required, true)
+      .Add(c => c.Error, true)
+      .Add(c => c.ErrorText, "Role was deleted"));
+
+    cut.Find("input").Blur();
+
+    Assert.Contains("Role was deleted", cut.Find(".mud-input-error").TextContent);
+  }
+
+  [Fact]
   public void Render_ShowIconsWithValue_ShowsFlagBeforeTheInput()
   {
     var cut = RenderFlags(Serbia.Id);
