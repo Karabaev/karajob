@@ -82,7 +82,7 @@ public partial class VacancyPageTests
     cut.WaitForElement(".vacancy-url input").Input("not a url");
     cut.WaitForElement(".vacancy-url .mud-input-error");
 
-    cut.Find(".vacancy-url input").Input("https://example.org/fixed");
+    await cut.InvokeAsync(() => cut.Find(".vacancy-url input").Input("https://example.org/fixed"));
 
     cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".vacancy-url .mud-input-error")));
     var found = await WaitForVacancyAsync(created.Id, v => v.Url == "https://example.org/fixed");
