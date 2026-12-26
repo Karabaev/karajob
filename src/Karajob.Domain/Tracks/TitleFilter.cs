@@ -42,19 +42,15 @@ public static partial class TitleFilter
   [GeneratedRegex(@"\s+")]
   private static partial Regex Whitespace();
 
-  // Short phrases must stand as whole words, so "QA" does not match inside another word.
+  // A phrase starts at a word start, so "Unity" is not found in "Community". The end is open ("Unity3D"),
+  // except for short phrases, which must stand as whole words: "Go" is not found in "Google".
   public static bool ContainsPhrase(string title, string part)
   {
-    if (part.Length > MaxWholeWordLength)
-    {
-      return title.Contains(part, StringComparison.OrdinalIgnoreCase);
-    }
-
+    var wholeWord = part.Length <= MaxWholeWordLength;
     var index = title.IndexOf(part, StringComparison.OrdinalIgnoreCase);
     while (index >= 0)
     {
-      var end = index + part.Length;
-      if (IsBoundary(title, index - 1) && IsBoundary(title, end))
+      if (IsBoundary(title, index - 1) && (!wholeWord || IsBoundary(title, index + part.Length)))
       {
         return true;
       }

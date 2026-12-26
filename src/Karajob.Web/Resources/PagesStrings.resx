@@ -145,6 +145,8 @@
   <data name="Pages.ScanPostings" xml:space="preserve"><value>Postings</value></data>
   <data name="Pages.ScanCards" xml:space="preserve"><value>New cards</value></data>
   <data name="Pages.ScanErrors" xml:space="preserve"><value>Errors</value></data>
+  <data name="Pages.ScanSkippedTracks" xml:space="preserve"><value>Skipped tracks</value></data>
+  <data name="Pages.ScanSkippedAlert" xml:space="preserve"><value>The last scan skipped active tracks without title keywords: {0}. Add keywords on the track page.</value></data>
   <data name="Pages.ScanManual" xml:space="preserve"><value>Manual</value></data>
   <data name="Pages.ScanScheduled" xml:space="preserve"><value>Scheduled</value></data>
   <data name="Pages.ScanFeedSource" xml:space="preserve"><value>RSS</value></data>

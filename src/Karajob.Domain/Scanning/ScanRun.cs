@@ -15,7 +15,14 @@ public class ScanRun : IUserOwned
   public int BoardsScanned { get; private set; }
   public int PostingsFound { get; private set; }
   public int CardsAdded { get; private set; }
+  // Track names as they were at scan time, so that the log survives a renamed or deleted track.
+  public List<string> SkippedTracks { get; private set; } = [];
   public IReadOnlyCollection<ScanRunError> Errors => errors;
+
+  public void AddSkippedTrack(string trackName)
+  {
+    SkippedTracks.Add(Require.NotBlank(trackName));
+  }
 
   public ScanRunError AddError(string companyName, AtsProvider? provider, string message)
   {

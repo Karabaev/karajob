@@ -33,9 +33,11 @@ public class ProfileScanService(
   public async Task ApplyAsync(ScanBatch batch, ScanTrigger trigger, CancellationToken cancellationToken = default)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-    var tracks = (await db.Tracks.AsNoTracking().OrderBy(t => t.CreatedAt).ThenBy(t => t.Id).ToListAsync(cancellationToken))
-      .Where(t => ActiveTracksRule.IsActive(t.Status) && t.TitleKeywords.Count > 0)
+    var activeTracks = (await db.Tracks.AsNoTracking().OrderBy(t => t.CreatedAt).ThenBy(t => t.Id).ToListAsync(cancellationToken))
+      .Where(t => ActiveTracksRule.IsActive(t.Status))
       .ToList();
+    // Without keywords every fetched posting would become a card, so an unconfigured track is skipped.
+    var tracks = activeTracks.Where(t => t.TitleKeywords.Count > 0).ToList();
 
     var known = await db.Vacancies.AsNoTracking()
       .Select(v => new { v.Url, v.ExternalProvider, v.ExternalPostingId })
@@ -55,6 +57,11 @@ public class ProfileScanService(
     var postingsFound = batch.Boards.Where(b => b.Result.IsSuccess).Sum(b => b.Result.Postings.Count)
       + batch.Feeds.Where(f => f.Result.IsSuccess).Sum(f => f.Result.Entries.Count);
     var run = new ScanRun(currentUser.UserId, trigger, batch.StartedAt, now, boardsScanned, postingsFound, cards.Added.Count);
+    foreach (var skipped in activeTracks.Except(tracks))
+    {
+      run.AddSkippedTrack(skipped.Name);
+    }
+
     foreach (var failed in batch.Boards.Where(b => !b.Result.IsSuccess))
     {
       run.AddError(failed.CompanyName, failed.Board.Provider, $"{failed.Result.Error}: {failed.Result.ErrorDetail}");

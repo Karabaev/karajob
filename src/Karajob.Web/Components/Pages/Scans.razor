@@ -30,6 +30,11 @@ else if (_runs.Count == 0)
 }
 else
 {
+  @if (_runs[0].SkippedTracks.Count > 0)
+  {
+    <MudAlert Class="scan-skipped-alert mb-4" Severity="Severity.Warning">@L["Pages.ScanSkippedAlert", string.Join(", ", _runs[0].SkippedTracks)]</MudAlert>
+  }
+
   <MudTable Items="_runs" Breakpoint="Breakpoint.Sm" Hover="true" Dense="true" RowClass="scan-row">
     <HeaderContent>
       <MudTh>@L["Pages.ScanStarted"]</MudTh>
@@ -37,6 +42,7 @@ else
       <MudTh>@L["Pages.ScanBoards"]</MudTh>
       <MudTh>@L["Pages.ScanPostings"]</MudTh>
       <MudTh>@L["Pages.ScanCards"]</MudTh>
+      <MudTh>@L["Pages.ScanSkippedTracks"]</MudTh>
       <MudTh>@L["Pages.ScanErrors"]</MudTh>
     </HeaderContent>
     <RowTemplate>
@@ -45,6 +51,26 @@ else
       <MudTd DataLabel="@L["Pages.ScanBoards"]">@context.BoardsScanned</MudTd>
       <MudTd DataLabel="@L["Pages.ScanPostings"]">@context.PostingsFound</MudTd>
       <MudTd DataLabel="@L["Pages.ScanCards"]">@context.CardsAdded</MudTd>
+      <MudTd DataLabel="@L["Pages.ScanSkippedTracks"]">
+        @if (context.SkippedTracks.Count == 0)
+        {
+          <span>0</span>
+        }
+        else
+        {
+          <MudTooltip>
+            <ChildContent>
+              <MudChip T="string" Class="scan-skipped" Size="Size.Small" Color="Color.Warning">@context.SkippedTracks.Count</MudChip>
+            </ChildContent>
+            <TooltipContent>
+              @foreach (var track in context.SkippedTracks)
+              {
+                <div>@track</div>
+              }
+            </TooltipContent>
+          </MudTooltip>
+        }
+      </MudTd>
       <MudTd DataLabel="@L["Pages.ScanErrors"]">
         @if (context.Errors.Count == 0)
         {

@@ -159,11 +159,19 @@ public class TrackRolesTests
   }
 
   [Fact]
-  public void RoleForTitle_LongNameInsideAWord_Matches()
+  public void RoleForTitle_LongNameAtWordStart_AllowsOpenEnd()
   {
     var track = CreateWith(Second);
 
     Assert.Equal(Second, track.RoleForTitle("Team of Designers", Names("Unity Developer", "Designer")));
+  }
+
+  [Fact]
+  public void RoleForTitle_LongNameInsideAWord_ReturnsPrimary()
+  {
+    var track = CreateWith(Second);
+
+    Assert.Equal(Primary, track.RoleForTitle("Community Manager", Names("Game Designer", "Unity")));
   }
 
   [Theory]
