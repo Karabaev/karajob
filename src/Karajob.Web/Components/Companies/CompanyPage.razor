@@ -1,4 +1,5 @@
 @page "/companies/{Slug}"
+@implements IDisposable
 @inject CompanyService CompanyService
 @inject CatalogService CatalogService
 @inject NavigationManager Navigation
@@ -35,7 +36,7 @@ else if (_loaded && _autosave is not null)
       <MudSwitch T="bool" Class="company-blacklist" Label="@L["Page.Blacklist"]" Color="Color.Error"
                  Value="_blacklisted" ValueChanged="OnBlacklistChangedAsync" />
       <MudButton Class="company-delete" Size="Size.Small" Color="Color.Error" OnClick="DeleteAsync">@L["Page.DeleteCompany"]</MudButton>
-      @if (_autosave.ShowSaved)
+      @if (_autosave.ShowSaved && !IsBoardIncomplete)
       {
         <MudText Class="company-saved mud-text-secondary" Typo="Typo.caption">@L["Page.Saved"]</MudText>
       }
@@ -50,7 +51,7 @@ else if (_loaded && _autosave is not null)
           <MudAlert Severity="Severity.Error">@general</MudAlert>
         }
 
-        <CommitMarkdownField Class="company-description" Label="@L["Page.Description"]" Value="@details.Description" OnSave="SaveDescriptionAsync" />
+        <CommitMarkdownField Class="company-description" Label="@L["Page.Description"]" Value="@_description" OnSave="SaveDescriptionAsync" />
         <CommitMarkdownField Class="company-note" Compact="true" Label="@L["Page.MyNote"]" Value="@_note" OnSave="SaveNoteAsync" />
 
         <MudPaper Class="pa-4">
@@ -148,8 +149,11 @@ else if (_loaded && _autosave is not null)
   private FieldAutosave<CompanyDetails, CompanyInput>? _autosave;
   private bool _loaded;
   private bool _notFound;
+  private string? _currentSlug;
+  private bool _careersPending;
   private bool _refreshingIcon;
   private string? _name;
+  private string? _description;
   private string? _slug;
   private string? _website;
   private string? _careersUrl;
@@ -178,18 +182,19 @@ else if (_loaded && _autosave is not null)
   // reloading would drop the unsaved note draft.
   protected override async Task OnParametersSetAsync()
   {
-    if (_loaded && Slug == _autosave?.Details.Slug) return;
+    if (_loaded && Slug == _currentSlug) return;
 
     await LoadAsync();
   }
 
   private async Task LoadAsync()
   {
-    var slug = Slug;
+    var slug = _currentSlug = Slug;
     _loaded = false;
     _notFound = false;
     _refreshingIcon = false;
     _autosave = null;
+    _careersPending = false;
     _locationOptions = await CatalogService.ListAsync(CatalogKind.Location);
     var details = await CompanyService.FindBySlugAsync(slug);
     if (slug != Slug) return;
@@ -201,7 +206,7 @@ else if (_loaded && _autosave is not null)
     else
     {
       var id = details.Id;
-      _autosave = new FieldAutosave<CompanyDetails, CompanyInput>(details, ToInput, input => CompanyService.UpdateAsync(id, input));
+      _autosave = new FieldAutosave<CompanyDetails, CompanyInput>(details, () => CompanyService.FindAsync(id), ToInput, input => CompanyService.UpdateAsync(id, input));
       FillFields(details);
     }
 
@@ -228,6 +233,7 @@ else if (_loaded && _autosave is not null)
   private void FillFields(CompanyDetails details)
   {
     _name = details.Name;
+    _description = details.Description;
     _slug = details.Slug;
     _website = details.Website;
     _careersUrl = details.CareersUrl;
@@ -278,6 +284,7 @@ else if (_loaded && _autosave is not null)
 
     if (saved != Slug)
     {
+      _currentSlug = saved;
       Navigation.NavigateTo($"/companies/{saved}", replace: true);
     }
   }
@@ -304,6 +311,8 @@ else if (_loaded && _autosave is not null)
   private async Task OnCareersUrlChangedAsync(string? url)
   {
     _careersUrl = url;
+    _careersPending = false;
+    var autosave = _autosave!;
     var board = AtsBoard.Detect(url);
     bool saved;
     if (board is null)
@@ -320,12 +329,21 @@ else if (_loaded && _autosave is not null)
         nameof(CompanyInput.CareersUrl), nameof(CompanyInput.AtsBoardSlug), nameof(CompanyInput.AtsRegion));
     }
 
-    if (!saved || _careersUrl != url) return;
-
-    _careersUrl = _autosave!.Details.CareersUrl;
-    if (board is not null)
+    if (!saved)
     {
-      FillBoardFields(_autosave.Details);
+      // Only the board was refused: the URL is stored together with the corrected board.
+      _careersPending = autosave == _autosave && board is not null && _careersUrl == url && !autosave.Errors.ContainsKey(nameof(CompanyInput.CareersUrl));
+      return;
+    }
+
+    if (_careersUrl == url)
+    {
+      _careersUrl = _autosave!.Details.CareersUrl;
+    }
+
+    if (board is not null && _atsProvider == board.Provider && _atsBoardSlug == board.Slug && _atsRegion == board.Region)
+    {
+      FillBoardFields(_autosave!.Details);
     }
   }
 
@@ -363,9 +381,17 @@ else if (_loaded && _autosave is not null)
     var provider = _atsProvider;
     var slug = _atsBoardSlug;
     var region = _atsRegion;
+    var careersUrl = _careersUrl;
+    var withCareers = _careersPending;
     var saved = await SaveAsync(
-      input => input with { AtsProvider = provider, AtsBoardSlug = slug, AtsRegion = region },
+      input => input with { CareersUrl = withCareers ? careersUrl : input.CareersUrl, AtsProvider = provider, AtsBoardSlug = slug, AtsRegion = region },
       nameof(CompanyInput.AtsBoardSlug), nameof(CompanyInput.AtsRegion));
+    if (saved && withCareers && _careersUrl == careersUrl)
+    {
+      _careersPending = false;
+      _careersUrl = _autosave!.Details.CareersUrl;
+    }
+
     if (saved && _atsProvider == provider && _atsBoardSlug == slug && _atsRegion == region)
     {
       FillBoardFields(_autosave!.Details);
@@ -399,48 +425,53 @@ else if (_loaded && _autosave is not null)
 
   private async Task SaveDescriptionAsync(string? description)
   {
+    // Set before the save: a value arriving after it would replace what is typed into the reopened editor.
+    _description = description;
     var autosave = _autosave!;
     var saved = await autosave.SaveAsync(input => input with { Description = description }, nameof(CompanyInput.Description));
-    if (!saved && autosave.Errors.Count > 0)
+    if (!saved && autosave.LastError is { } error)
     {
-      Snackbar.Add(autosave.Errors.Values.First(), Severity.Error);
+      Snackbar.Add(error, Severity.Error);
     }
   }
 
   private Task SaveNoteAsync(string? note)
   {
     _note = note;
-    return SaveNoteAndFlagAsync();
+    return SaveNoteAndFlagAsync(stored => (note, stored.IsBlacklisted));
   }
 
   private Task OnBlacklistChangedAsync(bool blacklisted)
   {
     _blacklisted = blacklisted;
-    return SaveNoteAndFlagAsync();
+    return SaveNoteAndFlagAsync(stored => (stored.Note, blacklisted));
   }
 
-  private Task SaveNoteAndFlagAsync()
+  private Task SaveNoteAndFlagAsync(Func<CompanyDetails, (string? Note, bool IsBlacklisted)> edit)
   {
-    var note = _note;
-    var blacklisted = _blacklisted;
-    return _autosave!.RunAsync(async details =>
+    var autosave = _autosave!;
+    return autosave.RunAsync(async () =>
     {
-      await CompanyService.SaveNoteAsync(details.Id, note, blacklisted);
-      return details with { Note = note, IsBlacklisted = blacklisted };
+      var stored = await autosave.ReloadAsync();
+      var (note, blacklisted) = edit(stored);
+      await CompanyService.SaveNoteAsync(stored.Id, note, blacklisted);
+      return await autosave.ReloadAsync();
     });
   }
 
   private Task MarkReviewedAsync()
   {
-    return _autosave!.RunAsync(details => CompanyService.MarkReviewedAsync(details.Id));
+    var id = _autosave!.Details.Id;
+    return _autosave!.RunAsync(() => CompanyService.MarkReviewedAsync(id));
   }
 
   private async Task RefreshIconAsync()
   {
+    var id = _autosave!.Details.Id;
     _refreshingIcon = true;
     try
     {
-      await _autosave!.RunAsync(details => CompanyService.RefreshIconAsync(details.Id));
+      await _autosave!.RunAsync(() => CompanyService.RefreshIconAsync(id));
     }
     finally
     {
@@ -448,13 +479,10 @@ else if (_loaded && _autosave is not null)
     }
   }
 
-  private async Task RefreshProjectsAsync()
+  private Task RefreshProjectsAsync()
   {
-    await _autosave!.RunAsync(async details =>
-    {
-      var fresh = await CompanyService.FindBySlugAsync(details.Slug) ?? throw new KeyNotFoundException($"Company {details.Id} was not found.");
-      return details with { Projects = fresh.Projects };
-    });
+    var autosave = _autosave!;
+    return autosave.RunAsync(autosave.ReloadAsync);
   }
 
   private bool HasError(string key)
@@ -500,8 +528,11 @@ else if (_loaded && _autosave is not null)
 
     try
     {
-      await CompanyService.DeleteAsync(autosave.Details.Id);
-      Navigation.NavigateTo("/companies");
+      await autosave.DeleteAsync(() => CompanyService.DeleteAsync(autosave.Details.Id));
+      if (autosave == _autosave)
+      {
+        Navigation.NavigateTo("/companies");
+      }
     }
     catch (ValidationFailedException exception)
     {
@@ -559,5 +590,11 @@ else if (_loaded && _autosave is not null)
     {
       await RefreshProjectsAsync();
     }
+  }
+
+  // Without a current autosave a save finishing after the page is left no longer touches it or navigates.
+  public void Dispose()
+  {
+    _autosave = null;
   }
 }

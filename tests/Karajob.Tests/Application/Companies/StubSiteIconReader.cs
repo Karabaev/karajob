@@ -6,10 +6,12 @@ internal class StubSiteIconReader : ISiteIconReader
 {
   public SiteIcon? Icon { get; set; }
   public List<string> RequestedUrls { get; } = [];
+  public Task Gate { get; set; } = Task.CompletedTask;
 
-  public Task<SiteIcon?> ReadIconAsync(string pageUrl, CancellationToken cancellationToken = default)
+  public async Task<SiteIcon?> ReadIconAsync(string pageUrl, CancellationToken cancellationToken = default)
   {
     RequestedUrls.Add(pageUrl);
-    return Task.FromResult(Icon);
+    await Gate;
+    return Icon;
   }
 }

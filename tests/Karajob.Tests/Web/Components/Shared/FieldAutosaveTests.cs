@@ -10,6 +10,7 @@ public class FieldAutosaveTests
   private record Input(string Name, string Note);
 
   private readonly List<Input> _updates = [];
+  private Details? _stored = new("name", "note");
   private Func<Input, Task<Details>> _update;
 
   [Fact]
@@ -153,10 +154,11 @@ public class FieldAutosaveTests
     var gate = new TaskCompletionSource();
     var autosave = Create();
 
-    var change = autosave.RunAsync(async details =>
+    var change = autosave.RunAsync(async () =>
     {
+      var older = _stored!;
       await gate.Task;
-      return details with { Note = "changed" };
+      return _stored = older with { Note = "changed" };
     });
     var edit = autosave.SaveAsync(i => i with { Name = "edited" }, "Name");
     gate.SetResult();
@@ -172,10 +174,71 @@ public class FieldAutosaveTests
   {
     var autosave = Create();
 
-    var saved = await autosave.RunAsync(_ => Task.FromException<Details>(new KeyNotFoundException()));
+    var saved = await autosave.RunAsync(() => Task.FromException<Details>(new KeyNotFoundException()));
 
     Assert.False(saved);
     Assert.True(autosave.NotFound);
+  }
+
+  [Fact]
+  public async Task SaveAsync_StoredValuesChangedElsewhere_KeepsThem()
+  {
+    var autosave = Create();
+    _stored = new Details("name", "changed elsewhere");
+
+    await autosave.SaveAsync(i => i with { Name = "New" }, "Name");
+
+    Assert.Equal(new Input("New", "changed elsewhere"), Assert.Single(_updates));
+  }
+
+  [Fact]
+  public async Task SaveAsync_RecordDeletedElsewhere_SetsNotFoundWithoutUpdating()
+  {
+    var autosave = Create();
+    _stored = null;
+
+    Assert.False(await autosave.SaveAsync(i => i, "Name"));
+
+    Assert.True(autosave.NotFound);
+    Assert.Empty(_updates);
+  }
+
+  [Fact]
+  public async Task SaveAsync_ValidationFailsBesideAnOlderError_ReportsItsOwnAsLast()
+  {
+    var autosave = Create();
+    Fail("Name");
+    await autosave.SaveAsync(i => i, "Name");
+    Fail("Note");
+
+    await autosave.SaveAsync(i => i, "Note");
+
+    Assert.Equal("Note is wrong", autosave.LastError);
+  }
+
+  [Fact]
+  public async Task DeleteAsync_WhileASaveIsRunning_WaitsForIt()
+  {
+    var gate = new TaskCompletionSource();
+    _update = async input =>
+    {
+      await gate.Task;
+      return new Details(input.Name, input.Note);
+    };
+    var autosave = Create();
+    var deleted = false;
+
+    var save = autosave.SaveAsync(i => i with { Name = "New" }, "Name");
+    var delete = autosave.DeleteAsync(() =>
+    {
+      deleted = true;
+      return Task.CompletedTask;
+    });
+
+    Assert.False(deleted);
+    gate.SetResult();
+    await Task.WhenAll(save, delete);
+    Assert.True(deleted);
   }
 
   [Fact]
@@ -194,11 +257,12 @@ public class FieldAutosaveTests
   {
     return new FieldAutosave<Details, Input>(
       new Details("name", "note"),
+      () => Task.FromResult(_stored),
       details => new Input(details.Name, details.Note),
-      input =>
+      async input =>
       {
         _updates.Add(input);
-        return _update(input);
+        return _stored = await _update(input);
       });
   }
 

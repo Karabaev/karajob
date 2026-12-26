@@ -1,4 +1,5 @@
 @page "/tracks/{Id:guid}"
+@implements IDisposable
 @inject TrackService TrackService
 @inject TrackDecisionService DecisionService
 @inject CatalogService CatalogService
@@ -60,7 +61,7 @@ else if (_loaded && _autosave is not null)
           {
             <MudAlert Severity="Severity.Error">@general</MudAlert>
           }
-          <CommitMarkdownField @key="details.Id" Class="track-positioning" Label="@L["Track.Positioning"]" Value="@details.Positioning" OnSave="SavePositioningAsync" />
+          <CommitMarkdownField @key="details.Id" Class="track-positioning" Label="@L["Track.Positioning"]" Value="@_positioning" OnSave="SavePositioningAsync" />
           @if (details.Status != TrackStatus.Draft)
           {
             <TrackCriteriaCard TrackId="details.Id" Version="_reviewVersion" />
@@ -155,6 +156,7 @@ else if (_loaded && _autosave is not null)
   private bool _loaded;
   private int _statusKey;
   private string? _name;
+  private string? _positioning;
   private Guid? _roleId;
   private IReadOnlyCollection<Guid> _additionalRoleIds = [];
   private Guid? _languageId;
@@ -167,6 +169,7 @@ else if (_loaded && _autosave is not null)
   private List<string> _titleStopWords = [];
   private Guid? _primaryCvId;
   private TrackStatus _status;
+  private TrackStatus _shownStatus;
   private IReadOnlyList<DecisionDetails> _decisions = [];
   private IReadOnlyList<CheckInDetails> _checkIns = [];
   private int _reviewVersion;
@@ -204,7 +207,7 @@ else if (_loaded && _autosave is not null)
     _checkIns = checkIns;
     if (details is not null)
     {
-      _autosave = new FieldAutosave<TrackDetails, TrackInput>(details, ToInput, input => TrackService.UpdateAsync(id, input));
+      _autosave = new FieldAutosave<TrackDetails, TrackInput>(details, () => TrackService.FindAsync(id), ToInput, input => TrackService.UpdateAsync(id, input));
       FillFields(details);
     }
 
@@ -233,6 +236,7 @@ else if (_loaded && _autosave is not null)
   private void FillFields(TrackDetails details)
   {
     _name = details.Name;
+    _positioning = details.Positioning;
     _roleId = details.RoleId;
     _additionalRoleIds = details.AdditionalRoleIds.ToList();
     _languageId = details.LanguageId;
@@ -244,7 +248,7 @@ else if (_loaded && _autosave is not null)
     _titleKeywords = details.TitleKeywords.ToList();
     _titleStopWords = details.TitleStopWords.ToList();
     _primaryCvId = details.PrimaryCvDocumentId;
-    _status = details.Status;
+    _status = _shownStatus = details.Status;
   }
 
   // False also when the page has moved to another track meanwhile, so the caller leaves its fields alone.
@@ -252,7 +256,10 @@ else if (_loaded && _autosave is not null)
   {
     var autosave = _autosave!;
     var saved = await autosave.SaveAsync(edit, [field, .. otherFields]);
-    return saved && autosave == _autosave;
+    if (!saved || autosave != _autosave) return false;
+
+    await SyncStatusAsync(autosave);
+    return true;
   }
 
   private async Task OnNameChangedAsync(string? name)
@@ -359,11 +366,13 @@ else if (_loaded && _autosave is not null)
 
   private async Task SavePositioningAsync(string? positioning)
   {
+    // Set before the save: a value arriving after it would replace what is typed into the reopened editor.
+    _positioning = positioning;
     var autosave = _autosave!;
     var saved = await SaveAsync(input => input with { Positioning = positioning }, nameof(TrackInput.Positioning));
-    if (!saved && autosave == _autosave && autosave.Errors.Count > 0)
+    if (!saved && autosave == _autosave && autosave.LastError is { } error)
     {
-      Snackbar.Add(autosave.Errors.Values.First(), Severity.Error);
+      Snackbar.Add(error, Severity.Error);
     }
   }
 
@@ -389,10 +398,21 @@ else if (_loaded && _autosave is not null)
     }
 
     _status = status;
-    if (await SaveAsync(input => input with { Status = status }, nameof(TrackInput.Status)))
-    {
-      _reviewVersion++;
-    }
+    await SaveAsync(input => input with { Status = status }, nameof(TrackInput.Status));
+  }
+
+  // The stored status can also change elsewhere, for example by a decision recorded through MCP.
+  private async Task SyncStatusAsync(FieldAutosave<TrackDetails, TrackInput> autosave)
+  {
+    var status = autosave.Details.Status;
+    if (status == _shownStatus) return;
+
+    var decisions = await DecisionService.ListDecisionsAsync(autosave.Details.Id);
+    if (autosave != _autosave) return;
+
+    _status = _shownStatus = status;
+    _decisions = decisions;
+    _reviewVersion++;
   }
 
   private static IEnumerable<TrackStatus> StatusOptions(TrackStatus current)
@@ -431,15 +451,14 @@ else if (_loaded && _autosave is not null)
 
     try
     {
-      await autosave.RunAsync(async details =>
-        await TrackService.FindAsync(details.Id) ?? throw new KeyNotFoundException($"Track {details.Id} was not found."));
+      await autosave.RunAsync(autosave.ReloadAsync);
       if (autosave.NotFound) return;
 
       var decisions = await DecisionService.ListDecisionsAsync(id);
       var checkIns = await DecisionService.ListCheckInsAsync(id);
       if (autosave != _autosave) return;
 
-      _status = autosave.Details.Status;
+      _status = _shownStatus = autosave.Details.Status;
       _decisions = decisions;
       _checkIns = checkIns;
       _reviewVersion++;
@@ -468,8 +487,11 @@ else if (_loaded && _autosave is not null)
 
     try
     {
-      await TrackService.DeleteAsync(autosave.Details.Id);
-      Navigation.NavigateTo("/tracks");
+      await autosave.DeleteAsync(() => TrackService.DeleteAsync(autosave.Details.Id));
+      if (autosave == _autosave)
+      {
+        Navigation.NavigateTo("/tracks");
+      }
     }
     catch (ValidationFailedException exception)
     {
@@ -497,5 +519,11 @@ else if (_loaded && _autosave is not null)
   private string? ErrorOf(string key)
   {
     return _autosave!.Errors.GetValueOrDefault(key);
+  }
+
+  // Without a current autosave a save finishing after the page is left no longer touches it or navigates.
+  public void Dispose()
+  {
+    _autosave = null;
   }
 }

@@ -1,10 +1,13 @@
 using Bunit;
+using Karajob.Application.Tracks;
 using Karajob.Domain.Cvs;
 using Karajob.Domain.Tracks;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Web.Components.Catalogs;
 using Karajob.Web.Components.Tracks;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 
 namespace Karajob.Tests.Web.Components.Tracks;
@@ -168,11 +171,13 @@ public class TrackPageAutosaveTests : TrackWebFixture
     var dialogs = RenderDialogs();
     var cut = await RenderTrackAsync();
 
-    var change = ChangeStatus(cut, TrackStatus.Active);
+    var select = StatusSelect(cut).Instance;
+    var change = cut.InvokeAsync(() => select.SelectOption(TrackStatus.Active));
     dialogs.WaitForElement(".mud-message-box__cancel-button").Click();
 
     await change.WaitAsync(TimeSpan.FromSeconds(3));
-    cut.WaitForAssertion(() => Assert.Equal(TrackStatus.Draft, StatusSelect(cut).Instance.Value));
+    cut.WaitForAssertion(() => Assert.NotSame(select, StatusSelect(cut).Instance));
+    Assert.Equal(TrackStatus.Draft, StatusSelect(cut).Instance.Value);
     var stored = (await Service.FindAsync(_trackId))!;
     Assert.Equal(TrackStatus.Draft, stored.Status);
     Assert.Null(stored.StartedAt);
@@ -224,6 +229,51 @@ public class TrackPageAutosaveTests : TrackWebFixture
     _ = ChangeStatus(cut, TrackStatus.Paused);
 
     cut.WaitForAssertion(() => Assert.NotEqual(version, CardVersion(cut)));
+  }
+
+  [Fact]
+  public async Task CommitName_TrackDisabledElsewhere_KeepsTheDecisionAndShowsIt()
+  {
+    var cut = await RenderTrackAsync(TrackStatus.Active);
+    await Decisions.RecordDecisionAsync(_trackId, new DecisionInput(TrackDecisionKind.Disable, "Not a fit", null, null));
+
+    CommitName(cut, "Gamedev Europe");
+
+    var saved = await WaitForTrackAsync(_trackId, t => t.Name == "Gamedev Europe");
+    Assert.Equal(TrackStatus.Disabled, saved.Status);
+    cut.WaitForAssertion(() =>
+    {
+      Assert.Equal(TrackStatus.Disabled, StatusSelect(cut).Instance.Value);
+      Assert.Single(cut.FindAll(".track-decision-item"));
+    });
+  }
+
+  [Fact]
+  public async Task Decision_Recorded_RefreshesHistoryAndCriteria()
+  {
+    var dialogs = RenderDialogs();
+    var cut = await RenderTrackAsync(TrackStatus.Active);
+    var version = CardVersion(cut);
+
+    cut.Find(".track-decision-button").Click();
+    dialogs.WaitForAssertion(() => Assert.False(dialogs.Find(".decision-save").HasAttribute("disabled")));
+    dialogs.Find(".decision-save").Click();
+
+    cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".track-decision-item")));
+    Assert.NotEqual(version, CardVersion(cut));
+  }
+
+  [Fact]
+  public async Task Delete_Confirmed_DeletesAndOpensTheList()
+  {
+    var dialogs = RenderDialogs();
+    var cut = await RenderTrackAsync();
+
+    cut.Find(".track-delete").Click();
+    dialogs.WaitForElement(".mud-message-box__yes-button").Click();
+
+    cut.WaitForAssertion(() => Assert.EndsWith("/tracks", Context.Services.GetRequiredService<NavigationManager>().Uri));
+    Assert.Null(await Service.FindAsync(_trackId));
   }
 
   private async Task<IRenderedComponent<TrackPage>> RenderTrackAsync(TrackStatus status = TrackStatus.Draft)

@@ -50,6 +50,13 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       .ToList();
   }
 
+  public async Task<CompanyDetails?> FindAsync(Guid companyId, CancellationToken cancellationToken = default)
+  {
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var company = await db.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == companyId, cancellationToken);
+    return company is null ? null : await BuildDetailsAsync(db, company, cancellationToken);
+  }
+
   public async Task<CompanyDetails?> FindBySlugAsync(string slug, CancellationToken cancellationToken = default)
   {
     string normalized;
