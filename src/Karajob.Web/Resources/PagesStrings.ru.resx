@@ -145,6 +145,8 @@
   <data name="Pages.ScanPostings" xml:space="preserve"><value>Вакансии</value></data>
   <data name="Pages.ScanCards" xml:space="preserve"><value>Новые карточки</value></data>
   <data name="Pages.ScanErrors" xml:space="preserve"><value>Ошибки</value></data>
+  <data name="Pages.ScanSkippedTracks" xml:space="preserve"><value>Пропущенные треки</value></data>
+  <data name="Pages.ScanSkippedAlert" xml:space="preserve"><value>Последний скан пропустил активные треки без ключевых слов в заголовке: {0}. Добавьте ключевые слова на странице трека.</value></data>
   <data name="Pages.ScanManual" xml:space="preserve"><value>Вручную</value></data>
   <data name="Pages.ScanScheduled" xml:space="preserve"><value>По расписанию</value></data>
   <data name="Pages.ScanFeedSource" xml:space="preserve"><value>RSS</value></data>
