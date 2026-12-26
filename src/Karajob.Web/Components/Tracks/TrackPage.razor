@@ -431,19 +431,15 @@ else if (_loaded && _autosave is not null)
 
     try
     {
-      var fresh = await TrackService.FindAsync(id);
+      await autosave.RunAsync(async details =>
+        await TrackService.FindAsync(details.Id) ?? throw new KeyNotFoundException($"Track {details.Id} was not found."));
+      if (autosave.NotFound) return;
+
       var decisions = await DecisionService.ListDecisionsAsync(id);
       var checkIns = await DecisionService.ListCheckInsAsync(id);
       if (autosave != _autosave) return;
 
-      if (fresh is null)
-      {
-        _autosave = null;
-        return;
-      }
-
-      autosave.Replace(fresh);
-      _status = fresh.Status;
+      _status = autosave.Details.Status;
       _decisions = decisions;
       _checkIns = checkIns;
       _reviewVersion++;

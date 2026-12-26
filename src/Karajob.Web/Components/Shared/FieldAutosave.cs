@@ -56,11 +56,6 @@ public class FieldAutosave<TDetails, TInput>(
     }
   }
 
-  public void Replace(TDetails fresh)
-  {
-    Details = fresh;
-  }
-
   public void ClearErrors(params string[] fields)
   {
     Errors = Errors.Where(e => !fields.Contains(e.Key)).ToDictionary();

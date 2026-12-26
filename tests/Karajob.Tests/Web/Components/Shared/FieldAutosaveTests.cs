@@ -148,16 +148,46 @@ public class FieldAutosaveTests
   }
 
   [Fact]
-  public async Task Replace_FreshDetails_BecomeTheBaseOfTheNextSaveWithoutSaving()
+  public async Task RunAsync_SlowChangeReturningOlderDetails_DoesNotUndoAnEditMadeMeanwhile()
+  {
+    var gate = new TaskCompletionSource();
+    var autosave = Create();
+
+    var change = autosave.RunAsync(async details =>
+    {
+      await gate.Task;
+      return details with { Note = "changed" };
+    });
+    var edit = autosave.SaveAsync(i => i with { Name = "edited" }, "Name");
+    gate.SetResult();
+    await Task.WhenAll(change, edit);
+
+    Assert.Equal(new Input("edited", "changed"), Assert.Single(_updates));
+    Assert.Equal(new Details("edited", "changed"), autosave.Details);
+    Assert.True(autosave.ShowSaved);
+  }
+
+  [Fact]
+  public async Task RunAsync_KeyNotFound_SetsNotFound()
   {
     var autosave = Create();
 
-    autosave.Replace(new Details("fresh", "note"));
+    var saved = await autosave.RunAsync(_ => Task.FromException<Details>(new KeyNotFoundException()));
 
-    Assert.Empty(_updates);
-    Assert.Equal("fresh", autosave.Details.Name);
-    await autosave.SaveAsync(i => i with { Note = "other" }, "Note");
-    Assert.Equal(new Input("fresh", "other"), _updates[^1]);
+    Assert.False(saved);
+    Assert.True(autosave.NotFound);
+  }
+
+  [Fact]
+  public async Task ClearErrors_RemovesOnlyTheGivenFields()
+  {
+    var autosave = Create();
+    Fail("Name", "Note");
+    await autosave.SaveAsync(i => i, "Name", "Note");
+
+    autosave.ClearErrors("Name");
+
+    Assert.Equal(["Note"], autosave.Errors.Keys);
   }
 
   private FieldAutosave<Details, Input> Create()
