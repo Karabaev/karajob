@@ -21,7 +21,7 @@ public class ScanRun : IUserOwned
 
   public void AddSkippedTrack(string trackName)
   {
-    throw new NotImplementedException();
+    SkippedTracks.Add(Require.NotBlank(trackName));
   }
 
   public ScanRunError AddError(string companyName, AtsProvider? provider, string message)

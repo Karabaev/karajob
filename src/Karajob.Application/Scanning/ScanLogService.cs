@@ -24,7 +24,7 @@ public class ScanLogService(IKarajobDbContextFactory dbContextFactory)
         r.BoardsScanned,
         r.PostingsFound,
         r.CardsAdded,
-        [],
+        r.SkippedTracks,
         r.Errors.Select(e => new ScanErrorItem(e.CompanyName, e.Provider, e.Message)).ToList()))
       .ToList();
   }
