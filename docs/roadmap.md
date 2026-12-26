@@ -270,6 +270,10 @@ Collects new postings from the public ATS boards (Greenhouse, Lever, Ashby, Work
 
 - [x] #246 Faster tests: the migrations are applied once per test run and every test gets its own copy of the migrated in-memory database, so the CI test job stays far from its timeout.
 
+### R. Settings page
+
+- [x] #249 Settings page in the style of the company and track pages: every field autosaves on its own (an invalid field does not block the others), Save/Cancel text editors for the must-have conditions and industries, a searchable role, a two-column layout. Income and currency are saved only as a pair, with a hint while one is missing.
+
 ### Not in Phase 1
 
 `ILlmClient` and the `claude -p` worker, parsing a link with a button from the UI, CV adaptation with a button, LLM scoring of scanned postings, location and format filters in the scanner, hh.ru, the Contact entity, native Google Calendar sync from the app, a remote MCP connector with OAuth, form auto-filling, interview preparation. If you feel like adding something from this list along the way, write it into the backlog and move on.
