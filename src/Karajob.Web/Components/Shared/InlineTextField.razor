@@ -11,6 +11,10 @@
     @* A focusable span instead of a button so the heading text keeps its own typography. *@
     <span class="@DisplayClass" role="button" tabindex="0" @onclick="StartEdit" @onkeydown="OnDisplayKeyDown">@(string.IsNullOrWhiteSpace(Value) ? Placeholder : Value)</span>
   }
+  @if (Error)
+  {
+    <MudText Class="mud-input-error" Typo="Typo.caption" Color="Color.Error">@ErrorText</MudText>
+  }
 </div>
 
 @code {
@@ -21,7 +25,9 @@
   [Parameter] public EventCallback<string?> ValueChanged { get; set; }
   [Parameter] public string? Class { get; set; }
   [Parameter] public string? Placeholder { get; set; }
-  [Parameter] public int MaxLength { get; set; }
+  [Parameter] public int MaxLength { get; set; } = 524288;
+  [Parameter] public bool Error { get; set; }
+  [Parameter] public string? ErrorText { get; set; }
   [Parameter] public RenderFragment? Actions { get; set; }
 
   private string? _seenValue;

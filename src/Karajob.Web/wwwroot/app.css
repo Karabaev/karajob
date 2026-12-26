@@ -248,7 +248,9 @@ h1:focus {
   font-weight: 600;
 }
 
-.vacancy-saved {
+.vacancy-saved,
+.company-saved,
+.track-saved {
   margin-left: auto;
 }
 
