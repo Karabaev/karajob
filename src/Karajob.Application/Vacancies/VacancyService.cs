@@ -681,7 +681,7 @@ public partial class VacancyService(
 
     return candidates
       .OrderByDescending(v => v.DiscoveredAt)
-      .Select(v => new SimilarVacancy(v.Id, v.Url, v.Stage, v.DiscoveredAt))
+      .Select(v => new SimilarVacancy(v.Id, v.Url, null, string.Empty, v.Stage, v.DiscoveredAt))
       .ToList();
   }
 

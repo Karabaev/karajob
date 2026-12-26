@@ -93,7 +93,7 @@ public record MeetingInput(
   string? CalendarEventId = null,
   string? CalendarEventUrl = null);
 
-public record SimilarVacancy(Guid Id, string Url, VacancyStage Stage, DateTime DiscoveredAt);
+public record SimilarVacancy(Guid Id, string Url, string? Title, string RoleName, VacancyStage Stage, DateTime DiscoveredAt);
 
 public record VacancyEventInput(ApplicationEventType Type, DateTime OccurredAt, string? Note, MeetingInput? Meeting = null);
 

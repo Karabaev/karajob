@@ -197,6 +197,11 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
     return ToItem(location);
   }
 
+  public Task<CatalogListItem> UpdateRoleAsync(Guid id, string name, string? group, CancellationToken cancellationToken = default)
+  {
+    throw new NotImplementedException();
+  }
+
   private static bool IsValidTimeZone(string? timeZoneId)
   {
     if (string.IsNullOrWhiteSpace(timeZoneId)) return true;

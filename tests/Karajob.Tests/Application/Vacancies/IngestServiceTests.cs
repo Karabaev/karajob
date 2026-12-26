@@ -3,6 +3,7 @@ using Karajob.Application.Vacancies;
 using Karajob.Domain.Tracks;
 using Karajob.Domain.Vacancies;
 using Karajob.Infrastructure.Persistence;
+using Karajob.Tests.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Karajob.Tests.Application.Vacancies;
@@ -378,6 +379,27 @@ public class IngestServiceTests : VacancyServiceFixture
     Assert.False(result.AlreadyExisted);
     Assert.Equal(2, await CountVacanciesAsync());
     Assert.Contains(result.Warnings, w => w.Contains(similarUrl));
+  }
+
+  [Fact]
+  public async Task IngestVacancyAsync_SimilarVacancyWithRelatedRole_WarnsWithSimilarUrl()
+  {
+    var catalogs = TestDbContextFactory.CreateCatalogService(Database, SeedData.OwnerId);
+    await catalogs.UpdateRoleAsync(SeedData.UnityDeveloperRoleId, "Unity Developer", "Gameplay");
+    await catalogs.UpdateRoleAsync(SeedData.UnrealDeveloperRoleId, "Unreal Developer", "Gameplay");
+    var company = await Companies.CreateAsync(new Karajob.Application.Companies.CompanyInput(
+      "pixel-forge", "Pixel Forge", PixelWebsite, null, ["pixelforge.example"], [], []));
+    const string relatedUrl = "https://example.com/jobs/other";
+    await Service.CreateAsync(Input(relatedUrl, companyId: company.Id, roleId: SeedData.UnrealDeveloperRoleId));
+
+    var result = await Ingest.IngestVacancyAsync(new VacancyIngestInput(
+      DefaultUrl,
+      Title: "T",
+      CompanyName: "Pixel Forge",
+      CompanyWebsite: PixelWebsite,
+      Role: "Unity Developer"));
+
+    Assert.Contains(result.Warnings, w => w.Contains(relatedUrl));
   }
 
   [Fact]

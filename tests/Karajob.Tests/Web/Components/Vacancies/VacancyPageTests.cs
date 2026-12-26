@@ -207,7 +207,7 @@ public partial class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Render_ExistingVacancyWithSimilarOne_ShowsWarningWithLink()
+  public async Task Render_ExistingVacancyWithSimilarOne_ShowsSimilarBlockWithLink()
   {
     var company = await Companies.CreateAsync(new CompanyInput("pixel-forge", "Pixel Forge", null, null, [], [], []));
     var first = await Vacancies.CreateAsync(Input("https://example.com/jobs/1", company.Id, SeedData.UnityDeveloperRoleId));
@@ -221,7 +221,7 @@ public partial class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Render_ExistingVacancyWithoutSimilar_HasNoWarning()
+  public async Task Render_ExistingVacancyWithoutSimilar_HasNoSimilarBlock()
   {
     var created = await Vacancies.CreateAsync(Input("https://example.com/jobs/1"));
 
@@ -229,6 +229,39 @@ public partial class VacancyPageTests : VacancyWebFixture
 
     cut.WaitForElement(".vacancy-url");
     Assert.Empty(cut.FindAll(".vacancy-similar"));
+  }
+
+  [Fact]
+  public async Task Render_SimilarVacancyWithTitle_UsesTitleAsLinkText()
+  {
+    var cut = await RenderWithSimilarAsync("Senior Unity Dev");
+
+    cut.WaitForAssertion(() => Assert.Equal("Senior Unity Dev", cut.Find(".vacancy-similar a").TextContent.Trim()));
+  }
+
+  [Fact]
+  public async Task Render_SimilarVacancyWithoutTitle_UsesUrlAsLinkText()
+  {
+    var cut = await RenderWithSimilarAsync(null);
+
+    cut.WaitForAssertion(() => Assert.Equal("https://example.com/jobs/1", cut.Find(".vacancy-similar a").TextContent.Trim()));
+  }
+
+  [Fact]
+  public async Task Render_SimilarVacancy_CaptionContainsItsRoleName()
+  {
+    var cut = await RenderWithSimilarAsync("Senior Dev");
+
+    cut.WaitForAssertion(() => Assert.Contains("Unity Developer", cut.Find(".vacancy-similar").TextContent));
+  }
+
+  private async Task<IRenderedComponent<VacancyPage>> RenderWithSimilarAsync(string? similarTitle)
+  {
+    var company = await Companies.CreateAsync(new CompanyInput("pixel-forge", "Pixel Forge", null, null, [], [], []));
+    await Vacancies.CreateAsync(Input("https://example.com/jobs/1", company.Id, SeedData.UnityDeveloperRoleId, title: similarTitle));
+    var current = await Vacancies.CreateAsync(Input("https://example.com/jobs/2", company.Id, SeedData.UnityDeveloperRoleId));
+
+    return Context.Render<VacancyPage>(p => p.Add(c => c.Id, current.Id));
   }
 
   [Fact]
@@ -373,7 +406,7 @@ public partial class VacancyPageTests : VacancyWebFixture
   }
 
   [Fact]
-  public async Task Select_CompanyAndRoleMatchingExistingVacancy_ShowsSimilarWarning()
+  public async Task Select_CompanyAndRoleMatchingExistingVacancy_ShowsSimilarBlock()
   {
     var company = await Companies.CreateAsync(new CompanyInput("pixel-forge", "Pixel Forge", null, null, [], [], []));
     await Vacancies.CreateAsync(Input("https://example.com/jobs/1", company.Id, SeedData.UnityDeveloperRoleId));
