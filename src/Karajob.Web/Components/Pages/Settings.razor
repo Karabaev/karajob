@@ -6,123 +6,110 @@
 
 <AppTitle Text="@L["Pages.Settings"]" />
 
-<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">@L["Pages.Settings"]</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Class="mb-4">
+  <MudText Typo="Typo.h4" HtmlTag="h1">@L["Pages.Settings"]</MudText>
+  @if (_autosave is { ShowSaved: true } && !IsIncomeIncomplete)
+  {
+    <MudText Class="settings-saved mud-text-secondary" Typo="Typo.caption">@L["Pages.Saved"]</MudText>
+  }
+</MudStack>
 
-@if (_loaded)
+@if (_autosave is not null)
 {
   <MudGrid>
-    <MudItem xs="12" md="7">
+    <MudItem xs="12" md="8">
       <MudStack Spacing="4">
-        <MudPaper Class="pa-4">
-          <MudStack Spacing="2">
-            <MudText Typo="Typo.h6" HtmlTag="h2">@L["Pages.SearchGoal"]</MudText>
-            @if (_errors.TryGetValue("", out var general))
-            {
-              <MudAlert Severity="Severity.Error">@general</MudAlert>
-            }
-            <MudSelect T="Guid?" Class="settings-role" Label="@L["Pages.Role"]" @bind-Value="_roleId" ToStringFunc="RoleName"
-                       HelperText="@EmptyHint(_roles)"
-                       Error="HasError(nameof(SearchGoalInput.RoleId))" ErrorText="@ErrorOf(nameof(SearchGoalInput.RoleId))">
-              <MudSelectItem T="Guid?" Value="@((Guid?)null)">@L["Pages.NotSelected"]</MudSelectItem>
-              @foreach (var role in _roles)
-              {
-                <MudSelectItem T="Guid?" Value="@((Guid?)role.Id)">@role.Name</MudSelectItem>
-              }
-            </MudSelect>
-            <CatalogMultiAutocomplete Class="settings-locations" Label="@L["Pages.Countries"]" Items="_locations" ShowIcons="true"
-                                      Values="_locationIds" ValuesChanged="OnLocationsChanged"
-                                      HelperText="@EmptyHint(_locations)"
-                                      Error="HasError(nameof(SearchGoalInput.LocationIds))" ErrorText="@ErrorOf(nameof(SearchGoalInput.LocationIds))" />
-            <CatalogMultiAutocomplete Class="settings-platforms"
-              Label="@L["Pages.Platforms"]"
-              Items="_platforms" ShowIcons="true"
-              Values="_platformIds" ValuesChanged="OnPlatformsChanged" ChipClass="settings-platform"
-              HelperText="@EmptyHint(_platforms)"
-              Error="HasError(nameof(SearchGoalInput.PlatformIds))" ErrorText="@ErrorOf(nameof(SearchGoalInput.PlatformIds))" />
-            <CatalogMultiAutocomplete Class="settings-engines"
-              Label="@L["Pages.Engines"]"
-              Items="_engines" ShowIcons="true"
-              Values="_engineIds" ValuesChanged="OnEnginesChanged" ChipClass="settings-engine"
-              HelperText="@EmptyHint(_engines)"
-              Error="HasError(nameof(SearchGoalInput.EngineIds))" ErrorText="@ErrorOf(nameof(SearchGoalInput.EngineIds))" />
-            <MudTextField T="string" Class="settings-industries" Label="@L["Pages.Industries"]"
-                          Lines="3" Sizing="InputSizing.Auto" @bind-Value="_industries"
-                          Error="HasError(nameof(SearchGoalInput.Industries))" ErrorText="@ErrorOf(nameof(SearchGoalInput.Industries))" />
-            <MudTextField T="string" Class="settings-must-have" Label="@L["Pages.MustHave"]"
-                          HelperText="@L["Pages.MustHaveHelp"]"
-                          Lines="3" Sizing="InputSizing.Auto" @bind-Value="_mustHave"
-                          Error="HasError(nameof(SearchGoalInput.MustHave))" ErrorText="@ErrorOf(nameof(SearchGoalInput.MustHave))" />
-            <MudNumericField T="int" Class="settings-weekly-target" Label="@L["Pages.WeeklyTarget"]" Min="0"
-                             @bind-Value="_weeklyTarget"
-                             Error="HasError(nameof(SearchGoalInput.WeeklyApplicationTarget))" ErrorText="@ErrorOf(nameof(SearchGoalInput.WeeklyApplicationTarget))" />
-            <AppDatePicker Class="settings-deadline" Label="@L["Pages.Deadline"]" Clearable="true" DateFormat="dd.MM.yyyy"
-                           @bind-Date="_deadline"
-                           Error="HasError(nameof(SearchGoalInput.Deadline))" ErrorText="@ErrorOf(nameof(SearchGoalInput.Deadline))" />
-            <MudGrid Spacing="2">
-              <MudItem xs="12" sm="8">
-                <MudNumericField T="long?" Class="settings-income" Label="@L["Pages.Income"]" Min="0"
-                                 @bind-Value="_income"
-                                 Error="HasError(nameof(SearchGoalInput.DesiredMonthlyIncome))" ErrorText="@ErrorOf(nameof(SearchGoalInput.DesiredMonthlyIncome))" />
-              </MudItem>
-              <MudItem xs="12" sm="4">
-                <MudSelect T="string" Class="settings-currency" Label="@L["Pages.Currency"]" Clearable="true" ToStringFunc="CurrencyCode" RelativeWidth="DropdownWidth.Adaptive"
-                           @bind-Value="_currency" HelperText="@EmptyHint(_currencies)"
-                           Error="HasError(nameof(SearchGoalInput.IncomeCurrency))" ErrorText="@ErrorOf(nameof(SearchGoalInput.IncomeCurrency))">
-                  @foreach (var currency in _currencies)
-                  {
-                    <MudSelectItem T="string" Value="currency.Code!">@currency.Code — @currency.Name</MudSelectItem>
-                  }
-                </MudSelect>
-              </MudItem>
-            </MudGrid>
-          </MudStack>
-        </MudPaper>
+        <CommitMarkdownField Class="settings-must-have" Compact="true" Label="@L["Pages.MustHave"]" HelperText="@L["Pages.MustHaveHelp"]"
+                             Value="@_mustHave" OnSave="SaveMustHaveAsync" />
+        <CommitMarkdownField Class="settings-industries" Compact="true" Label="@L["Pages.Industries"]"
+                             Value="@_industries" OnSave="SaveIndustriesAsync" />
 
         <MudPaper Class="pa-4">
           <MudStack Spacing="2">
             <MudText Typo="Typo.h6" HtmlTag="h2">@L["Pages.MetricThresholds"]</MudText>
-            <MudNumericField T="int" Class="settings-market-threshold" Label="@L["Pages.MarketThreshold"]"
+            <NumberField T="int" Class="settings-market-threshold" Label="@L["Pages.MarketThreshold"]"
                              HelperText="@L["Pages.MarketThresholdHelp"]"
-                             @bind-Value="_marketThreshold"
+                             Value="_marketThreshold" ValueChanged="OnMarketThresholdChangedAsync"
                              Error="HasError(nameof(SearchGoalInput.MarketThresholdPerWeek))" ErrorText="@ErrorOf(nameof(SearchGoalInput.MarketThresholdPerWeek))" />
-            <MudNumericField T="decimal" Class="settings-conversion-threshold" Label="@L["Pages.ConversionThreshold"]" Step="0.1m" Min="0m" Max="100m"
+            <NumberField T="decimal" Class="settings-conversion-threshold" Label="@L["Pages.ConversionThreshold"]" Step="0.1m" Min="0m" Max="100m"
                              HelperText="@L["Pages.ConversionThresholdHelp"]"
-                             @bind-Value="_conversionPercent"
+                             Value="_conversionPercent" ValueChanged="OnConversionPercentChangedAsync"
                              Error="HasError(nameof(SearchGoalInput.ConversionThresholdPermille))" ErrorText="@ErrorOf(nameof(SearchGoalInput.ConversionThresholdPermille))" />
-            <MudNumericField T="int" Class="settings-min-sample" Label="@L["Pages.MinSample"]"
+            <NumberField T="int" Class="settings-min-sample" Label="@L["Pages.MinSample"]"
                              HelperText="@L["Pages.MinSampleHelp"]"
-                             @bind-Value="_minSample"
+                             Value="_minSample" ValueChanged="OnMinSampleChangedAsync"
                              Error="HasError(nameof(SearchGoalInput.MinSampleSize))" ErrorText="@ErrorOf(nameof(SearchGoalInput.MinSampleSize))" />
-            <MudNumericField T="int" Class="settings-maturation-days" Label="@L["Pages.MaturationDays"]"
+            <NumberField T="int" Class="settings-maturation-days" Label="@L["Pages.MaturationDays"]"
                              HelperText="@L["Pages.MaturationDaysHelp"]"
-                             @bind-Value="_maturationDays"
+                             Value="_maturationDays" ValueChanged="OnMaturationDaysChangedAsync"
                              Error="HasError(nameof(SearchGoalInput.MaturationDays))" ErrorText="@ErrorOf(nameof(SearchGoalInput.MaturationDays))" />
-            <MudNumericField T="int" Class="settings-wellbeing-threshold" Label="@L["Pages.WellBeingThreshold"]" Min="SearchGoal.MinWellBeingThreshold" Max="SearchGoal.MaxWellBeingThreshold"
+            <NumberField T="int" Class="settings-wellbeing-threshold" Label="@L["Pages.WellBeingThreshold"]" Min="SearchGoal.MinWellBeingThreshold" Max="SearchGoal.MaxWellBeingThreshold"
                              HelperText="@L["Pages.WellBeingThresholdHelp"]"
-                             @bind-Value="_wellBeingThreshold"
+                             Value="_wellBeingThreshold" ValueChanged="OnWellBeingThresholdChangedAsync"
                              Error="HasError(nameof(SearchGoalInput.WellBeingThreshold))" ErrorText="@ErrorOf(nameof(SearchGoalInput.WellBeingThreshold))" />
           </MudStack>
         </MudPaper>
-
-        <DataTransferPanel />
-
-        <div>
-          <MudButton Class="settings-save" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="SaveAsync">@L["Pages.Save"]</MudButton>
-        </div>
       </MudStack>
+    </MudItem>
+
+    <MudItem xs="12" md="4">
+      <MudPaper Class="pa-4">
+        <MudStack Spacing="2">
+          <MudText Typo="Typo.h6" HtmlTag="h2">@L["Pages.SearchGoal"]</MudText>
+          <CatalogAutocomplete Class="settings-role" Label="@L["Pages.Role"]" Items="_roles"
+                               Value="_roleId" ValueChanged="OnRoleChangedAsync"
+                               HelperText="@EmptyHint(_roles)"
+                               Error="HasError(nameof(SearchGoalInput.RoleId))" ErrorText="@ErrorOf(nameof(SearchGoalInput.RoleId))" />
+          <CatalogMultiAutocomplete Class="settings-locations" Label="@L["Pages.Countries"]" Items="_locations" ShowIcons="true"
+                                    Values="_locationIds" ValuesChanged="OnLocationsChangedAsync"
+                                    HelperText="@EmptyHint(_locations)"
+                                    Error="HasError(nameof(SearchGoalInput.LocationIds))" ErrorText="@ErrorOf(nameof(SearchGoalInput.LocationIds))" />
+          <CatalogMultiAutocomplete Class="settings-platforms" Label="@L["Pages.Platforms"]" Items="_platforms" ShowIcons="true"
+                                    Values="_platformIds" ValuesChanged="OnPlatformsChangedAsync" ChipClass="settings-platform"
+                                    HelperText="@EmptyHint(_platforms)"
+                                    Error="HasError(nameof(SearchGoalInput.PlatformIds))" ErrorText="@ErrorOf(nameof(SearchGoalInput.PlatformIds))" />
+          <CatalogMultiAutocomplete Class="settings-engines" Label="@L["Pages.Engines"]" Items="_engines" ShowIcons="true"
+                                    Values="_engineIds" ValuesChanged="OnEnginesChangedAsync" ChipClass="settings-engine"
+                                    HelperText="@EmptyHint(_engines)"
+                                    Error="HasError(nameof(SearchGoalInput.EngineIds))" ErrorText="@ErrorOf(nameof(SearchGoalInput.EngineIds))" />
+          <NumberField T="int" Class="settings-weekly-target" Label="@L["Pages.WeeklyTarget"]" Min="0"
+                           Value="_weeklyTarget" ValueChanged="OnWeeklyTargetChangedAsync"
+                           Error="HasError(nameof(SearchGoalInput.WeeklyApplicationTarget))" ErrorText="@ErrorOf(nameof(SearchGoalInput.WeeklyApplicationTarget))" />
+          <AppDatePicker Class="settings-deadline" Label="@L["Pages.Deadline"]" Clearable="true" DateFormat="dd.MM.yyyy"
+                         Date="_deadline" DateChanged="OnDeadlineChangedAsync"
+                         Error="HasError(nameof(SearchGoalInput.Deadline))" ErrorText="@ErrorOf(nameof(SearchGoalInput.Deadline))" />
+          <NumberField T="long?" Class="settings-income" Label="@L["Pages.Income"]" Min="0"
+                           Value="_income" ValueChanged="OnIncomeChangedAsync"
+                           Error="HasError(nameof(SearchGoalInput.DesiredMonthlyIncome))" ErrorText="@ErrorOf(nameof(SearchGoalInput.DesiredMonthlyIncome))" />
+          <MudSelect T="string" Class="settings-currency" Label="@L["Pages.Currency"]" Clearable="true" ToStringFunc="CurrencyCode" RelativeWidth="DropdownWidth.Adaptive"
+                     Value="_currency" ValueChanged="OnCurrencyChangedAsync" HelperText="@EmptyHint(_currencies)"
+                     Error="HasError(nameof(SearchGoalInput.IncomeCurrency))" ErrorText="@ErrorOf(nameof(SearchGoalInput.IncomeCurrency))">
+            @foreach (var currency in _currencies)
+            {
+              <MudSelectItem T="string" Value="currency.Code!">@currency.Code — @currency.Name</MudSelectItem>
+            }
+          </MudSelect>
+          @if (IsIncomeIncomplete)
+          {
+            <MudText Class="settings-income-hint mud-text-secondary" Typo="Typo.caption">@L["Pages.IncomeHint"]</MudText>
+          }
+        </MudStack>
+      </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12">
+      <DataTransferPanel />
     </MudItem>
   </MudGrid>
 }
 
 @code {
-  private IReadOnlyDictionary<string, string> _errors = new Dictionary<string, string>();
+  private FieldAutosave<SearchGoalDetails, SearchGoalInput>? _autosave;
   private IReadOnlyList<CatalogListItem> _roles = [];
   private IReadOnlyList<CatalogListItem> _locations = [];
   private IReadOnlyList<CatalogListItem> _platforms = [];
   private IReadOnlyList<CatalogListItem> _engines = [];
   private IReadOnlyList<CatalogListItem> _currencies = [];
-  private bool _loaded;
-  private bool _saving;
   private Guid? _roleId;
   private IReadOnlyCollection<Guid> _locationIds = [];
   private IReadOnlyCollection<Guid> _platformIds = [];
@@ -139,6 +126,9 @@
   private int _maturationDays;
   private int _wellBeingThreshold;
 
+  // The amount and the currency are only valid together, so nothing is saved until both are filled or both are empty.
+  private bool IsIncomeIncomplete => (_income is null) != string.IsNullOrWhiteSpace(_currency);
+
   protected override async Task OnInitializedAsync()
   {
     _roles = await CatalogService.ListAsync(CatalogKind.Role);
@@ -146,8 +136,33 @@
     _platforms = await CatalogService.ListAsync(CatalogKind.Platform);
     _engines = await CatalogService.ListAsync(CatalogKind.Engine);
     _currencies = await CatalogService.ListAsync(CatalogKind.Currency);
-    FillFields(await SearchGoalService.GetAsync());
-    _loaded = true;
+    var goal = await SearchGoalService.GetAsync();
+    FillFields(goal);
+    _autosave = new FieldAutosave<SearchGoalDetails, SearchGoalInput>(
+      goal,
+      async () => await SearchGoalService.GetAsync(),
+      ToInput,
+      input => SearchGoalService.UpdateAsync(input));
+  }
+
+  private static SearchGoalInput ToInput(SearchGoalDetails goal)
+  {
+    return new SearchGoalInput(
+      goal.RoleId,
+      goal.LocationIds,
+      goal.PlatformIds,
+      goal.EngineIds,
+      goal.Industries,
+      goal.MustHave,
+      goal.WeeklyApplicationTarget,
+      goal.Deadline,
+      goal.DesiredMonthlyIncome,
+      goal.IncomeCurrency,
+      goal.MarketThresholdPerWeek,
+      goal.ConversionThresholdPermille,
+      goal.MinSampleSize,
+      goal.MaturationDays,
+      goal.WellBeingThreshold);
   }
 
   private void FillFields(SearchGoalDetails goal)
@@ -169,44 +184,139 @@
     _wellBeingThreshold = goal.WellBeingThreshold;
   }
 
-  private void OnLocationsChanged(IReadOnlyCollection<Guid> locationIds)
+  private Task<bool> SaveAsync(Func<SearchGoalInput, SearchGoalInput> edit, params string[] fields)
   {
-    _locationIds = locationIds.ToList();
+    return _autosave!.SaveAsync(edit, fields);
   }
 
-  private void OnPlatformsChanged(IReadOnlyCollection<Guid>? platformIds)
+  private async Task OnRoleChangedAsync(Guid? roleId)
   {
-    _platformIds = platformIds?.ToList() ?? [];
+    if (roleId == _roleId) return;
+
+    _roleId = roleId;
+    await SaveAsync(input => input with { RoleId = roleId }, nameof(SearchGoalInput.RoleId));
   }
 
-  private void OnEnginesChanged(IReadOnlyCollection<Guid>? engineIds)
+  private async Task OnLocationsChangedAsync(IReadOnlyCollection<Guid> locationIds)
   {
-    _engineIds = engineIds?.ToList() ?? [];
+    _locationIds = locationIds;
+    await SaveAsync(input => input with { LocationIds = locationIds.ToList() }, nameof(SearchGoalInput.LocationIds));
+  }
+
+  private async Task OnPlatformsChangedAsync(IReadOnlyCollection<Guid> platformIds)
+  {
+    _platformIds = platformIds;
+    await SaveAsync(input => input with { PlatformIds = platformIds.ToList() }, nameof(SearchGoalInput.PlatformIds));
+  }
+
+  private async Task OnEnginesChangedAsync(IReadOnlyCollection<Guid> engineIds)
+  {
+    _engineIds = engineIds;
+    await SaveAsync(input => input with { EngineIds = engineIds.ToList() }, nameof(SearchGoalInput.EngineIds));
+  }
+
+  private async Task SaveIndustriesAsync(string? industries)
+  {
+    // Set before the save: a value arriving after it would replace what is typed into the reopened editor.
+    _industries = industries;
+    await SaveTextAsync(input => input with { Industries = industries }, nameof(SearchGoalInput.Industries));
+  }
+
+  private async Task SaveMustHaveAsync(string? mustHave)
+  {
+    _mustHave = mustHave;
+    await SaveTextAsync(input => input with { MustHave = mustHave }, nameof(SearchGoalInput.MustHave));
+  }
+
+  private async Task SaveTextAsync(Func<SearchGoalInput, SearchGoalInput> edit, string field)
+  {
+    if (!await SaveAsync(edit, field) && _autosave!.LastError is { } error)
+    {
+      Snackbar.Add(error, Severity.Error);
+    }
+  }
+
+  private async Task OnWeeklyTargetChangedAsync(int target)
+  {
+    _weeklyTarget = target;
+    await SaveAsync(input => input with { WeeklyApplicationTarget = target }, nameof(SearchGoalInput.WeeklyApplicationTarget));
+  }
+
+  private async Task OnDeadlineChangedAsync(DateTime? date)
+  {
+    _deadline = date;
+    DateOnly? deadline = date is { } value ? DateOnly.FromDateTime(value) : null;
+    await SaveAsync(input => input with { Deadline = deadline }, nameof(SearchGoalInput.Deadline));
+  }
+
+  private async Task OnIncomeChangedAsync(long? income)
+  {
+    _income = income;
+    await SaveIncomeAsync();
+  }
+
+  private async Task OnCurrencyChangedAsync(string? currency)
+  {
+    _currency = currency;
+    await SaveIncomeAsync();
+  }
+
+  private async Task SaveIncomeAsync()
+  {
+    if (IsIncomeIncomplete)
+    {
+      _autosave!.ClearErrors(nameof(SearchGoalInput.DesiredMonthlyIncome), nameof(SearchGoalInput.IncomeCurrency));
+      return;
+    }
+
+    var income = _income;
+    var currency = _currency;
+    await SaveAsync(
+      input => input with { DesiredMonthlyIncome = income, IncomeCurrency = currency },
+      nameof(SearchGoalInput.DesiredMonthlyIncome), nameof(SearchGoalInput.IncomeCurrency));
+  }
+
+  private async Task OnMarketThresholdChangedAsync(int threshold)
+  {
+    _marketThreshold = threshold;
+    await SaveAsync(input => input with { MarketThresholdPerWeek = threshold }, nameof(SearchGoalInput.MarketThresholdPerWeek));
+  }
+
+  private async Task OnConversionPercentChangedAsync(decimal percent)
+  {
+    _conversionPercent = percent;
+    // Lets the typed percent render first: SQLite saves complete synchronously, and a field that sees no parameter change keeps the unrounded text.
+    await Task.Yield();
+    var permille = ConversionPercent.ToPermille(percent);
+    // The stored rounding replaces the typed percent only if nothing was typed since.
+    if (await SaveAsync(input => input with { ConversionThresholdPermille = permille }, nameof(SearchGoalInput.ConversionThresholdPermille))
+        && _conversionPercent == percent)
+    {
+      _conversionPercent = ConversionPercent.FromPermille(permille);
+    }
+  }
+
+  private async Task OnMinSampleChangedAsync(int minSample)
+  {
+    _minSample = minSample;
+    await SaveAsync(input => input with { MinSampleSize = minSample }, nameof(SearchGoalInput.MinSampleSize));
+  }
+
+  private async Task OnMaturationDaysChangedAsync(int days)
+  {
+    _maturationDays = days;
+    await SaveAsync(input => input with { MaturationDays = days }, nameof(SearchGoalInput.MaturationDays));
+  }
+
+  private async Task OnWellBeingThresholdChangedAsync(int threshold)
+  {
+    _wellBeingThreshold = threshold;
+    await SaveAsync(input => input with { WellBeingThreshold = threshold }, nameof(SearchGoalInput.WellBeingThreshold));
   }
 
   private static string CurrencyCode(string? code)
   {
     return code ?? "";
-  }
-
-  private string EngineName(Guid id)
-  {
-    return _engines.FirstOrDefault(e => e.Id == id)?.Name ?? "";
-  }
-
-  private string RoleName(Guid? id)
-  {
-    return _roles.FirstOrDefault(r => r.Id == id)?.Name ?? "";
-  }
-
-  private string PlatformName(Guid id)
-  {
-    return _platforms.FirstOrDefault(p => p.Id == id)?.Name ?? "";
-  }
-
-  private static string JoinNames(IReadOnlyList<string?> names)
-  {
-    return string.Join(", ", names);
   }
 
   private string? EmptyHint(IReadOnlyList<CatalogListItem> items)
@@ -216,48 +326,11 @@
 
   private bool HasError(string key)
   {
-    return _errors.ContainsKey(key);
+    return _autosave!.Errors.ContainsKey(key);
   }
 
   private string? ErrorOf(string key)
   {
-    return _errors.GetValueOrDefault(key);
-  }
-
-  private async Task SaveAsync()
-  {
-    var input = new SearchGoalInput(
-      _roleId,
-      _locationIds.ToList(),
-      _platformIds.ToList(),
-      _engineIds.ToList(),
-      _industries,
-      _mustHave,
-      _weeklyTarget,
-      _deadline is { } deadline ? DateOnly.FromDateTime(deadline) : null,
-      _income,
-      _currency,
-      _marketThreshold,
-      ConversionPercent.ToPermille(_conversionPercent),
-      _minSample,
-      _maturationDays,
-      _wellBeingThreshold);
-
-    _saving = true;
-    try
-    {
-      var saved = await SearchGoalService.UpdateAsync(input);
-      _errors = new Dictionary<string, string>();
-      FillFields(saved);
-      Snackbar.Add(L["Pages.Saved"], Severity.Success);
-    }
-    catch (ValidationFailedException exception)
-    {
-      _errors = exception.Errors;
-    }
-    finally
-    {
-      _saving = false;
-    }
+    return _autosave!.Errors.GetValueOrDefault(key);
   }
 }

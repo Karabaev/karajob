@@ -98,6 +98,21 @@ public partial class SettingsPageTests
     Assert.Equal(30, (await ReadGoalAsync()).MinSampleSize);
   }
 
+  // Leaving a field runs MudBlazor's own validation, which must not drop the error the page has set.
+  [Theory]
+  [InlineData("settings-min-sample", "0")]
+  [InlineData("settings-maturation-days", "500")]
+  public void Type_InvalidNumberAndLeaveField_KeepsTheErrorShown(string cssClass, string value)
+  {
+    var cut = RenderSettings();
+    var input = $".{cssClass} input";
+    cut.Find(input).Change(value);
+    cut.Find(input).Blur();
+
+    cut.WaitForElement($".{cssClass} .mud-input-error");
+    Assert.Equal(value, cut.Find(input).GetAttribute("value"));
+  }
+
   [Fact]
   public async Task Edit_OtherFieldWhileOneIsInvalid_SavesItAndKeepsTheError()
   {
@@ -137,6 +152,19 @@ public partial class SettingsPageTests
 
     await WaitForGoalAsync(g => g.ConversionThresholdPermille == 46);
     cut.WaitForAssertion(() => Assert.Equal(4.6m, Numeric<decimal>(cut, "settings-conversion-threshold").Instance.Value));
+  }
+
+  [Fact]
+  public async Task Type_ConversionPercentRoundingToTheStoredValue_ShowsStoredValue()
+  {
+    var cut = RenderSettings();
+
+    cut.Find(".settings-conversion-threshold input").Change("3.04");
+
+    cut.WaitForElement(".settings-saved");
+    Assert.Equal(30, (await ReadGoalAsync()).ConversionThresholdPermille);
+    cut.WaitForAssertion(() => Assert.Equal(3m, decimal.Parse(
+      cut.Find(".settings-conversion-threshold input").GetAttribute("value")!, System.Globalization.CultureInfo.InvariantCulture)));
   }
 
   [Theory]

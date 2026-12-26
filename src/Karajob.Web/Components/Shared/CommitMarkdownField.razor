@@ -34,6 +34,10 @@
       </MudTooltip>
     }
   </div>
+  @if (!string.IsNullOrWhiteSpace(HelperText))
+  {
+    <MudText Class="commit-field-helper mud-text-secondary" Typo="Typo.caption" HtmlTag="div">@HelperText</MudText>
+  }
   @if (_dirty)
   {
     <div class="commit-field-toolbar">

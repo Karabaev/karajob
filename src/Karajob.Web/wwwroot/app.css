@@ -250,7 +250,8 @@ h1:focus {
 
 .vacancy-saved,
 .company-saved,
-.track-saved {
+.track-saved,
+.settings-saved {
   margin-left: auto;
 }
 

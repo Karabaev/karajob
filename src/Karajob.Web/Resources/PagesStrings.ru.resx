@@ -55,7 +55,6 @@
   <data name="Pages.NotFoundText" xml:space="preserve"><value>Такой страницы нет.</value></data>
   <data name="Pages.Settings" xml:space="preserve"><value>Настройки</value></data>
   <data name="Pages.SearchGoal" xml:space="preserve"><value>Цель поиска</value></data>
-  <data name="Pages.NotSelected" xml:space="preserve"><value>— не выбрана —</value></data>
   <data name="Pages.Countries" xml:space="preserve"><value>Страны</value></data>
   <data name="Pages.Industries" xml:space="preserve"><value>Индустрии</value></data>
   <data name="Pages.MustHave" xml:space="preserve"><value>Обязательные условия</value></data>
@@ -64,6 +63,7 @@
   <data name="Pages.Deadline" xml:space="preserve"><value>Дедлайн поиска</value></data>
   <data name="Pages.Income" xml:space="preserve"><value>Доход в месяц, gross</value></data>
   <data name="Pages.Currency" xml:space="preserve"><value>Валюта</value></data>
+  <data name="Pages.IncomeHint" xml:space="preserve"><value>Чтобы сохранить, укажите и доход, и валюту</value></data>
   <data name="Pages.MetricThresholds" xml:space="preserve"><value>Пороги метрик</value></data>
   <data name="Pages.MarketThreshold" xml:space="preserve"><value>Рынок: вакансий в неделю</value></data>
   <data name="Pages.MarketThresholdHelp" xml:space="preserve"><value>Сколько подходящих вакансий в неделю считается живым рынком</value></data>
@@ -73,7 +73,6 @@
   <data name="Pages.MinSampleHelp" xml:space="preserve"><value>Пока откликов меньше, вывод по треку делать рано</value></data>
   <data name="Pages.MaturationDays" xml:space="preserve"><value>Созревание отклика, дней</value></data>
   <data name="Pages.MaturationDaysHelp" xml:space="preserve"><value>Через сколько дней без ответа отклик считается созревшим</value></data>
-  <data name="Pages.Save" xml:space="preserve"><value>Сохранить</value></data>
   <data name="Pages.EmptyHint" xml:space="preserve"><value>Добавьте в разделе Справочники</value></data>
   <data name="Pages.Saved" xml:space="preserve"><value>Сохранено</value></data>
   <data name="Pages.Applications" xml:space="preserve"><value>Отклики</value></data>

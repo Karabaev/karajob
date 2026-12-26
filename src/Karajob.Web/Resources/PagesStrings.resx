@@ -55,7 +55,6 @@
   <data name="Pages.NotFoundText" xml:space="preserve"><value>There is no such page.</value></data>
   <data name="Pages.Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Pages.SearchGoal" xml:space="preserve"><value>Search goal</value></data>
-  <data name="Pages.NotSelected" xml:space="preserve"><value>— not selected —</value></data>
   <data name="Pages.Countries" xml:space="preserve"><value>Countries</value></data>
   <data name="Pages.Industries" xml:space="preserve"><value>Industries</value></data>
   <data name="Pages.MustHave" xml:space="preserve"><value>Must-have conditions</value></data>
@@ -64,6 +63,7 @@
   <data name="Pages.Deadline" xml:space="preserve"><value>Search deadline</value></data>
   <data name="Pages.Income" xml:space="preserve"><value>Monthly income, gross</value></data>
   <data name="Pages.Currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="Pages.IncomeHint" xml:space="preserve"><value>Fill in both the income and the currency to save</value></data>
   <data name="Pages.MetricThresholds" xml:space="preserve"><value>Metric thresholds</value></data>
   <data name="Pages.MarketThreshold" xml:space="preserve"><value>Market: vacancies per week</value></data>
   <data name="Pages.MarketThresholdHelp" xml:space="preserve"><value>How many matching vacancies per week count as a live market</value></data>
@@ -73,7 +73,6 @@
   <data name="Pages.MinSampleHelp" xml:space="preserve"><value>Until there are this many applications, it is too early to draw conclusions about a track</value></data>
   <data name="Pages.MaturationDays" xml:space="preserve"><value>Application maturation, days</value></data>
   <data name="Pages.MaturationDaysHelp" xml:space="preserve"><value>After how many days without a response an application is considered matured</value></data>
-  <data name="Pages.Save" xml:space="preserve"><value>Save</value></data>
   <data name="Pages.EmptyHint" xml:space="preserve"><value>Add some in the Catalogs section</value></data>
   <data name="Pages.Saved" xml:space="preserve"><value>Saved</value></data>
   <data name="Pages.Applications" xml:space="preserve"><value>Applications</value></data>
