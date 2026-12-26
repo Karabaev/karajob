@@ -20,4 +20,5 @@
   <data name="Catalog.IconUrl" xml:space="preserve"><value>Ссылка на иконку</value></data>
   <data name="Catalog.Group" xml:space="preserve"><value>Группа</value></data>
   <data name="Catalog.GroupHint" xml:space="preserve"><value>Роли одной группы считаются родственными при поиске похожих вакансий</value></data>
+  <data name="Catalog.NoGroup" xml:space="preserve"><value>Без группы</value></data>
 </root>

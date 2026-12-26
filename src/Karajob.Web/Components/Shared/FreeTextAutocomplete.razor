@@ -1,0 +1,54 @@
+@* MudAutocomplete highlights the current value or else the first option, and Enter picks the highlighted one.
+   So the first option is always what the field already says: the typed text, or "empty" for no text.
+   Strict="false" lists every item when a filled field is opened, with its value highlighted. *@
+<MudAutocomplete T="string" Class="@Class" Label="@Label" HelperText="@HelperText"
+                 Value="@Value" ValueChanged="ValueChanged" SearchFunc="SearchAsync"
+                 ItemTemplate="ItemLabel" Strict="false" CoerceValue="true" MaxItems="null" Clearable="true"
+                 Error="Error" ErrorText="@ErrorText" />
+
+@code {
+  [Parameter, EditorRequired]
+  public IReadOnlyList<string> Items { get; set; } = null!;
+
+  [Parameter]
+  public string? Value { get; set; }
+
+  [Parameter]
+  public EventCallback<string?> ValueChanged { get; set; }
+
+  [Parameter, EditorRequired]
+  public string Label { get; set; } = null!;
+
+  [Parameter, EditorRequired]
+  public string EmptyText { get; set; } = null!;
+
+  [Parameter]
+  public string? Class { get; set; }
+
+  [Parameter]
+  public string? HelperText { get; set; }
+
+  [Parameter]
+  public bool Error { get; set; }
+
+  [Parameter]
+  public string? ErrorText { get; set; }
+
+  private RenderFragment<string> ItemLabel => item => @<span class="@(item.Length == 0 ? "mud-text-secondary" : null)">@(item.Length == 0 ? EmptyText : item)</span>;
+
+  private Task<IEnumerable<string>> SearchAsync(string? text, CancellationToken cancellationToken)
+  {
+    return Task.FromResult(Options(text?.Trim() ?? ""));
+  }
+
+  private IEnumerable<string> Options(string text)
+  {
+    if (text.Length == 0)
+    {
+      return string.IsNullOrWhiteSpace(Value) || Items.Contains(Value) ? ["", .. Items] : ["", Value, .. Items];
+    }
+
+    var first = Items.FirstOrDefault(i => string.Equals(i, text, StringComparison.OrdinalIgnoreCase)) ?? text;
+    return [first, .. Items.Where(i => i != first && i.Contains(text, StringComparison.OrdinalIgnoreCase))];
+  }
+}

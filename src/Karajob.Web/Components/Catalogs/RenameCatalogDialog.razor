@@ -22,11 +22,10 @@
       }
       @if (Kind == CatalogKind.Role)
       {
-        @* CoerceValue turns typed text into the value, so a new group needs no separate "create" step. *@
-        <MudAutocomplete T="string" Class="catalog-group" Label="@L["Catalog.Group"]" HelperText="@L["Catalog.GroupHint"]"
-                         @bind-Value="_group" @bind-Value:after="ClearGroupError"
-                         SearchFunc="SearchGroups" CoerceValue="true" MaxItems="null" Clearable="true"
-                         Error="_groupError is not null" ErrorText="@_groupError" />
+        <FreeTextAutocomplete Class="catalog-group" Label="@L["Catalog.Group"]" HelperText="@L["Catalog.GroupHint"]"
+                              Items="_groups" EmptyText="@L["Catalog.NoGroup"]"
+                              @bind-Value="_group" @bind-Value:after="ClearGroupError"
+                              Error="_groupError is not null" ErrorText="@_groupError" />
       }
       @if (Kind is CatalogKind.Engine or CatalogKind.Platform)
       {
@@ -105,14 +104,6 @@
   private void ClearGroupError()
   {
     _groupError = null;
-  }
-
-  private Task<IEnumerable<string>> SearchGroups(string? text, CancellationToken cancellationToken)
-  {
-    var query = text?.Trim();
-    // The field opens with the saved group as its text; filtering by it would hide the other groups.
-    var showAll = string.IsNullOrEmpty(query) || query == Item.Group;
-    return Task.FromResult(_groups.Where(g => showAll || g.Contains(query!, StringComparison.OrdinalIgnoreCase)));
   }
 
   private Task<IEnumerable<string>> SearchTimeZones(string? text, CancellationToken cancellationToken)

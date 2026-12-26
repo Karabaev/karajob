@@ -4,6 +4,7 @@ using Karajob.Application.Catalogs;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Tests.Web.Components.Catalogs;
 using Karajob.Web.Components.Catalogs;
+using Karajob.Web.Components.Shared;
 using MudBlazor;
 
 namespace Karajob.Tests.Web.Components.Pages;
@@ -48,28 +49,40 @@ public class CatalogsPageRoleGroupTests : CatalogWebFixture
   }
 
   [Fact]
-  public async Task EditRole_GroupInput_AcceptsFreeText()
-  {
-    var (provider, _) = await OpenEditAsync(CatalogKind.Role, "Unity Developer");
-
-    provider.WaitForElement(".mud-dialog input");
-
-    Assert.True(GroupAutocomplete(provider).Instance.CoerceValue);
-  }
-
-  [Fact]
-  public async Task EditRole_NewGroupAndSave_PersistsItAndShowsItInTheRow()
+  public async Task EditRole_TypedNewGroupAndSave_PersistsItAndShowsItInTheRow()
   {
     var (provider, cut) = await OpenEditAsync(CatalogKind.Role, "Unity Developer");
-    provider.WaitForElement(".catalog-group input");
 
-    var group = GroupAutocomplete(provider);
-    await provider.InvokeAsync(() => group.Instance.ValueChanged.InvokeAsync("Gameplay"));
-    provider.FindAll("button").Single(b => b.TextContent.Trim() == "Save").Click();
+    TypeGroup(provider, "Gameplay");
+    Save(provider);
 
     cut.WaitForAssertion(() => Assert.Equal("Gameplay", GroupValue(cut, "Unity Developer")));
     var item = (await Service.ListAsync(CatalogKind.Role)).Single(i => i.Id == SeedData.UnityDeveloperRoleId);
     Assert.Equal("Gameplay", item.Group);
+  }
+
+  [Fact]
+  public async Task EditRole_GroupTextDeletedAndSave_ClearsGroup()
+  {
+    await Service.UpdateRoleAsync(SeedData.UnityDeveloperRoleId, "Unity Developer", "Gameplay");
+    var (provider, cut) = await OpenEditAsync(CatalogKind.Role, "Unity Developer");
+
+    TypeGroup(provider, "");
+    Save(provider);
+
+    cut.WaitForAssertion(() => Assert.Equal("", GroupValue(cut, "Unity Developer")));
+  }
+
+  [Fact]
+  public async Task EditRole_GroupTooLong_ShowsErrorOnGroupAndKeepsDialogOpen()
+  {
+    var (provider, _) = await OpenEditAsync(CatalogKind.Role, "Unity Developer");
+
+    TypeGroup(provider, new string('a', 101));
+    Save(provider);
+
+    provider.WaitForAssertion(() => Assert.Contains("at most 100", provider.Find(".mud-dialog").TextContent));
+    Assert.True(provider.FindComponent<FreeTextAutocomplete>().Instance.Error);
   }
 
   [Theory]
@@ -84,10 +97,17 @@ public class CatalogsPageRoleGroupTests : CatalogWebFixture
     Assert.Empty(provider.FindAll(".catalog-group"));
   }
 
-  private static IRenderedComponent<MudAutocomplete<string>> GroupAutocomplete(IRenderedComponent<MudDialogProvider> provider)
+  private static void TypeGroup(IRenderedComponent<MudDialogProvider> provider, string text)
   {
-    return provider.FindComponents<MudAutocomplete<string>>()
-      .Single(c => c.Instance.Class?.Split(' ').Contains("catalog-group") == true);
+    provider.WaitForElement(".catalog-group input").Focus();
+    provider.Find(".catalog-group input").Input(text);
+    var field = provider.FindComponent<FreeTextAutocomplete>();
+    provider.WaitForAssertion(() => Assert.Equal(text, field.Instance.Value ?? ""));
+  }
+
+  private static void Save(IRenderedComponent<MudDialogProvider> provider)
+  {
+    provider.FindAll("button").Single(b => b.TextContent.Trim() == "Save").Click();
   }
 
   private static string GroupValue(IRenderedComponent<CatalogList> cut, string name)
