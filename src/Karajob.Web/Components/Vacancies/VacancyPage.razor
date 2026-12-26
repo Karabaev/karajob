@@ -71,19 +71,6 @@ else if (_loaded && _details is not null)
         {
           <MudAlert Severity="Severity.Error">@general</MudAlert>
         }
-        @if (_similar.Count > 0)
-        {
-          <MudAlert Class="vacancy-similar" Severity="Severity.Warning">
-            <div>@L["Page.Similar"]</div>
-            @foreach (var similar in _similar)
-            {
-              <div>
-                <MudLink Href="@($"/vacancies/{similar.Id}")" Style="overflow-wrap: anywhere;">@similar.Url</MudLink>
-                <MudText Typo="Typo.caption" Inline="true">· @VacancyText.Stage(similar.Stage), @Dates.Format(similar.DiscoveredAt)</MudText>
-              </div>
-            }
-          </MudAlert>
-        }
 
         <UrlField Class="vacancy-url" Label="@L["Page.Url"]" Required="true" Value="@_url" ValueChanged="OnUrlChanged"
                   Error="HasError(nameof(VacancyInput.Url))" ErrorText="@ErrorOf(nameof(VacancyInput.Url))" />
@@ -94,6 +81,7 @@ else if (_loaded && _details is not null)
         <VacancyMatches Items="_details.Matches" />
         <VacancyTimeline Items="_details.Timeline" DiscoveredAt="_details.DiscoveredAt"
                          HasApplication="_details.HasApplication" OnAdd="AddEventAsync" OnSchedule="ScheduleMeetingAsync" OnDelete="DeleteEventAsync" />
+        <VacancySimilar Items="_similar" />
       </MudStack>
     </MudItem>
 

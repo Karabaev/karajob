@@ -1,3 +1,5 @@
+using Karajob.Domain.Normalization;
+
 namespace Karajob.Domain.Catalogs;
 
 public class Role(string name) : CatalogEntry(name)
@@ -9,6 +11,14 @@ public class Role(string name) : CatalogEntry(name)
 
   public void SetGroup(string? group)
   {
-    throw new NotImplementedException();
+    if (string.IsNullOrWhiteSpace(group))
+    {
+      Group = null;
+      NormalizedGroup = null;
+      return;
+    }
+
+    Group = group.Trim();
+    NormalizedGroup = Normalize.Alias(group);
   }
 }

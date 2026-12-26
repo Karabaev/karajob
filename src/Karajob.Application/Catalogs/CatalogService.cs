@@ -197,9 +197,28 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
     return ToItem(location);
   }
 
-  public Task<CatalogListItem> UpdateRoleAsync(Guid id, string name, string? group, CancellationToken cancellationToken = default)
+  public async Task<CatalogListItem> UpdateRoleAsync(Guid id, string name, string? group, CancellationToken cancellationToken = default)
   {
-    throw new NotImplementedException();
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var role = await db.Roles.FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
+      ?? throw new KeyNotFoundException($"{CatalogKind.Role} {id} was not found.");
+
+    var errors = new Dictionary<string, string>();
+    await ValidateNameAsync(db, CatalogKind.Role, name, id, errors, cancellationToken);
+    if (group?.Trim().Length > Role.GroupMaxLength)
+    {
+      errors[nameof(CatalogListItem.Group)] = localizer["Error.GroupTooLong", Role.GroupMaxLength];
+    }
+
+    if (errors.Count > 0)
+    {
+      throw new ValidationFailedException(errors);
+    }
+
+    role.Rename(name);
+    role.SetGroup(group);
+    await db.SaveChangesAsync(cancellationToken);
+    return ToItem(role);
   }
 
   private static bool IsValidTimeZone(string? timeZoneId)
@@ -424,6 +443,7 @@ public class CatalogService(IKarajobDbContextFactory dbContextFactory, IStringLo
         Engine engine => engine.IconUrl ?? CatalogIcons.Default(CatalogKind.Engine, engine.Name),
         Platform platform => platform.IconUrl ?? CatalogIcons.Default(CatalogKind.Platform, platform.Name),
         _ => null,
-      });
+      },
+      (entry as Role)?.Group);
   }
 }
