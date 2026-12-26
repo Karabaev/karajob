@@ -98,7 +98,7 @@
   <data name="Page.NotFound" xml:space="preserve"><value>Вакансия не найдена</value></data>
   <data name="Page.ToInbox" xml:space="preserve"><value>В Inbox</value></data>
   <data name="Page.Title" xml:space="preserve"><value>Вакансия</value></data>
-  <data name="Page.Similar" xml:space="preserve"><value>Похожие вакансии (та же компания и роль за последние 30 дней):</value></data>
+  <data name="Similar.Title" xml:space="preserve"><value>Похожие вакансии</value></data>
   <data name="Page.Url" xml:space="preserve"><value>Ссылка</value></data>
   <data name="Page.VacancyTitle" xml:space="preserve"><value>Название</value></data>
   <data name="Page.FetchTitle" xml:space="preserve"><value>Взять название по ссылке</value></data>

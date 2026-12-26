@@ -98,7 +98,7 @@
   <data name="Page.NotFound" xml:space="preserve"><value>Vacancy not found</value></data>
   <data name="Page.ToInbox" xml:space="preserve"><value>To Inbox</value></data>
   <data name="Page.Title" xml:space="preserve"><value>Vacancy</value></data>
-  <data name="Page.Similar" xml:space="preserve"><value>Similar vacancies (same company and role in the last 30 days):</value></data>
+  <data name="Similar.Title" xml:space="preserve"><value>Similar vacancies</value></data>
   <data name="Page.Url" xml:space="preserve"><value>Link</value></data>
   <data name="Page.VacancyTitle" xml:space="preserve"><value>Title</value></data>
   <data name="Page.FetchTitle" xml:space="preserve"><value>Fetch the title from the link</value></data>

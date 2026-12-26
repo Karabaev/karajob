@@ -20,6 +20,13 @@
                                   @bind-Values="_parentIds" @bind-Values:after="ClearParentError"
                                   Error="_parentError is not null" ErrorText="@_parentError" />
       }
+      @if (Kind == CatalogKind.Role)
+      {
+        <FreeTextAutocomplete Class="catalog-group" Label="@L["Catalog.Group"]" HelperText="@L["Catalog.GroupHint"]"
+                              Items="_groups" EmptyText="@L["Catalog.NoGroup"]"
+                              @bind-Value="_group" @bind-Value:after="ClearGroupError"
+                              Error="_groupError is not null" ErrorText="@_groupError" />
+      }
       @if (Kind is CatalogKind.Engine or CatalogKind.Platform)
       {
         <MudTextField T="string" Class="catalog-icon-url" Label="@L["Catalog.IconUrl"]" @bind-Value="_iconUrl"
@@ -42,6 +49,9 @@
   private string? _countryCodeError;
   private string? _iconUrl;
   private string? _iconUrlError;
+  private string? _group;
+  private string? _groupError;
+  private IReadOnlyList<string> _groups = [];
   private IReadOnlyList<TimeZoneOption> _timeZones = [];
   private IReadOnlyList<CatalogListItem> _locations = [];
   private IReadOnlyCollection<Guid> _parentIds = [];
@@ -62,6 +72,17 @@
     _timeZoneId = Item.TimeZoneId;
     _countryCode = Item.Code;
     _iconUrl = Item.IconUrl;
+    _group = Item.Group;
+    if (Kind == CatalogKind.Role)
+    {
+      _groups = (await CatalogService.ListAsync(CatalogKind.Role))
+        .Select(r => r.Group)
+        .OfType<string>()
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .Order(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+    }
+
     if (Kind == CatalogKind.Location)
     {
       _timeZones = TimeZoneOption.All(TimeProvider.GetUtcNow().UtcDateTime);
@@ -78,6 +99,11 @@
   private void ClearParentError()
   {
     _parentError = null;
+  }
+
+  private void ClearGroupError()
+  {
+    _groupError = null;
   }
 
   private Task<IEnumerable<string>> SearchTimeZones(string? text, CancellationToken cancellationToken)
@@ -98,6 +124,10 @@
       {
         await CatalogService.UpdateLocationAsync(Item.Id, _name, _timeZoneId, _countryCode, [.. _parentIds]);
       }
+      else if (Kind == CatalogKind.Role)
+      {
+        await CatalogService.UpdateRoleAsync(Item.Id, _name, _group);
+      }
       else
       {
         await CatalogService.RenameAsync(Kind, Item.Id, _name);
@@ -113,8 +143,9 @@
       _parentError = ex.Errors.GetValueOrDefault(nameof(CatalogListItem.ParentIds));
       _countryCodeError = ex.Errors.GetValueOrDefault(nameof(CatalogInput.Code));
       _iconUrlError = ex.Errors.GetValueOrDefault(nameof(CatalogListItem.IconUrl));
+      _groupError = ex.Errors.GetValueOrDefault(nameof(CatalogListItem.Group));
       var nameErrors = ex.Errors
-        .Where(e => e.Key is not (nameof(CatalogListItem.TimeZoneId) or nameof(CatalogListItem.ParentIds) or nameof(CatalogListItem.IconUrl) or nameof(CatalogInput.Code)))
+        .Where(e => e.Key is not (nameof(CatalogListItem.TimeZoneId) or nameof(CatalogListItem.ParentIds) or nameof(CatalogListItem.IconUrl) or nameof(CatalogInput.Code) or nameof(CatalogListItem.Group)))
         .Select(e => e.Value);
       _error = nameErrors.Any() ? string.Join(" ", nameErrors) : null;
       return;

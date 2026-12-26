@@ -38,6 +38,16 @@ public partial class VacancyPageTests
   }
 
   [Fact]
+  public async Task Render_VacancyWithSimilarOne_ShowsSimilarBlockInLeftColumnUnderTimeline()
+  {
+    var cut = await RenderWithSimilarAsync("Senior Unity Dev");
+
+    cut.WaitForElement(".vacancy-similar");
+
+    AssertInOrder(cut.Find(".vacancy-main"), ".vacancy-timeline", ".vacancy-similar");
+  }
+
+  [Fact]
   public async Task Render_Page_RightColumnHoldsRoleCompanyLanguageLocationFormatBoardPlatformsEnginesSalaryInOrder()
   {
     var cut = await RenderVacancyPageAsync();

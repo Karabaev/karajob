@@ -674,14 +674,22 @@ public partial class VacancyService(
   {
     var from = reference - SimilarWindow;
     var to = reference + SimilarWindow;
+    var group = await db.Roles.AsNoTracking()
+      .Where(r => r.Id == roleId)
+      .Select(r => r.NormalizedGroup)
+      .FirstOrDefaultAsync(cancellationToken);
+    var roleNames = await db.Roles.AsNoTracking()
+      .Where(r => r.Id == roleId || (group != null && r.NormalizedGroup == group))
+      .ToDictionaryAsync(r => r.Id, r => r.Name, cancellationToken);
+    var roleIds = roleNames.Keys.ToList();
     var candidates = await db.Vacancies.AsNoTracking()
-      .Where(v => v.CompanyId == companyId && v.RoleId == roleId && v.Id != excludedVacancyId
+      .Where(v => v.CompanyId == companyId && v.RoleId != null && roleIds.Contains(v.RoleId.Value) && v.Id != excludedVacancyId
         && v.DiscoveredAt >= from && v.DiscoveredAt <= to)
       .ToListAsync(cancellationToken);
 
     return candidates
       .OrderByDescending(v => v.DiscoveredAt)
-      .Select(v => new SimilarVacancy(v.Id, v.Url, v.Stage, v.DiscoveredAt))
+      .Select(v => new SimilarVacancy(v.Id, v.Url, v.Title, roleNames[v.RoleId!.Value], v.Stage, v.DiscoveredAt))
       .ToList();
   }
 

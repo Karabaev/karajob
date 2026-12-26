@@ -19,6 +19,121 @@ public class VacancyServiceSimilarTests : VacancyServiceFixture
     return created.Id;
   }
 
+  private async Task SetGroupAsync(Guid roleId, string roleName, string group)
+  {
+    var catalogs = TestDbContextFactory.CreateCatalogService(Database, SeedData.OwnerId);
+    await catalogs.UpdateRoleAsync(roleId, roleName, group);
+  }
+
+  private async Task GroupUnityAndUnrealAsync(string unityGroup = "Gameplay", string unrealGroup = "Gameplay")
+  {
+    await SetGroupAsync(SeedData.UnityDeveloperRoleId, "Unity Developer", unityGroup);
+    await SetGroupAsync(SeedData.UnrealDeveloperRoleId, "Unreal Developer", unrealGroup);
+  }
+
+  [Fact]
+  public async Task FindSimilarAsync_RoleInSameGroup_IsIncluded()
+  {
+    await GroupUnityAndUnrealAsync();
+    var companyId = await CreateCompanyAsync();
+    var related = await CreateAtAsync(Now, "related", companyId, SeedData.UnrealDeveloperRoleId);
+
+    var similar = await Service.FindSimilarAsync(companyId, SeedData.UnityDeveloperRoleId, null);
+
+    Assert.Equal(related, Assert.Single(similar).Id);
+  }
+
+  [Fact]
+  public async Task FindSimilarAsync_GroupDiffersOnlyInCaseAndSpacing_IsIncluded()
+  {
+    await GroupUnityAndUnrealAsync("Game Play", "  game    PLAY ");
+    var companyId = await CreateCompanyAsync();
+    var related = await CreateAtAsync(Now, "related", companyId, SeedData.UnrealDeveloperRoleId);
+
+    var similar = await Service.FindSimilarAsync(companyId, SeedData.UnityDeveloperRoleId, null);
+
+    Assert.Equal(related, Assert.Single(similar).Id);
+  }
+
+  [Fact]
+  public async Task FindSimilarAsync_RoleInDifferentGroup_IsNotIncluded()
+  {
+    await GroupUnityAndUnrealAsync("Gameplay", "Tools");
+    var companyId = await CreateCompanyAsync();
+    await CreateAtAsync(Now, "other-group", companyId, SeedData.UnrealDeveloperRoleId);
+
+    var similar = await Service.FindSimilarAsync(companyId, SeedData.UnityDeveloperRoleId, null);
+
+    Assert.Empty(similar);
+  }
+
+  [Fact]
+  public async Task FindSimilarAsync_GroupedAndUngroupedRoles_AreNotRelated()
+  {
+    await SetGroupAsync(SeedData.UnityDeveloperRoleId, "Unity Developer", "Gameplay");
+    var companyId = await CreateCompanyAsync();
+    await CreateAtAsync(Now, "ungrouped", companyId, SeedData.UnrealDeveloperRoleId);
+
+    Assert.Empty(await Service.FindSimilarAsync(companyId, SeedData.UnityDeveloperRoleId, null));
+  }
+
+  [Fact]
+  public async Task FindSimilarAsync_RelatedRoleAtAnotherCompany_IsNotIncluded()
+  {
+    await GroupUnityAndUnrealAsync();
+    var companyId = await CreateCompanyAsync("pixel-forge");
+    var otherCompanyId = await CreateCompanyAsync("other-studio");
+    await CreateAtAsync(Now, "other-company", otherCompanyId, SeedData.UnrealDeveloperRoleId);
+
+    var similar = await Service.FindSimilarAsync(companyId, SeedData.UnityDeveloperRoleId, null);
+
+    Assert.Empty(similar);
+  }
+
+  [Fact]
+  public async Task FindSimilarAsync_RelatedRoleOutsideWindow_IsNotIncluded()
+  {
+    await GroupUnityAndUnrealAsync();
+    var companyId = await CreateCompanyAsync();
+    await CreateAtAsync(Now.AddDays(-31), "old", companyId, SeedData.UnrealDeveloperRoleId);
+    Clock.UtcNow = Now;
+
+    var similar = await Service.FindSimilarAsync(companyId, SeedData.UnityDeveloperRoleId, null);
+
+    Assert.Empty(similar);
+  }
+
+  [Fact]
+  public async Task FindSimilarAsync_RelatedVacancy_CarriesItsOwnTitleAndRoleName()
+  {
+    await GroupUnityAndUnrealAsync();
+    var companyId = await CreateCompanyAsync();
+    await Service.CreateAsync(Input(
+      "https://example.com/jobs/titled",
+      companyId: companyId,
+      roleId: SeedData.UnrealDeveloperRoleId,
+      title: "Senior Gameplay Dev"));
+
+    var similar = await Service.FindSimilarAsync(companyId, SeedData.UnityDeveloperRoleId, null);
+
+    var item = Assert.Single(similar);
+    Assert.Equal("Senior Gameplay Dev", item.Title);
+    Assert.Equal("Unreal Developer", item.RoleName);
+  }
+
+  [Fact]
+  public async Task FindAsync_VacancyWithRelatedRole_ListsItAsSimilar()
+  {
+    await GroupUnityAndUnrealAsync();
+    var companyId = await CreateCompanyAsync();
+    var related = await CreateAtAsync(Now.AddDays(-5), "related", companyId, SeedData.UnrealDeveloperRoleId);
+    var current = await CreateAtAsync(Now, "current", companyId, SeedData.UnityDeveloperRoleId);
+
+    var details = await Service.FindAsync(current);
+
+    Assert.Equal(related, Assert.Single(details!.Similar).Id);
+  }
+
   [Fact]
   public async Task FindSimilarAsync_SameCompanyAndRoleWithinWindow_ReturnsVacancy()
   {

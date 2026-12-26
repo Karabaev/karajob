@@ -18,7 +18,7 @@ public class VacancyTools
     + "The company is found in the shared directory by its website domain or name, or created and marked \"needs review\"; "
     + "an existing company is never changed (use upsert_company for that). If the company cannot be matched, the card is created without it. "
     + "Role, location, language and currency must match the directory; a value that does not match is not saved and is named in the warnings. "
-    + "Read the warnings: they also report similar vacancies (same company and role).")]
+    + "Read the warnings: they also report similar vacancies (same company, same or related role).")]
   public static Task<VacancyIngestResult> IngestVacancyAsync(
     IngestService service,
     [Description("The link to the vacancy posting.")] string url,
