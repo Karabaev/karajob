@@ -1,1 +1,84 @@
-@* Implemented in #242. *@
+@page "/companies/new"
+@inject CompanyService CompanyService
+@inject NavigationManager Navigation
+
+<AppTitle Text="@L["Page.New"]" />
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">@L["Page.New"]</MudText>
+
+<MudGrid>
+  <MudItem xs="12" md="6">
+    <MudPaper Class="pa-4">
+      <MudStack Spacing="2">
+        @if (_errors.TryGetValue("", out var general))
+        {
+          <MudAlert Severity="Severity.Error">@general</MudAlert>
+        }
+        <MudTextField T="string" Class="company-name" Label="@L["Page.Name"]" Required="true"
+                      Immediate="true" Value="_name" ValueChanged="OnNameChanged"
+                      Error="HasError(nameof(CompanyInput.Name))" ErrorText="@ErrorOf(nameof(CompanyInput.Name))" />
+        <MudTextField T="string" Class="company-slug" Label="Slug" Required="true"
+                      Immediate="true" Value="_slug" ValueChanged="OnSlugChanged" spellcheck="false"
+                      Error="HasError(nameof(CompanyInput.Slug))" ErrorText="@ErrorOf(nameof(CompanyInput.Slug))" />
+        <UrlField Class="company-website" Label="@L["Page.Website"]" @bind-Value="_website"
+                  Error="HasError(nameof(CompanyInput.Website))" ErrorText="@ErrorOf(nameof(CompanyInput.Website))" />
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Page.NewHint"]</MudText>
+        <div>
+          <MudButton Class="company-save" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="CreateAsync">@L["Page.Create"]</MudButton>
+        </div>
+      </MudStack>
+    </MudPaper>
+  </MudItem>
+</MudGrid>
+
+@code {
+  private IReadOnlyDictionary<string, string> _errors = new Dictionary<string, string>();
+  private bool _slugEdited;
+  private bool _saving;
+  private string? _name;
+  private string? _slug;
+  private string? _website;
+
+  private void OnNameChanged(string? name)
+  {
+    _name = name;
+    if (!_slugEdited)
+    {
+      _slug = Normalize.Slugify(name ?? "");
+    }
+  }
+
+  private void OnSlugChanged(string? slug)
+  {
+    _slug = slug;
+    _slugEdited = true;
+  }
+
+  private bool HasError(string key)
+  {
+    return _errors.ContainsKey(key);
+  }
+
+  private string? ErrorOf(string key)
+  {
+    return _errors.GetValueOrDefault(key);
+  }
+
+  private async Task CreateAsync()
+  {
+    _saving = true;
+    try
+    {
+      var created = await CompanyService.CreateAsync(new CompanyInput(_slug ?? "", _name ?? "", _website, null, [], [], []));
+      Navigation.NavigateTo($"/companies/{created.Slug}");
+    }
+    catch (ValidationFailedException exception)
+    {
+      _errors = exception.Errors;
+    }
+    finally
+    {
+      _saving = false;
+    }
+  }
+}
