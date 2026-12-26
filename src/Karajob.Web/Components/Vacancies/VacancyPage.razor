@@ -178,12 +178,12 @@ else if (_loaded && _details is not null)
           <div>
             <MudGrid Spacing="2">
               <MudItem xs="6">
-                <MudNumericField T="long?" Class="vacancy-salary-min" Label="@L["Page.SalaryMin"]" HideSpinButtons="true"
-                                 Value="_salaryMin" ValueChanged="OnSalaryMinChangedAsync" Error="HasError(SalaryKey)" />
+                <NumberField T="long?" Class="vacancy-salary-min" Label="@L["Page.SalaryMin"]" HideSpinButtons="true"
+                             Value="_salaryMin" ValueChanged="OnSalaryMinChangedAsync" Error="HasError(SalaryKey)" />
               </MudItem>
               <MudItem xs="6">
-                <MudNumericField T="long?" Class="vacancy-salary-max" Label="@L["Page.SalaryMax"]" HideSpinButtons="true"
-                                 Value="_salaryMax" ValueChanged="OnSalaryMaxChangedAsync" Error="HasError(SalaryKey)" />
+                <NumberField T="long?" Class="vacancy-salary-max" Label="@L["Page.SalaryMax"]" HideSpinButtons="true"
+                             Value="_salaryMax" ValueChanged="OnSalaryMaxChangedAsync" Error="HasError(SalaryKey)" />
               </MudItem>
               <MudItem xs="12">
                 <MudSelect T="string" Class="vacancy-salary-currency" Label="@L["Page.Currency"]" ToStringFunc="CurrencyCode" RelativeWidth="DropdownWidth.Adaptive"
