@@ -20,52 +20,28 @@ public class CompanyPageLinkedInTests : CompanyWebFixture
   }
 
   [Fact]
-  public async Task Save_TypedLinkedInUrl_PersistsIt()
+  public async Task Change_Name_KeepsStoredLinkedInUrl()
   {
-    var cut = Context.Render<CompanyPage>();
-    cut.Find(".company-name input").Input("Pixel Forge");
-    cut.WaitForAssertion(() => Assert.Equal("pixel-forge", cut.Find(".company-slug input").GetAttribute("value")));
-    cut.Find(".company-linkedin input").Input(Link);
+    await CreateWithLinkAsync();
+    var cut = RenderCompanyPage();
 
-    cut.Find(".company-save").Click();
+    CommitName(cut, "Pixel Forge Studio");
 
-    for (var attempt = 0; attempt < 50 && await Service.FindBySlugAsync("pixel-forge") is null; attempt++)
-    {
-      await Task.Delay(100);
-    }
-
-    Assert.Equal(Link, (await Service.FindBySlugAsync("pixel-forge"))?.LinkedInUrl);
+    var found = await WaitForCompanyAsync(c => c.Name == "Pixel Forge Studio");
+    Assert.Equal(Link, found.LinkedInUrl);
   }
 
   [Fact]
-  public async Task Save_ExistingCompanyWithUntouchedLinkedInUrl_KeepsIt()
+  public async Task Change_InvalidLinkedInUrl_ShowsFieldErrorKeepsTypedTextAndSavesNothing()
   {
     await CreateWithLinkAsync();
-    var cut = Context.Render<CompanyPage>(p => p.Add(c => c.Slug, "pixel-forge"));
-    cut.WaitForAssertion(() => Assert.Equal("Pixel Forge", cut.Find(".company-name input").GetAttribute("value")));
-    cut.Find(".company-name input").Input("Pixel Forge Studio");
+    var cut = RenderCompanyPage();
 
-    cut.Find(".company-save").Click();
-
-    cut.WaitForAssertion(() => Assert.Equal("Pixel Forge Studio", cut.Find("h1").TextContent.Trim()));
-    Assert.Equal(Link, (await Service.FindBySlugAsync("pixel-forge"))!.LinkedInUrl);
-  }
-
-  [Fact]
-  public async Task Save_InvalidLinkedInUrl_ShowsFieldErrorAndSavesNothing()
-  {
-    await CreateWithLinkAsync();
-    var cut = Context.Render<CompanyPage>(p => p.Add(c => c.Slug, "pixel-forge"));
-    cut.WaitForAssertion(() => Assert.Equal("Pixel Forge", cut.Find(".company-name input").GetAttribute("value")));
-    cut.Find(".company-name input").Input("Pixel Forge Studio");
-    cut.Find(".company-linkedin input").Input("https://example.com/company/acme");
-
-    cut.Find(".company-save").Click();
+    cut.Find(".company-linkedin input").Change("https://example.com/company/acme");
 
     cut.WaitForAssertion(() => Assert.True(cut.FindComponents<UrlField>().Single(f => f.Instance.Class == "company-linkedin").Instance.Error));
-    var found = await Service.FindBySlugAsync("pixel-forge");
-    Assert.Equal("Pixel Forge", found!.Name);
-    Assert.Equal(Link, found.LinkedInUrl);
+    Assert.Equal("https://example.com/company/acme", cut.Find(".company-linkedin input").GetAttribute("value"));
+    Assert.Equal(Link, (await Service.FindBySlugAsync("pixel-forge"))!.LinkedInUrl);
   }
 
   private async Task CreateWithLinkAsync()

@@ -124,7 +124,7 @@ public class ProjectDialogTests : CompanyWebFixture
     Context.Render<MudPopoverProvider>();
     var provider = Context.Render<MudDialogProvider>();
     var cut = Context.Render<CompanyPage>(p => p.Add(c => c.Slug, "pixel-forge"));
-    cut.WaitForAssertion(() => Assert.Equal("Pixel Forge", cut.Find(".company-name input").GetAttribute("value")));
+    cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("+ Project")));
 
     cut.FindAll("button").First(b => b.TextContent.Contains("+ Project")).Click();
 

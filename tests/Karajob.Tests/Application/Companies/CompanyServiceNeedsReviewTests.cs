@@ -37,15 +37,65 @@ public class CompanyServiceNeedsReviewTests : CompanyServiceFixture
     Assert.False(created.NeedsReview);
   }
 
-  [Fact]
-  public async Task UpdateAsync_ClearsNeedsReview()
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task UpdateAsync_WithoutFlagArgument_KeepsNeedsReview(bool needsReview)
   {
-    var created = await Service.CreateAsync(Input(), needsReview: true);
+    var created = await Service.CreateAsync(Input(), needsReview);
 
     var updated = await Service.UpdateAsync(created.Id, Input(name: "Pixel Forge Studio"));
 
-    Assert.False(updated.NeedsReview);
+    Assert.Equal(needsReview, updated.NeedsReview);
+    Assert.Equal(needsReview, (await Service.FindBySlugAsync("pixel-forge"))!.NeedsReview);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task UpdateAsync_WithFlagArgument_SetsNeedsReview(bool needsReview)
+  {
+    var created = await Service.CreateAsync(Input(), !needsReview);
+
+    var updated = await Service.UpdateAsync(created.Id, Input(), needsReview);
+
+    Assert.Equal(needsReview, updated.NeedsReview);
+    Assert.Equal(needsReview, (await Service.FindBySlugAsync("pixel-forge"))!.NeedsReview);
+  }
+
+  [Fact]
+  public async Task MarkReviewedAsync_FlaggedCompany_ClearsFlagAndReturnsDetails()
+  {
+    var created = await Service.CreateAsync(Input(), needsReview: true);
+
+    var reviewed = await Service.MarkReviewedAsync(created.Id);
+
+    Assert.Equal(created.Id, reviewed.Id);
+    Assert.False(reviewed.NeedsReview);
     Assert.False((await Service.FindBySlugAsync("pixel-forge"))!.NeedsReview);
+  }
+
+  [Fact]
+  public async Task MarkReviewedAsync_FlaggedCompany_ChangesNothingElse()
+  {
+    var created = await Service.CreateAsync(
+      Input(website: "https://pixelforge.example", description: "About", domains: ["pixelforge.example"], aliases: ["forge"]),
+      needsReview: true);
+    await Service.SaveNoteAsync(created.Id, "note", true);
+    var before = (await Service.FindBySlugAsync("pixel-forge"))!;
+    IconReader.RequestedUrls.Clear();
+
+    await Service.MarkReviewedAsync(created.Id);
+
+    var after = (await Service.FindBySlugAsync("pixel-forge"))!;
+    Assert.Empty(IconReader.RequestedUrls);
+    Assert.Equivalent(before with { NeedsReview = false }, after, strict: true);
+  }
+
+  [Fact]
+  public async Task MarkReviewedAsync_UnknownCompany_Throws()
+  {
+    await Assert.ThrowsAsync<KeyNotFoundException>(() => Service.MarkReviewedAsync(Guid.NewGuid()));
   }
 
   [Fact]

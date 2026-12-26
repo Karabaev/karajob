@@ -16,6 +16,7 @@
   private string? _text;
 
   [Parameter, EditorRequired] public List<string> Values { get; set; } = null!;
+  [Parameter] public EventCallback<List<string>> ValuesChanged { get; set; }
   [Parameter, EditorRequired] public string Class { get; set; } = null!;
   [Parameter, EditorRequired] public string ChipClass { get; set; } = null!;
   [Parameter, EditorRequired] public string Label { get; set; } = null!;

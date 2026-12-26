@@ -8,12 +8,16 @@ namespace Karajob.Tests.Web.Components.Companies;
 public class CompanyPageAtsRegionTests : CompanyWebFixture
 {
   [Fact]
-  public void CareersUrl_EuLeverUrl_FillsProviderSlugAndShowsEuRegion()
+  public async Task CareersUrl_EuLeverUrl_FillsBoardFieldsAndPersistsThemTogether()
   {
-    var cut = Context.Render<CompanyPage>();
+    var cut = await RenderStoredCompanyAsync();
 
-    cut.Find(".company-careers input").Input("https://jobs.eu.lever.co/acme");
+    cut.Find(".company-careers input").Change("https://jobs.eu.lever.co/acme");
 
+    var found = await WaitForCompanyAsync(company => company.AtsBoardSlug == "acme");
+    Assert.Equal("https://jobs.eu.lever.co/acme", found.CareersUrl);
+    Assert.Equal(AtsProvider.Lever, found.AtsProvider);
+    Assert.Equal(AtsRegion.Eu, found.AtsRegion);
     cut.WaitForAssertion(() =>
     {
       Assert.Equal(AtsProvider.Lever, ProviderSelect(cut).Instance.Value);
@@ -25,42 +29,65 @@ public class CompanyPageAtsRegionTests : CompanyWebFixture
   [Fact]
   public async Task Provider_ChangedFromLeverToAshby_HidesRegionSelect()
   {
-    var cut = Context.Render<CompanyPage>();
-    await cut.InvokeAsync(() => ProviderSelect(cut).Instance.ValueChanged.InvokeAsync(AtsProvider.Lever));
+    var cut = await RenderStoredCompanyAsync();
+    await SelectProviderAsync(cut, AtsProvider.Lever);
     cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".company-ats-region")));
 
-    await cut.InvokeAsync(() => ProviderSelect(cut).Instance.ValueChanged.InvokeAsync(AtsProvider.Ashby));
+    await SelectProviderAsync(cut, AtsProvider.Ashby);
 
     cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".company-ats-region")));
   }
 
-  [Fact]
-  public async Task Save_LeverWithEuRegion_PersistsEuRegion()
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task IncompleteBoard_ShowsHintWithoutErrorAndOtherFieldsStillSave(bool providerChosen)
   {
-    var cut = Context.Render<CompanyPage>();
-    cut.Find(".company-name input").Input("Pixel Forge");
-    cut.WaitForAssertion(() => Assert.Equal("pixel-forge", cut.Find(".company-slug input").GetAttribute("value")));
-    cut.Find(".company-careers input").Input("https://jobs.eu.lever.co/acme");
-    cut.WaitForAssertion(() => Assert.Equal(AtsRegion.Eu, RegionSelect(cut).Instance.Value));
+    var cut = await RenderStoredCompanyAsync();
 
-    cut.Find(".company-save").Click();
-
-    await WaitForRegionAsync(AtsRegion.Eu);
-  }
-
-  private async Task WaitForRegionAsync(AtsRegion expected)
-  {
-    for (var attempt = 0; attempt < 50; attempt++)
+    if (providerChosen)
     {
-      if ((await Service.FindBySlugAsync("pixel-forge"))?.AtsRegion == expected)
-      {
-        return;
-      }
-
-      await Task.Delay(100);
+      await SelectProviderAsync(cut, AtsProvider.Lever);
+    }
+    else
+    {
+      cut.Find(".company-ats-slug input").Change("acme");
     }
 
-    Assert.Equal(expected, (await Service.FindBySlugAsync("pixel-forge"))?.AtsRegion);
+    cut.WaitForElement(".company-ats-hint");
+    cut.Find(".company-linkedin input").Change("https://www.linkedin.com/company/pixel-forge");
+    var found = await WaitForCompanyAsync(company => company.LinkedInUrl is not null);
+    Assert.Null(found.AtsProvider);
+    Assert.Null(found.AtsBoardSlug);
+    Assert.Empty(cut.FindAll(".mud-input-error"));
+    Assert.Single(cut.FindAll(".company-ats-hint"));
+  }
+
+  [Fact]
+  public async Task CompletingProviderAndSlug_PersistsProviderSlugAndRegion()
+  {
+    var cut = await RenderStoredCompanyAsync();
+    await SelectProviderAsync(cut, AtsProvider.Lever);
+    cut.WaitForElement(".company-ats-region");
+    await cut.InvokeAsync(() => RegionSelect(cut).Instance.ValueChanged.InvokeAsync(AtsRegion.Eu));
+
+    cut.Find(".company-ats-slug input").Change("acme");
+
+    var found = await WaitForCompanyAsync(company => company.AtsBoardSlug == "acme");
+    Assert.Equal(AtsProvider.Lever, found.AtsProvider);
+    Assert.Equal(AtsRegion.Eu, found.AtsRegion);
+    cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".company-ats-hint")));
+  }
+
+  private async Task<IRenderedComponent<CompanyPage>> RenderStoredCompanyAsync()
+  {
+    await Service.CreateAsync(Input("pixel-forge", "Pixel Forge"));
+    return RenderCompanyPage();
+  }
+
+  private static Task SelectProviderAsync(IRenderedComponent<CompanyPage> cut, AtsProvider provider)
+  {
+    return cut.InvokeAsync(() => ProviderSelect(cut).Instance.ValueChanged.InvokeAsync(provider));
   }
 
   private static IRenderedComponent<MudSelect<AtsProvider?>> ProviderSelect(IRenderedComponent<CompanyPage> cut)

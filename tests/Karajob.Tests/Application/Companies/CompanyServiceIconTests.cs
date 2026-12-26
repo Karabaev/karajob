@@ -129,41 +129,92 @@ public class CompanyServiceIconTests : CompanyServiceFixture
     Assert.Equal(NewIcon, (await Service.FindBySlugAsync("pixel-forge"))!.IconUrl);
   }
 
-  [Fact]
-  public async Task UpdateAsync_SameWebsiteWithNewDeclaredIcon_ReplacesStoredIcon()
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task UpdateAsync_SameIconPage_MakesNoRequestAndKeepsStoredIcon(bool withFlagArgument)
   {
     var companyId = await CreateWithDeclaredIconAsync();
-    IconReader.Icon = new SiteIcon("https://pixelforge.example/new-icon.png");
+    IconReader.Icon = new SiteIcon(NewIcon);
+    IconReader.RequestedUrls.Clear();
+    var input = Input(website: Website, description: "Updated");
 
-    var updated = await Service.UpdateAsync(companyId, Input(website: Website));
+    var updated = withFlagArgument
+      ? await Service.UpdateAsync(companyId, input, true)
+      : await Service.UpdateAsync(companyId, input);
 
-    Assert.Equal("https://pixelforge.example/new-icon.png", updated.IconUrl);
-    Assert.Equal("https://pixelforge.example/new-icon.png", await StoredIconUrlAsync(companyId));
+    Assert.Empty(IconReader.RequestedUrls);
+    Assert.Equal("Updated", updated.Description);
+    Assert.Equal(DeclaredIcon, updated.IconUrl);
+    Assert.Equal(DeclaredIcon, await StoredIconUrlAsync(companyId));
   }
 
   [Fact]
-  public async Task UpdateAsync_PageNoLongerDeclaresIcon_ClearsStoredIcon()
+  public async Task RefreshIconAsync_PageDeclaresNewIcon_ReadsPageAndStoresIt()
+  {
+    var companyId = await CreateWithDeclaredIconAsync();
+    IconReader.Icon = new SiteIcon(NewIcon);
+    IconReader.RequestedUrls.Clear();
+
+    var refreshed = await Service.RefreshIconAsync(companyId);
+
+    Assert.Equal([Website], IconReader.RequestedUrls);
+    Assert.Equal(NewIcon, refreshed.IconUrl);
+    Assert.Equal(NewIcon, await StoredIconUrlAsync(companyId));
+  }
+
+  [Fact]
+  public async Task RefreshIconAsync_NoWebsite_ReadsFirstDomainPage()
+  {
+    var created = await Service.CreateAsync(Input(domains: ["zeta.com", "alpha.com"]));
+    IconReader.RequestedUrls.Clear();
+
+    await Service.RefreshIconAsync(created.Id);
+
+    Assert.Equal(["https://alpha.com"], IconReader.RequestedUrls);
+  }
+
+  [Fact]
+  public async Task RefreshIconAsync_PageDeclaresNoIcon_ClearsStoredIcon()
   {
     var companyId = await CreateWithDeclaredIconAsync();
     IconReader.Icon = new SiteIcon(null);
 
-    var updated = await Service.UpdateAsync(companyId, Input(website: Website));
+    var refreshed = await Service.RefreshIconAsync(companyId);
 
     Assert.Null(await StoredIconUrlAsync(companyId));
-    Assert.Equal(Favicon, updated.IconUrl);
+    Assert.Equal(Favicon, refreshed.IconUrl);
   }
 
   [Fact]
-  public async Task UpdateAsync_ReadFailsForSameWebsite_KeepsStoredIcon()
+  public async Task RefreshIconAsync_ReadFails_KeepsStoredIcon()
   {
     var companyId = await CreateWithDeclaredIconAsync();
     IconReader.Icon = null;
 
-    var updated = await Service.UpdateAsync(companyId, Input(website: Website, description: "Updated"));
+    var refreshed = await Service.RefreshIconAsync(companyId);
 
-    Assert.Equal("Updated", updated.Description);
-    Assert.Equal(DeclaredIcon, updated.IconUrl);
+    Assert.Equal(DeclaredIcon, refreshed.IconUrl);
     Assert.Equal(DeclaredIcon, await StoredIconUrlAsync(companyId));
+  }
+
+  [Fact]
+  public async Task RefreshIconAsync_NoWebsiteAndNoDomains_DoesNothing()
+  {
+    IconReader.Icon = new SiteIcon(DeclaredIcon);
+    var created = await Service.CreateAsync(Input());
+
+    var refreshed = await Service.RefreshIconAsync(created.Id);
+
+    Assert.Empty(IconReader.RequestedUrls);
+    Assert.Null(refreshed.IconUrl);
+    Assert.Null(await StoredIconUrlAsync(created.Id));
+  }
+
+  [Fact]
+  public async Task RefreshIconAsync_UnknownCompany_Throws()
+  {
+    await Assert.ThrowsAsync<KeyNotFoundException>(() => Service.RefreshIconAsync(Guid.NewGuid()));
   }
 
   [Fact]
@@ -180,14 +231,16 @@ public class CompanyServiceIconTests : CompanyServiceFixture
   }
 
   [Fact]
-  public async Task UpdateAsync_ReadFailsAndFirstDomainUnchanged_KeepsStoredIcon()
+  public async Task UpdateAsync_FirstDomainUnchanged_MakesNoRequestAndKeepsStoredIcon()
   {
     IconReader.Icon = new SiteIcon(DeclaredIcon);
     var created = await Service.CreateAsync(Input(domains: ["alpha.com"]));
     IconReader.Icon = null;
+    IconReader.RequestedUrls.Clear();
 
     var updated = await Service.UpdateAsync(created.Id, Input(domains: ["alpha.com", "zeta.com"]));
 
+    Assert.Empty(IconReader.RequestedUrls);
     Assert.Equal(DeclaredIcon, updated.IconUrl);
   }
 

@@ -1,0 +1,191 @@
+using Karajob.Application.Common;
+using Karajob.Web.Components.Shared;
+
+namespace Karajob.Tests.Web.Components.Shared;
+
+public class FieldAutosaveTests
+{
+  private record Details(string Name, string Note);
+
+  private record Input(string Name, string Note);
+
+  private readonly List<Input> _updates = [];
+  private Func<Input, Task<Details>> _update;
+
+  [Fact]
+  public async Task SaveAsync_Success_ReplacesDetailsAndShowsSaved()
+  {
+    var autosave = Create();
+
+    var saved = await autosave.SaveAsync(i => i with { Name = "New" }, "Name");
+
+    Assert.True(saved);
+    Assert.Equal(new Details("New", "note"), autosave.Details);
+    Assert.True(autosave.ShowSaved);
+    Assert.Empty(autosave.Errors);
+  }
+
+  [Fact]
+  public async Task SaveAsync_WhileAnotherSaveIsRunning_RunsAfterItOnItsResult()
+  {
+    var gate = new TaskCompletionSource();
+    _update = async input =>
+    {
+      if (_updates.Count == 1)
+      {
+        await gate.Task;
+      }
+
+      return new Details(input.Name.ToUpperInvariant(), input.Note);
+    };
+    var autosave = Create();
+
+    var first = autosave.SaveAsync(i => i with { Name = "first" }, "Name");
+    var second = autosave.SaveAsync(i => i with { Note = "second" }, "Note");
+
+    Assert.Single(_updates);
+    gate.SetResult();
+    await Task.WhenAll(first, second);
+    Assert.Equal([new Input("first", "note"), new Input("FIRST", "second")], _updates);
+    Assert.Equal(new Details("FIRST", "second"), autosave.Details);
+  }
+
+  [Fact]
+  public async Task SaveAsync_AfterFailedSave_DoesNotCarryTheFailedEdit()
+  {
+    var autosave = Create();
+    Fail("Name");
+    await autosave.SaveAsync(i => i with { Name = "" }, "Name");
+    Succeed();
+
+    await autosave.SaveAsync(i => i with { Note = "other" }, "Note");
+
+    Assert.Equal(new Input("name", "other"), _updates[^1]);
+  }
+
+  [Fact]
+  public async Task SaveAsync_ValidationFails_KeepsDetailsAndReportsFieldErrors()
+  {
+    var autosave = Create();
+    Fail("Name");
+
+    var saved = await autosave.SaveAsync(i => i with { Name = "" }, "Name");
+
+    Assert.False(saved);
+    Assert.Equal(new Details("name", "note"), autosave.Details);
+    Assert.Equal("Name is wrong", autosave.Errors["Name"]);
+    Assert.False(autosave.ShowSaved);
+  }
+
+  [Fact]
+  public async Task SaveAsync_ValidationFailsAgain_ReplacesErrorsOfItsFieldsOnly()
+  {
+    var autosave = Create();
+    Fail("Name", "Slug");
+    await autosave.SaveAsync(i => i, "Name", "Slug");
+    Fail("Note");
+    await autosave.SaveAsync(i => i, "Note");
+    Fail("Name");
+
+    await autosave.SaveAsync(i => i, "Name", "Slug");
+
+    Assert.Equal(["Name", "Note"], autosave.Errors.Keys.Order());
+  }
+
+  [Fact]
+  public async Task SaveAsync_Success_RemovesErrorsOfItsFieldsAndTheGeneralOne()
+  {
+    var autosave = Create();
+    Fail("Name", "");
+    await autosave.SaveAsync(i => i, "Name");
+    Succeed();
+
+    await autosave.SaveAsync(i => i, "Name");
+
+    Assert.Empty(autosave.Errors);
+    Assert.True(autosave.ShowSaved);
+  }
+
+  [Fact]
+  public async Task SaveAsync_SuccessWhileAnotherFieldHasAnError_DoesNotShowSaved()
+  {
+    var autosave = Create();
+    Fail("Name");
+    await autosave.SaveAsync(i => i with { Name = "" }, "Name");
+    Succeed();
+
+    var saved = await autosave.SaveAsync(i => i with { Note = "other" }, "Note");
+
+    Assert.True(saved);
+    Assert.Equal(["Name"], autosave.Errors.Keys);
+    Assert.False(autosave.ShowSaved);
+  }
+
+  [Fact]
+  public async Task SaveAsync_EntityNotFound_SetsNotFound()
+  {
+    var autosave = Create();
+    _update = _ => throw new KeyNotFoundException();
+
+    var saved = await autosave.SaveAsync(i => i, "Name");
+
+    Assert.False(saved);
+    Assert.True(autosave.NotFound);
+  }
+
+  [Fact]
+  public async Task SaveAsync_UnexpectedException_PropagatesAndDoesNotBlockLaterSaves()
+  {
+    var autosave = Create();
+    _update = _ => Task.FromException<Details>(new InvalidOperationException("boom"));
+
+    await Assert.ThrowsAsync<InvalidOperationException>(() => autosave.SaveAsync(i => i with { Name = "lost" }, "Name"));
+    Succeed();
+    var saved = await autosave.SaveAsync(i => i with { Note = "later" }, "Note").WaitAsync(TimeSpan.FromSeconds(3));
+
+    Assert.True(saved);
+    Assert.Equal(new Details("name", "later"), autosave.Details);
+  }
+
+  [Fact]
+  public async Task Replace_FreshDetails_BecomeTheBaseOfTheNextSaveWithoutSaving()
+  {
+    var autosave = Create();
+
+    autosave.Replace(new Details("fresh", "note"));
+
+    Assert.Empty(_updates);
+    Assert.Equal("fresh", autosave.Details.Name);
+    await autosave.SaveAsync(i => i with { Note = "other" }, "Note");
+    Assert.Equal(new Input("fresh", "other"), _updates[^1]);
+  }
+
+  private FieldAutosave<Details, Input> Create()
+  {
+    return new FieldAutosave<Details, Input>(
+      new Details("name", "note"),
+      details => new Input(details.Name, details.Note),
+      input =>
+      {
+        _updates.Add(input);
+        return _update(input);
+      });
+  }
+
+  private void Succeed()
+  {
+    _update = input => Task.FromResult(new Details(input.Name, input.Note));
+  }
+
+  private void Fail(params string[] fields)
+  {
+    var errors = fields.ToDictionary(field => field, field => $"{field} is wrong");
+    _update = _ => Task.FromException<Details>(new ValidationFailedException(errors));
+  }
+
+  public FieldAutosaveTests()
+  {
+    _update = null!;
+    Succeed();
+  }
+}

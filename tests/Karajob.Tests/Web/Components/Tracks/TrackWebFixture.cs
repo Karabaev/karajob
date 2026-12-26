@@ -41,6 +41,20 @@ public abstract class TrackWebFixture : IAsyncLifetime
       []);
   }
 
+  protected async Task<TrackDetails> WaitForTrackAsync(Guid id, Func<TrackDetails, bool> done)
+  {
+    var deadline = DateTime.UtcNow.AddSeconds(3);
+    var found = await Service.FindAsync(id);
+    while (DateTime.UtcNow < deadline && !done(found!))
+    {
+      await Task.Delay(50);
+      found = await Service.FindAsync(id);
+    }
+
+    Assert.True(done(found!), "The track was not saved as expected.");
+    return found!;
+  }
+
   public async Task InitializeAsync()
   {
     Database = await SqliteTestDatabase.CreateAsync();

@@ -11,48 +11,25 @@ namespace Karajob.Tests.Web.Components.Companies;
 public class CompanyPageTests : CompanyWebFixture
 {
   [Fact]
-  public void TypeName_OnNewPage_FillsSlugWithSlugifiedName()
-  {
-    var cut = Context.Render<CompanyPage>();
-
-    cut.Find(".company-name input").Input("Pixel Forge");
-
-    cut.WaitForAssertion(() => Assert.Equal("pixel-forge", cut.Find(".company-slug input").GetAttribute("value")));
-  }
-
-  [Fact]
-  public async Task Save_SlugTakenByAnotherCompany_ShowsConflictMessageWithOtherName()
-  {
-    await Service.CreateAsync(Input("pixel-forge", "Taken Studio"));
-    var cut = Context.Render<CompanyPage>();
-    cut.Find(".company-name input").Input("Pixel Forge");
-    cut.WaitForAssertion(() => Assert.Equal("pixel-forge", cut.Find(".company-slug input").GetAttribute("value")));
-
-    cut.Find(".company-save").Click();
-
-    cut.WaitForAssertion(() => Assert.Contains("Taken Studio", cut.Markup));
-  }
-
-  [Fact]
-  public async Task Save_ValidNewCompany_PersistsCompany()
-  {
-    var cut = Context.Render<CompanyPage>();
-    cut.Find(".company-name input").Input("Pixel Forge");
-    cut.WaitForAssertion(() => Assert.Equal("pixel-forge", cut.Find(".company-slug input").GetAttribute("value")));
-
-    cut.Find(".company-save").Click();
-
-    await WaitForCompanyAsync("pixel-forge");
-  }
-
-  [Fact]
-  public async Task Render_ExistingCompany_ShowsNameInNameInput()
+  public async Task Render_ExistingCompany_ShowsNameInHeader()
   {
     await Service.CreateAsync(Input("pixel-forge", "Pixel Forge"));
 
-    var cut = Context.Render<CompanyPage>(p => p.Add(c => c.Slug, "pixel-forge"));
+    var cut = RenderCompanyPage();
 
-    cut.WaitForAssertion(() => Assert.Equal("Pixel Forge", cut.Find(".company-name input").GetAttribute("value")));
+    Assert.Equal("Pixel Forge", cut.Find(".company-header .company-name .inline-text-display").TextContent.Trim());
+  }
+
+  [Fact]
+  public async Task Render_ExistingCompany_HasDeleteButNoSaveButtons()
+  {
+    await Service.CreateAsync(Input("pixel-forge", "Pixel Forge"));
+
+    var cut = RenderCompanyPage();
+
+    Assert.Single(cut.FindAll(".company-header .company-delete"));
+    Assert.Empty(cut.FindAll(".company-save"));
+    Assert.Empty(cut.FindAll(".note-save"));
   }
 
   [Fact]
@@ -97,47 +74,32 @@ public class CompanyPageTests : CompanyWebFixture
   }
 
   [Fact]
-  public async Task SaveCompany_ExistingCompany_KeepsUnsavedNote()
+  public async Task CommitName_ExistingCompany_KeepsUnsavedNote()
   {
     await Service.CreateAsync(Input("pixel-forge", "Pixel Forge"));
-    var cut = Context.Render<CompanyPage>(p => p.Add(c => c.Slug, "pixel-forge"));
-    cut.WaitForAssertion(() => Assert.Equal("Pixel Forge", cut.Find(".company-name input").GetAttribute("value")));
-    cut.Find(".company-note textarea").Change("draft note");
-    cut.Find(".company-name input").Input("Pixel Forge Studio");
+    var cut = RenderCompanyPage();
+    cut.Find(".company-note textarea").Input("draft note");
 
-    cut.Find(".company-save").Click();
+    CommitName(cut, "Pixel Forge Studio");
 
-    cut.WaitForAssertion(() => Assert.Equal("Pixel Forge Studio", cut.Find("h1").TextContent.Trim()));
-    Assert.Equal("Pixel Forge Studio", (await Service.FindBySlugAsync("pixel-forge"))!.Name);
-    Assert.Equal("draft note", cut.Find(".company-note textarea").GetAttribute("value"));
+    await WaitForCompanyAsync(c => c.Name == "Pixel Forge Studio");
+    cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".company-saved")));
+    Assert.Contains("draft note", cut.Find(".company-note .markdown-field-preview").TextContent);
+    Assert.Null((await Service.FindBySlugAsync("pixel-forge"))!.Note);
   }
 
   [Theory]
   [InlineData(".company-website", "https://pixelforge.example.com/")]
   [InlineData(".company-careers", "https://pixelforge.example.com/careers")]
   [InlineData(".company-linkedin", "https://www.linkedin.com/company/pixel-forge")]
-  public async Task Input_UrlField_ShowsOpenLink(string field, string url)
+  public async Task Change_UrlField_ShowsOpenLink(string field, string url)
   {
+    await Service.CreateAsync(Input("pixel-forge", "Pixel Forge"));
     Context.Render<MudPopoverProvider>();
-    var cut = Context.Render<CompanyPage>();
+    var cut = RenderCompanyPage();
 
-    await UrlFieldProbe.TypeAsync(cut, field, url);
+    cut.Find($".url-field {field} input").Change(url);
 
     UrlFieldProbe.AssertOpens(cut, field, url);
-  }
-
-  private async Task WaitForCompanyAsync(string slug)
-  {
-    for (var attempt = 0; attempt < 50; attempt++)
-    {
-      if (await Service.FindBySlugAsync(slug) is not null)
-      {
-        return;
-      }
-
-      await Task.Delay(100);
-    }
-
-    Assert.NotNull(await Service.FindBySlugAsync(slug));
   }
 }

@@ -25,26 +25,11 @@ public class CompanyPageLocationTests : CompanyWebFixture
   public async Task Save_ChangedLocations_PersistsNewSelection()
   {
     await Service.CreateAsync(Input("pixel-forge", "Pixel Forge") with { LocationIds = [SeedData.EuLocationId] });
-    var cut = Context.Render<CompanyPage>(p => p.Add(c => c.Slug, "pixel-forge"));
-    cut.WaitForAssertion(() => Assert.Equal("Pixel Forge", cut.Find(".company-name input").GetAttribute("value")));
+    var cut = RenderCompanyPage();
 
     await cut.InvokeAsync(() => LocationsField(cut).Instance.ValuesChanged.InvokeAsync([SeedData.UsaLocationId, SeedData.SerbiaLocationId]));
-    cut.Find(".company-save").Click();
 
     await WaitForLocationsAsync([SeedData.SerbiaLocationId, SeedData.UsaLocationId]);
-  }
-
-  [Fact]
-  public async Task Save_NewCompanyWithLocations_PersistsLocations()
-  {
-    var cut = Context.Render<CompanyPage>();
-    cut.Find(".company-name input").Input("Pixel Forge");
-    cut.WaitForAssertion(() => Assert.Equal("pixel-forge", cut.Find(".company-slug input").GetAttribute("value")));
-    await cut.InvokeAsync(() => LocationsField(cut).Instance.ValuesChanged.InvokeAsync([SeedData.EuLocationId]));
-
-    cut.Find(".company-save").Click();
-
-    await WaitForLocationsAsync([SeedData.EuLocationId]);
   }
 
   [Fact]
@@ -77,26 +62,14 @@ public class CompanyPageLocationTests : CompanyWebFixture
     var eu = LocationsField(cut).FindComponents<MudChip<Guid>>().Single(c => c.Markup.Contains("EU"));
     eu.Find(".mud-chip-close-button").Click();
     cut.WaitForAssertion(() => Assert.Equal([SeedData.SerbiaLocationId], LocationsField(cut).Instance.Values));
-    cut.Find(".company-save").Click();
 
     await WaitForLocationsAsync([SeedData.SerbiaLocationId]);
   }
 
-  private async Task WaitForLocationsAsync(IEnumerable<Guid> expected)
+  private Task<CompanyDetails> WaitForLocationsAsync(IEnumerable<Guid> expected)
   {
     var wanted = expected.Order().ToList();
-    for (var attempt = 0; attempt < 50; attempt++)
-    {
-      var company = await Service.FindBySlugAsync("pixel-forge");
-      if (company is not null && company.LocationIds.Order().SequenceEqual(wanted))
-      {
-        return;
-      }
-
-      await Task.Delay(100);
-    }
-
-    Assert.Equal(wanted, (await Service.FindBySlugAsync("pixel-forge"))?.LocationIds.Order());
+    return WaitForCompanyAsync(c => c.LocationIds.Order().SequenceEqual(wanted));
   }
 
   private static IRenderedComponent<CatalogMultiAutocomplete> LocationsField(IRenderedComponent<CompanyPage> cut)

@@ -15,9 +15,9 @@ public class TrackPageRoleTests : TrackWebFixture
   private static readonly Guid Unreal = SeedData.UnrealDeveloperRoleId;
 
   [Fact]
-  public void Render_NewTrack_ShowsPrimaryAndAdditionalRoleFields()
+  public async Task Render_Track_ShowsPrimaryAndAdditionalRoleFields()
   {
-    var cut = Context.Render<TrackPage>();
+    var cut = await RenderTrackAsync();
 
     cut.WaitForAssertion(() =>
     {
@@ -34,7 +34,7 @@ public class TrackPageRoleTests : TrackWebFixture
   [Fact]
   public async Task SelectPrimaryRole_ExcludesItFromAdditionalRoles()
   {
-    var cut = Context.Render<TrackPage>();
+    var cut = await RenderTrackAsync();
 
     await SelectPrimaryAsync(cut, Unreal);
 
@@ -42,25 +42,15 @@ public class TrackPageRoleTests : TrackWebFixture
   }
 
   [Fact]
-  public async Task Save_NewTrackWithBothRoleFields_PersistsPrimaryAndAdditionalRoles()
+  public async Task PickAdditionalRole_PersistsItWithoutSave()
   {
-    var cut = Context.Render<TrackPage>();
-    await SelectPrimaryAsync(cut, Unity);
+    var created = await Service.CreateAsync(Input("Gamedev EU"));
+    var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
+
     await PickAdditionalAsync(cut, Unreal);
-    cut.WaitForAssertion(() => Assert.Equal(["Unreal Developer"], ChipTexts(cut)));
 
-    ClickSave(cut);
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    IReadOnlyList<TrackListItem> items = [];
-    while (DateTime.UtcNow < deadline && items.Count == 0)
-    {
-      items = await Service.ListAsync();
-      await Task.Delay(50);
-    }
-
-    var saved = await Service.FindAsync(Assert.Single(items).Id);
-    Assert.Equal(Unity, saved!.RoleId);
+    var saved = await WaitForTrackAsync(created.Id, t => t.AdditionalRoleIds.Count == 1);
+    Assert.Equal(Unity, saved.RoleId);
     Assert.Equal([Unreal], saved.AdditionalRoleIds);
     cut.WaitForAssertion(() => Assert.Equal(["Unreal Developer"], ChipTexts(cut)));
   }
@@ -77,56 +67,52 @@ public class TrackPageRoleTests : TrackWebFixture
   }
 
   [Fact]
-  public async Task Save_AdditionalRoleChipRemoved_PersistsWithoutIt()
+  public async Task RemoveAdditionalRoleChip_PersistsWithoutIt()
   {
     var created = await Service.CreateAsync(Input("Gamedev EU") with { AdditionalRoleIds = [Unreal] });
     var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
     cut.WaitForAssertion(() => Assert.Single(cut.FindAll(Chip)));
+
     cut.Find(Chip).QuerySelector(".mud-chip-close-button")!.Click();
+
+    await WaitForTrackAsync(created.Id, t => t.AdditionalRoleIds.Count == 0);
     cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(Chip)));
-
-    ClickSave(cut);
-
-    await cut.WaitForAssertionAsync(async () => Assert.Empty((await Service.FindAsync(created.Id))!.AdditionalRoleIds));
   }
 
   [Fact]
-  public async Task SelectPrimaryRole_AmongAdditionalOnes_RemovesItFromThem()
+  public async Task SelectPrimaryRole_AmongAdditionalOnes_PersistsBothChangesTogether()
   {
-    var cut = Context.Render<TrackPage>();
-    await SelectPrimaryAsync(cut, Unity);
-    await PickAdditionalAsync(cut, Unreal);
+    var created = await Service.CreateAsync(Input("Gamedev EU") with { AdditionalRoleIds = [Unreal] });
+    var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
     cut.WaitForAssertion(() => Assert.Single(cut.FindAll(Chip)));
 
     await SelectPrimaryAsync(cut, Unreal);
 
-    cut.WaitForAssertion(() =>
-    {
-      Assert.Empty(cut.FindAll(Chip));
-      Assert.Empty(AdditionalField(cut).Instance.Values);
-    });
-    Assert.Equal("Unreal Developer RU", cut.Find(".track-name input").GetAttribute("value"));
+    var saved = await WaitForTrackAsync(created.Id, t => t.RoleId == Unreal);
+    Assert.Empty(saved.AdditionalRoleIds);
+    Assert.Equal("Gamedev EU", saved.Name);
+    cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(Chip)));
   }
 
   [Fact]
-  public async Task Save_OnlyAdditionalRoleSelected_ShowsRoleErrorAndPersistsNothing()
+  public async Task ClearPrimaryRole_ShowsRoleErrorAndKeepsStoredRole()
   {
-    var cut = Context.Render<TrackPage>();
-    cut.WaitForElement(".track-name input").Input("Some name");
-    await PickAdditionalAsync(cut, Unreal);
+    var created = await Service.CreateAsync(Input("Gamedev EU"));
+    var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
+    cut.WaitForElement(".track-role");
 
-    ClickSave(cut);
+    await cut.InvokeAsync(() => PrimaryField(cut).Instance.ValueChanged.InvokeAsync(null));
 
     cut.WaitForAssertion(() => Assert.Contains("Role is required", cut.Markup));
-    Assert.Empty(await Service.ListAsync());
+    Assert.Equal(Unity, (await Service.FindAsync(created.Id))!.RoleId);
   }
 
   [Fact]
-  public void Render_RussianCulture_ShowsRussianRoleLabels()
+  public async Task Render_RussianCulture_ShowsRussianRoleLabels()
   {
     using var _ = TestCulture.Use(TestCulture.Russian);
 
-    var cut = Context.Render<TrackPage>();
+    var cut = await RenderTrackAsync();
 
     cut.WaitForAssertion(() =>
     {
@@ -135,9 +121,10 @@ public class TrackPageRoleTests : TrackWebFixture
     });
   }
 
-  private static void ClickSave(IRenderedComponent<TrackPage> cut)
+  private async Task<IRenderedComponent<TrackPage>> RenderTrackAsync()
   {
-    cut.WaitForAssertion(() => cut.Find(".track-save").Click());
+    var created = await Service.CreateAsync(Input("Gamedev EU"));
+    return Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
   }
 
   private static IRenderedComponent<CatalogAutocomplete> PrimaryField(IRenderedComponent<TrackPage> cut)

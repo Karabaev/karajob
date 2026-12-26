@@ -1,9 +1,7 @@
 using Bunit;
 using Karajob.Application.Tracks;
-using Karajob.Infrastructure.Persistence;
 using Karajob.Web.Components.Tracks;
 using Microsoft.AspNetCore.Components.Web;
-using MudBlazor;
 
 namespace Karajob.Tests.Web.Components.Tracks;
 
@@ -25,15 +23,16 @@ public class TrackPageTitleFilterTests : TrackWebFixture
     return cut.FindAll(chipSelector).Select(c => c.TextContent.Trim()).ToList();
   }
 
-  private static void ClickSave(IRenderedComponent<TrackPage> cut)
+  private async Task<IRenderedComponent<TrackPage>> RenderTrackAsync()
   {
-    cut.WaitForAssertion(() => cut.Find(".track-save").Click());
+    var created = await Service.CreateAsync(Input("Gamedev EU"));
+    return Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
   }
 
   [Fact]
-  public void Render_NewTrack_HasBothInputsAndNoChips()
+  public async Task Render_TrackWithoutTerms_HasBothInputsAndNoChips()
   {
-    var cut = Context.Render<TrackPage>();
+    var cut = await RenderTrackAsync();
 
     cut.WaitForElement(KeywordInput);
     cut.WaitForElement(StopWordInput);
@@ -42,9 +41,9 @@ public class TrackPageTitleFilterTests : TrackWebFixture
   }
 
   [Fact]
-  public void Keywords_TypeAndEnter_AddsTrimmedChip()
+  public async Task Keywords_TypeAndEnter_AddsTrimmedChip()
   {
-    var cut = Context.Render<TrackPage>();
+    var cut = await RenderTrackAsync();
 
     TypeAndEnter(cut, KeywordInput, "  Unity + Lead  ");
 
@@ -53,9 +52,9 @@ public class TrackPageTitleFilterTests : TrackWebFixture
   }
 
   [Fact]
-  public void Keywords_TypeAndEnter_ClearsInput()
+  public async Task Keywords_TypeAndEnter_ClearsInput()
   {
-    var cut = Context.Render<TrackPage>();
+    var cut = await RenderTrackAsync();
 
     TypeAndEnter(cut, KeywordInput, "Unity");
 
@@ -63,9 +62,9 @@ public class TrackPageTitleFilterTests : TrackWebFixture
   }
 
   [Fact]
-  public void Keywords_BlankAndEnter_AddsNoChip()
+  public async Task Keywords_BlankAndEnter_AddsNoChip()
   {
-    var cut = Context.Render<TrackPage>();
+    var cut = await RenderTrackAsync();
 
     TypeAndEnter(cut, KeywordInput, "   ");
 
@@ -73,9 +72,9 @@ public class TrackPageTitleFilterTests : TrackWebFixture
   }
 
   [Fact]
-  public void Keywords_TwoEntries_AddsTwoChips()
+  public async Task Keywords_TwoEntries_AddsTwoChips()
   {
-    var cut = Context.Render<TrackPage>();
+    var cut = await RenderTrackAsync();
 
     TypeAndEnter(cut, KeywordInput, "Unity");
     cut.WaitForAssertion(() => Assert.Single(cut.FindAll(KeywordChip)));
@@ -85,9 +84,9 @@ public class TrackPageTitleFilterTests : TrackWebFixture
   }
 
   [Fact]
-  public void Keywords_TypeAndBlur_AddsChipAndClearsInput()
+  public async Task Keywords_TypeAndBlur_AddsChipAndClearsInput()
   {
-    var cut = Context.Render<TrackPage>();
+    var cut = await RenderTrackAsync();
 
     cut.WaitForElement(KeywordInput).Input("Godot");
     cut.Find(KeywordInput).Blur();
@@ -107,16 +106,14 @@ public class TrackPageTitleFilterTests : TrackWebFixture
     TypeAndEnter(cut, KeywordInput, "Unity +");
     cut.WaitForAssertion(() => Assert.Single(cut.FindAll(KeywordChip)));
 
-    ClickSave(cut);
-
     cut.WaitForAssertion(() => Assert.Contains("+", cut.Find(".track-title-keywords .mud-input-error").TextContent));
     Assert.Empty((await Service.FindAsync(created.Id))!.TitleKeywords);
   }
 
   [Fact]
-  public void StopWords_TypeAndEnter_AddsTrimmedChip()
+  public async Task StopWords_TypeAndEnter_AddsTrimmedChip()
   {
-    var cut = Context.Render<TrackPage>();
+    var cut = await RenderTrackAsync();
 
     TypeAndEnter(cut, StopWordInput, " Manager ");
 
@@ -125,9 +122,9 @@ public class TrackPageTitleFilterTests : TrackWebFixture
   }
 
   [Fact]
-  public void StopWords_BlankAndEnter_AddsNoChip()
+  public async Task StopWords_BlankAndEnter_AddsNoChip()
   {
-    var cut = Context.Render<TrackPage>();
+    var cut = await RenderTrackAsync();
 
     TypeAndEnter(cut, StopWordInput, "   ");
 
@@ -179,33 +176,16 @@ public class TrackPageTitleFilterTests : TrackWebFixture
   }
 
   [Fact]
-  public async Task Save_NewTrackWithChips_PersistsBothLists()
+  public async Task Save_ChipsAdded_PersistsBothLists()
   {
-    var cut = Context.Render<TrackPage>();
-    cut.WaitForElement(".track-role");
-    var roleSelect = cut.FindComponents<MudAutocomplete<Guid?>>().Single(c => c.Instance.Class!.Contains("track-role"));
-    await cut.InvokeAsync(() => roleSelect.Instance.ValueChanged.InvokeAsync(SeedData.UnrealDeveloperRoleId));
-    cut.WaitForAssertion(() => Assert.Equal("Unreal Developer RU", cut.Find(".track-name input").GetAttribute("value")));
+    var created = await Service.CreateAsync(Input("Gamedev EU"));
+    var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
+
     TypeAndEnter(cut, KeywordInput, "Unreal + Lead");
     TypeAndEnter(cut, StopWordInput, "Manager");
-    cut.WaitForAssertion(() =>
-    {
-      Assert.Single(cut.FindAll(KeywordChip));
-      Assert.Single(cut.FindAll(StopWordChip));
-    });
 
-    ClickSave(cut);
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    IReadOnlyList<TrackListItem> items = [];
-    while (DateTime.UtcNow < deadline && items.Count == 0)
-    {
-      items = await Service.ListAsync();
-      await Task.Delay(50);
-    }
-
-    var saved = await Service.FindAsync(Assert.Single(items).Id);
-    Assert.Equal(["Unreal + Lead"], saved!.TitleKeywords);
+    var saved = await WaitForTrackAsync(created.Id, t => t.TitleKeywords.Count == 1 && t.TitleStopWords.Count == 1);
+    Assert.Equal(["Unreal + Lead"], saved.TitleKeywords);
     Assert.Equal(["Manager"], saved.TitleStopWords);
   }
 
@@ -219,16 +199,7 @@ public class TrackPageTitleFilterTests : TrackWebFixture
       .QuerySelector(".mud-chip-close-button")!.Click();
     cut.WaitForAssertion(() => Assert.Single(cut.FindAll(KeywordChip)));
 
-    ClickSave(cut);
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    IReadOnlyList<string> keywords = ["Unity", "Godot"];
-    while (DateTime.UtcNow < deadline && keywords.Count != 1)
-    {
-      keywords = (await Service.FindAsync(created.Id))!.TitleKeywords;
-      await Task.Delay(50);
-    }
-
-    Assert.Equal(["Godot"], keywords);
+    var saved = await WaitForTrackAsync(created.Id, t => t.TitleKeywords.Count == 1);
+    Assert.Equal(["Godot"], saved.TitleKeywords);
   }
 }
