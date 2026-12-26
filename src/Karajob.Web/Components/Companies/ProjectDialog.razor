@@ -8,8 +8,8 @@
       {
         <MudAlert Severity="Severity.Error">@general</MudAlert>
       }
-      <MudTextField T="string" Label="@L["Project.Name"]" @bind-Value="_name" Required="true"
-                    Error="HasError(nameof(ProjectInput.Name))" ErrorText="@ErrorOf(nameof(ProjectInput.Name))" />
+      <TextField Label="@L["Project.Name"]" @bind-Value="_name" Required="true"
+                 Error="HasError(nameof(ProjectInput.Name))" ErrorText="@ErrorOf(nameof(ProjectInput.Name))" />
       <MudTextField T="string" Label="@L["Project.Genre"]" @bind-Value="_genre" />
       <CatalogAutocomplete Class="project-engine"
         Label="@L["Project.Engine"]"

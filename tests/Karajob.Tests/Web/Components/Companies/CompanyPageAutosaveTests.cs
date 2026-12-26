@@ -116,6 +116,51 @@ public class CompanyPageAutosaveTests : CompanyWebFixture
   }
 
   [Fact]
+  public async Task Render_ShowsStoredSlug()
+  {
+    await CreateAsync();
+
+    var cut = RenderCompanyPage();
+
+    Assert.Equal("pixel-forge", cut.Find(".company-slug input").GetAttribute("value"));
+  }
+
+  [Fact]
+  public async Task Blur_SlugTakenByAnotherCompany_KeepsErrorAndTypedText()
+  {
+    await CreateAsync();
+    await Service.CreateAsync(Input("taken", "Taken Studio"));
+    var cut = RenderCompanyPage();
+
+    cut.Find(".company-slug input").Change("taken");
+    cut.WaitForAssertion(() => Assert.Contains("Taken Studio", cut.Find(".company-slug").TextContent));
+    cut.Find(".company-slug input").Blur();
+
+    Assert.Contains("Taken Studio", cut.Find(".company-slug").TextContent);
+    Assert.NotEmpty(cut.FindAll(".company-slug .mud-input-error"));
+    Assert.Equal("taken", cut.Find(".company-slug input").GetAttribute("value"));
+    Assert.NotNull(await Service.FindBySlugAsync("pixel-forge"));
+  }
+
+  [Theory]
+  [InlineData("")]
+  [InlineData("!!!")]
+  public async Task Blur_InvalidSlug_KeepsErrorUntilCorrected(string slug)
+  {
+    await CreateAsync();
+    var cut = RenderCompanyPage();
+    cut.Find(".company-slug input").Change(slug);
+    cut.Find(".company-slug input").Blur();
+    cut.WaitForElement(".company-slug .mud-input-error");
+
+    cut.Find(".company-slug input").Change("forge-studio");
+    cut.Find(".company-slug input").Blur();
+
+    await WaitForCompanyAsync(c => c.Slug == "forge-studio", "forge-studio");
+    cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".company-slug .mud-input-error")));
+  }
+
+  [Fact]
   public async Task Render_ReviewedCompany_HasNoReviewChipOrButton()
   {
     await CreateAsync();

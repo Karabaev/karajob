@@ -23,6 +23,20 @@ public class CreateCompanyDialogTests : VacancyWebFixture
   }
 
   [Fact]
+  public async Task Blur_AfterSlugTaken_KeepsError()
+  {
+    await Companies.CreateAsync(new CompanyInput("pixel-forge", "Taken Studio", null, null, [], [], []));
+    var (provider, _) = await ShowDialogAsync(ParametersFor("Pixel Forge"));
+    provider.WaitForElement(".company-save").Click();
+    provider.WaitForAssertion(() => Assert.Contains("Taken Studio", provider.Markup));
+
+    provider.Find(".company-slug input").Blur();
+
+    Assert.Contains("Taken Studio", provider.Find(".company-slug").TextContent);
+    Assert.NotEmpty(provider.FindAll(".company-slug .mud-input-error"));
+  }
+
+  [Fact]
   public async Task Save_ValidName_CreatesCompanyAndClosesWithDetails()
   {
     var (provider, reference) = await ShowDialogAsync(ParametersFor("Pixel Forge"));

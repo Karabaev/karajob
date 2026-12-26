@@ -100,8 +100,8 @@ else if (_loaded && _autosave is not null)
     <MudItem xs="12" md="4">
       <MudPaper Class="pa-4">
         <MudStack Spacing="2">
-          <MudTextField T="string" Class="company-slug" Label="Slug" Required="true" Value="_slug" ValueChanged="OnSlugChangedAsync" spellcheck="false"
-                        Error="HasError(nameof(CompanyInput.Slug))" ErrorText="@ErrorOf(nameof(CompanyInput.Slug))" />
+          <TextField Class="company-slug" Label="Slug" Required="true" Value="@_slug" ValueChanged="OnSlugChangedAsync" spellcheck="false"
+                     Error="HasError(nameof(CompanyInput.Slug))" ErrorText="@ErrorOf(nameof(CompanyInput.Slug))" />
           <UrlField Class="company-website" Label="@L["Page.Website"]" Immediate="false" Value="@_website" ValueChanged="OnWebsiteChangedAsync"
                     Error="HasError(nameof(CompanyInput.Website))" ErrorText="@ErrorOf(nameof(CompanyInput.Website))" />
           <UrlField Class="company-linkedin" Label="@L["Page.LinkedInUrl"]" Immediate="false" Value="@_linkedInUrl" ValueChanged="OnLinkedInUrlChangedAsync"

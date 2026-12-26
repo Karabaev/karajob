@@ -1,10 +1,10 @@
 @inject IStringLocalizer<SharedStrings> L
 
 <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="url-field">
-  <MudTextField @ref="_field" T="string" Class="@Class" Label="@Label" Placeholder="@Placeholder" HelperText="@HelperText"
-                Required="Required" Error="Error" ErrorText="@ErrorText" OnKeyDown="OnKeyDown"
-                Value="@Value" ValueChanged="ValueChanged"
-                InputType="InputType.Url" Immediate="Immediate" FullWidth="true" spellcheck="false" />
+  <TextField @ref="_field" Class="@Class" Label="@Label" Placeholder="@Placeholder" HelperText="@HelperText"
+             Required="Required" Error="Error" ErrorText="@ErrorText" OnKeyDown="OnKeyDown"
+             Value="@Value" ValueChanged="ValueChanged"
+             InputType="InputType.Url" Immediate="Immediate" FullWidth="true" spellcheck="false" />
   @if (WebLink.Openable(Value) is { } openUrl)
   {
     <MudTooltip Text="@L["UrlField.Open"]">
@@ -15,7 +15,7 @@
 </MudStack>
 
 @code {
-  private MudTextField<string> _field = null!;
+  private TextField _field = null!;
 
   [Parameter]
   public string? Value { get; set; }

@@ -1,11 +1,11 @@
 @* Strict="false": a filled field then lists every item with the selected one highlighted, so Enter keeps it.
    MaxItems="null": MudAutocomplete otherwise cuts the list at 10 entries. *@
 <IconField Name="@(ShowIcons ? Selected?.Name : null)" IconUrl="@Selected?.IconUrl">
-  <MudAutocomplete T="Guid?" Class="@Class" Label="@Label" Required="Required"
-                   Value="Value" ValueChanged="ValueChanged" SearchFunc="SearchAsync" ToStringFunc="NameOf"
-                   ItemTemplate="@(ShowIcons ? IconItem : null)"
-                   Clearable="true" ResetValueOnEmptyText="true" Strict="false" MaxItems="null"
-                   HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" />
+  <AutocompleteField T="Guid?" Class="@Class" Label="@Label" Required="Required"
+                     Value="Value" ValueChanged="ValueChanged" SearchFunc="SearchAsync" ToStringFunc="NameOf"
+                     ItemTemplate="@(ShowIcons ? IconItem : null)"
+                     Clearable="true" ResetValueOnEmptyText="true" Strict="false" MaxItems="null"
+                     HelperText="@HelperText" Error="Error" ErrorText="@ErrorText" />
 </IconField>
 
 @code {

@@ -14,12 +14,12 @@
         {
           <MudAlert Severity="Severity.Error">@general</MudAlert>
         }
-        <MudTextField T="string" Class="company-name" Label="@L["Page.Name"]" Required="true"
-                      Immediate="true" Value="_name" ValueChanged="OnNameChanged"
-                      Error="HasError(nameof(CompanyInput.Name))" ErrorText="@ErrorOf(nameof(CompanyInput.Name))" />
-        <MudTextField T="string" Class="company-slug" Label="Slug" Required="true"
-                      Immediate="true" Value="_slug" ValueChanged="OnSlugChanged" spellcheck="false"
-                      Error="HasError(nameof(CompanyInput.Slug))" ErrorText="@ErrorOf(nameof(CompanyInput.Slug))" />
+        <TextField Class="company-name" Label="@L["Page.Name"]" Required="true"
+                   Immediate="true" Value="@_name" ValueChanged="OnNameChanged"
+                   Error="HasError(nameof(CompanyInput.Name))" ErrorText="@ErrorOf(nameof(CompanyInput.Name))" />
+        <TextField Class="company-slug" Label="Slug" Required="true"
+                   Immediate="true" Value="@_slug" ValueChanged="OnSlugChanged" spellcheck="false"
+                   Error="HasError(nameof(CompanyInput.Slug))" ErrorText="@ErrorOf(nameof(CompanyInput.Slug))" />
         <UrlField Class="company-website" Label="@L["Page.Website"]" @bind-Value="_website"
                   Error="HasError(nameof(CompanyInput.Website))" ErrorText="@ErrorOf(nameof(CompanyInput.Website))" />
         <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Page.NewHint"]</MudText>

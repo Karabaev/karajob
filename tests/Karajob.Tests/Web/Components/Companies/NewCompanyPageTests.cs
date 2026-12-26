@@ -57,6 +57,21 @@ public class NewCompanyPageTests : CompanyWebFixture
   }
 
   [Fact]
+  public async Task Blur_AfterSlugTaken_KeepsError()
+  {
+    await Service.CreateAsync(Input("pixel-forge", "Taken Studio"));
+    var cut = Render();
+    cut.Find(".company-name input").Input("Pixel Forge");
+    cut.Find(".company-save").Click();
+    cut.WaitForAssertion(() => Assert.Contains("Taken Studio", cut.Markup));
+
+    cut.Find(".company-slug input").Blur();
+
+    Assert.Contains("Taken Studio", cut.Find(".company-slug").TextContent);
+    Assert.NotEmpty(cut.FindAll(".company-slug .mud-input-error"));
+  }
+
+  [Fact]
   public async Task Create_Valid_PersistsCompanyAndNavigatesToIt()
   {
     var cut = Render();

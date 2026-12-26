@@ -148,6 +148,20 @@ public class UrlFieldTests : IAsyncLifetime
   }
 
   [Fact]
+  public void Blur_RequiredWithError_KeepsErrorText()
+  {
+    var cut = Context.Render<UrlField>(p => p
+      .Add(c => c.Required, true)
+      .Add(c => c.Value, "not a url")
+      .Add(c => c.Error, true)
+      .Add(c => c.ErrorText, "Enter a valid link"));
+
+    cut.Find("input").Blur();
+
+    Assert.Contains("Enter a valid link", cut.Find(".mud-input-error").TextContent);
+  }
+
+  [Fact]
   public void Render_Class_IsAppliedToTextField()
   {
     var cut = Context.Render<UrlField>(p => p.Add(c => c.Class, "my-class"));
