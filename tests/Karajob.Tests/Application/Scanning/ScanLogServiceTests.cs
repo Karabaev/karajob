@@ -47,6 +47,23 @@ public class ScanLogServiceTests : ScanFixture
   }
 
   [Fact]
+  public async Task ListRecentAsync_ReturnsSkippedTracks()
+  {
+    await using (var context = Database.CreateContext(OwnerId))
+    {
+      var run = new ScanRun(OwnerId, ScanTrigger.Scheduled, Now, Now.AddMinutes(1), 0, 0, 0);
+      run.SkippedTracks.Add("Unity EU");
+      run.SkippedTracks.Add("Backend");
+      context.ScanRuns.Add(run);
+      await context.SaveChangesAsync();
+    }
+
+    var item = Assert.Single(await LogFor(OwnerId).ListRecentAsync(10));
+
+    Assert.Equal(["Unity EU", "Backend"], item.SkippedTracks);
+  }
+
+  [Fact]
   public async Task ListRecentAsync_FeedError_HasNullProvider()
   {
     await using (var context = Database.CreateContext(OwnerId))

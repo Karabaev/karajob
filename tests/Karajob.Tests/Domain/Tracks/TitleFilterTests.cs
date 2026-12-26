@@ -108,9 +108,62 @@ public class TitleFilterTests
   }
 
   [Fact]
-  public void Matches_LongPartInsideLargerWord_MatchesAsSubstring()
+  public void Matches_LongPartAtWordStart_AllowsOpenEnd()
   {
     Assert.True(TitleFilter.Matches("3D Artists", ["Artist"], None));
+  }
+
+  [Theory]
+  [InlineData("Community Manager")]
+  [InlineData("Opportunity Analyst")]
+  public void Matches_LongKeywordInsideWord_ReturnsFalse(string title)
+  {
+    Assert.False(TitleFilter.Matches(title, ["Unity"], None));
+  }
+
+  [Theory]
+  [InlineData("Senior Unity Developer")]
+  [InlineData("Unity3D Engineer")]
+  [InlineData("(Unity) Developer")]
+  public void Matches_LongKeywordAtWordStart_ReturnsTrue(string title)
+  {
+    Assert.True(TitleFilter.Matches(title, ["Unity"], None));
+  }
+
+  [Fact]
+  public void Matches_LongKeywordWithFailingFirstOccurrence_ChecksEveryOccurrence()
+  {
+    Assert.True(TitleFilter.Matches("Community Unity Developer", ["Unity"], None));
+  }
+
+  [Fact]
+  public void Matches_FourPlusCharPrefixOfWord_ReturnsTrue()
+  {
+    Assert.True(TitleFilter.Matches("Developer", ["Devel"], None));
+  }
+
+  [Fact]
+  public void Matches_ShortPrefixOfWord_ReturnsFalse()
+  {
+    Assert.False(TitleFilter.Matches("Developer", ["Dev"], None));
+  }
+
+  [Fact]
+  public void Matches_SymbolLedKeywordAtTitleStart_ReturnsTrue()
+  {
+    Assert.True(TitleFilter.Matches(".NET Developer", [".NET"], None));
+  }
+
+  [Fact]
+  public void Matches_SymbolLedKeywordAfterLetter_ReturnsFalse()
+  {
+    Assert.False(TitleFilter.Matches("ASP.NET Developer", [".NET"], None));
+  }
+
+  [Fact]
+  public void Matches_StopWordInsideWord_DoesNotExclude()
+  {
+    Assert.True(TitleFilter.Matches("Community Manager", ["Manager"], ["Unity"]));
   }
 
   [Theory]

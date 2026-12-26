@@ -107,4 +107,34 @@ public class ScanRunTests
     Assert.ThrowsAny<ArgumentException>(() => run.AddError("Broken Co", AtsProvider.Lever, message));
     Assert.Empty(run.Errors);
   }
+
+  [Fact]
+  public void Constructor_NewRun_HasNoSkippedTracks()
+  {
+    var run = new ScanRun(UserId, ScanTrigger.Scheduled, Now, Now, 0, 0, 0);
+
+    Assert.Empty(run.SkippedTracks);
+  }
+
+  [Fact]
+  public void AddSkippedTrack_SeveralNames_KeepsTheirOrder()
+  {
+    var run = new ScanRun(UserId, ScanTrigger.Scheduled, Now, Now, 0, 0, 0);
+
+    run.AddSkippedTrack("Unity EU");
+    run.AddSkippedTrack("Backend");
+
+    Assert.Equal(["Unity EU", "Backend"], run.SkippedTracks);
+  }
+
+  [Theory]
+  [InlineData("")]
+  [InlineData("   ")]
+  public void AddSkippedTrack_BlankName_ThrowsAndAddsNothing(string name)
+  {
+    var run = new ScanRun(UserId, ScanTrigger.Scheduled, Now, Now, 0, 0, 0);
+
+    Assert.ThrowsAny<ArgumentException>(() => run.AddSkippedTrack(name));
+    Assert.Empty(run.SkippedTracks);
+  }
 }

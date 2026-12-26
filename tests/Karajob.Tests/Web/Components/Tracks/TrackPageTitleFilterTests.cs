@@ -202,4 +202,16 @@ public class TrackPageTitleFilterTests : TrackWebFixture
     var saved = await WaitForTrackAsync(created.Id, t => t.TitleKeywords.Count == 1);
     Assert.Equal(["Godot"], saved.TitleKeywords);
   }
+
+  [Fact]
+  public async Task Render_KeywordsHint_SaysTrackWithoutKeywordsIsSkipped()
+  {
+    var cut = await RenderTrackAsync();
+
+    cut.WaitForElement(KeywordInput);
+
+    var keywords = cut.Find(".track-title-keywords").TextContent;
+    Assert.Contains("without keywords the scanner skips the track", keywords);
+    Assert.DoesNotContain("matches every title", keywords);
+  }
 }
