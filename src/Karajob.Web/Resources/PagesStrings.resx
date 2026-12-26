@@ -64,6 +64,7 @@
   <data name="Pages.Income" xml:space="preserve"><value>Monthly income, gross</value></data>
   <data name="Pages.Currency" xml:space="preserve"><value>Currency</value></data>
   <data name="Pages.IncomeHint" xml:space="preserve"><value>Fill in both the income and the currency to save</value></data>
+  <data name="Pages.NumberRequired" xml:space="preserve"><value>Enter a number</value></data>
   <data name="Pages.MetricThresholds" xml:space="preserve"><value>Metric thresholds</value></data>
   <data name="Pages.MarketThreshold" xml:space="preserve"><value>Market: vacancies per week</value></data>
   <data name="Pages.MarketThresholdHelp" xml:space="preserve"><value>How many matching vacancies per week count as a live market</value></data>

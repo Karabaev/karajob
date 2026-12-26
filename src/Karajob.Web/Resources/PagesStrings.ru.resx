@@ -64,6 +64,7 @@
   <data name="Pages.Income" xml:space="preserve"><value>Доход в месяц, gross</value></data>
   <data name="Pages.Currency" xml:space="preserve"><value>Валюта</value></data>
   <data name="Pages.IncomeHint" xml:space="preserve"><value>Чтобы сохранить, укажите и доход, и валюту</value></data>
+  <data name="Pages.NumberRequired" xml:space="preserve"><value>Введите число</value></data>
   <data name="Pages.MetricThresholds" xml:space="preserve"><value>Пороги метрик</value></data>
   <data name="Pages.MarketThreshold" xml:space="preserve"><value>Рынок: вакансий в неделю</value></data>
   <data name="Pages.MarketThresholdHelp" xml:space="preserve"><value>Сколько подходящих вакансий в неделю считается живым рынком</value></data>

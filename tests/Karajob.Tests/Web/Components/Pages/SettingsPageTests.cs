@@ -19,11 +19,11 @@ public partial class SettingsPageTests : SettingsWebFixture
 
     cut.WaitForAssertion(() =>
     {
-      Assert.Equal(10, Numeric<int>(cut, "settings-weekly-target").Instance.Value);
-      Assert.Equal(10, Numeric<int>(cut, "settings-market-threshold").Instance.Value);
-      Assert.Equal(3m, Numeric<decimal>(cut, "settings-conversion-threshold").Instance.Value);
-      Assert.Equal(30, Numeric<int>(cut, "settings-min-sample").Instance.Value);
-      Assert.Equal(14, Numeric<int>(cut, "settings-maturation-days").Instance.Value);
+      Assert.Equal(10, Numeric<int?>(cut, "settings-weekly-target").Instance.Value);
+      Assert.Equal(10, Numeric<int?>(cut, "settings-market-threshold").Instance.Value);
+      Assert.Equal(3m, Numeric<decimal?>(cut, "settings-conversion-threshold").Instance.Value);
+      Assert.Equal(30, Numeric<int?>(cut, "settings-min-sample").Instance.Value);
+      Assert.Equal(14, Numeric<int?>(cut, "settings-maturation-days").Instance.Value);
     });
   }
 
@@ -57,14 +57,14 @@ public partial class SettingsPageTests : SettingsWebFixture
         LocationsField(cut).Instance.Values.Order());
       Assert.Equal("Gamedev", CommitField(cut, "settings-industries").Instance.Value);
       Assert.Equal("Remote", CommitField(cut, "settings-must-have").Instance.Value);
-      Assert.Equal(17, Numeric<int>(cut, "settings-weekly-target").Instance.Value);
+      Assert.Equal(17, Numeric<int?>(cut, "settings-weekly-target").Instance.Value);
       Assert.Equal(new DateTime(2027, 3, 1), DeadlinePicker(cut).Instance.Date);
       Assert.Equal(6000L, Numeric<long?>(cut, "settings-income").Instance.Value);
       Assert.Equal("EUR", CurrencySelect(cut).Instance.Value);
-      Assert.Equal(22, Numeric<int>(cut, "settings-market-threshold").Instance.Value);
-      Assert.Equal(4.5m, Numeric<decimal>(cut, "settings-conversion-threshold").Instance.Value);
-      Assert.Equal(60, Numeric<int>(cut, "settings-min-sample").Instance.Value);
-      Assert.Equal(21, Numeric<int>(cut, "settings-maturation-days").Instance.Value);
+      Assert.Equal(22, Numeric<int?>(cut, "settings-market-threshold").Instance.Value);
+      Assert.Equal(4.5m, Numeric<decimal?>(cut, "settings-conversion-threshold").Instance.Value);
+      Assert.Equal(60, Numeric<int?>(cut, "settings-min-sample").Instance.Value);
+      Assert.Equal(21, Numeric<int?>(cut, "settings-maturation-days").Instance.Value);
     });
   }
 
@@ -73,8 +73,8 @@ public partial class SettingsPageTests : SettingsWebFixture
   {
     var cut = Context.Render<SettingsPage>();
     cut.WaitForElement(".settings-weekly-target");
-    await SetNumericAsync<int>(cut, "settings-weekly-target", 15);
-    await SetNumericAsync<decimal>(cut, "settings-conversion-threshold", 4.5m);
+    await SetNumericAsync<int?>(cut, "settings-weekly-target", 15);
+    await SetNumericAsync<decimal?>(cut, "settings-conversion-threshold", 4.5m);
 
     var saved = await WaitForGoalAsync(g => g.ConversionThresholdPermille == 45);
     Assert.Equal(15, saved.WeeklyApplicationTarget);
@@ -92,14 +92,14 @@ public partial class SettingsPageTests : SettingsWebFixture
     await cut.InvokeAsync(() => LocationsField(cut).Instance.ValuesChanged.InvokeAsync([SeedData.EuLocationId, SeedData.UsaLocationId]));
     SaveCommitField(cut, "settings-industries", " Gamedev ");
     SaveCommitField(cut, "settings-must-have", "Remote");
-    await SetNumericAsync<int>(cut, "settings-weekly-target", 12);
+    await SetNumericAsync<int?>(cut, "settings-weekly-target", 12);
     await cut.InvokeAsync(() => DeadlinePicker(cut).Instance.DateChanged.InvokeAsync(new DateTime(2027, 2, 1)));
     await SetNumericAsync<long?>(cut, "settings-income", 5000);
     await SelectCurrencyAsync(cut, "USD");
-    await SetNumericAsync<int>(cut, "settings-market-threshold", 25);
-    await SetNumericAsync<decimal>(cut, "settings-conversion-threshold", 5m);
-    await SetNumericAsync<int>(cut, "settings-min-sample", 40);
-    await SetNumericAsync<int>(cut, "settings-maturation-days", 30);
+    await SetNumericAsync<int?>(cut, "settings-market-threshold", 25);
+    await SetNumericAsync<decimal?>(cut, "settings-conversion-threshold", 5m);
+    await SetNumericAsync<int?>(cut, "settings-min-sample", 40);
+    await SetNumericAsync<int?>(cut, "settings-maturation-days", 30);
 
     var saved = await WaitForGoalAsync(g => g.MaturationDays == 30);
     Assert.Equal(SeedData.UnityDeveloperRoleId, saved.RoleId);

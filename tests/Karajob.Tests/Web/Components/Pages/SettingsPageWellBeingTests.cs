@@ -73,8 +73,8 @@ public class SettingsPageWellBeingTests : SettingsWebFixture
     await context.SaveChangesAsync();
   }
 
-  private static IRenderedComponent<MudNumericField<int>> Numeric(IRenderedComponent<SettingsPage> cut)
+  private static IRenderedComponent<MudNumericField<int?>> Numeric(IRenderedComponent<SettingsPage> cut)
   {
-    return cut.FindComponents<MudNumericField<int>>().Single(c => c.Instance.Class?.Contains("settings-wellbeing-threshold") == true);
+    return cut.FindComponents<MudNumericField<int?>>().Single(c => c.Instance.Class?.Contains("settings-wellbeing-threshold") == true);
   }
 }

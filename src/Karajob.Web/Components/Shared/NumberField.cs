@@ -2,12 +2,12 @@ using MudBlazor;
 
 namespace Karajob.Web.Components.Shared;
 
-// MudNumericField comes with its own validation, which silently clamps the typed number to Min/Max
-// and, when the field loses focus, drops an Error set by the page.
+// For fields whose errors come from the page. MudNumericField validates itself when it loses focus
+// and then drops the Error the page has set. Leave Min and Max unset: they silently clamp typed numbers.
 public class NumberField<T> : MudNumericField<T>
 {
-  public NumberField()
+  protected override Task ValidateValue()
   {
-    Validation = null;
+    return Task.CompletedTask;
   }
 }

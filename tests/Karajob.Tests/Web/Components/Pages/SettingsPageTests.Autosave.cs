@@ -24,7 +24,7 @@ public partial class SettingsPageTests
   {
     var cut = RenderSettings();
 
-    await SetNumericAsync<int>(cut, "settings-weekly-target", 15);
+    await SetNumericAsync<int?>(cut, "settings-weekly-target", 15);
 
     await WaitForGoalAsync(g => g.WeeklyApplicationTarget == 15);
     cut.WaitForAssertion(() => Assert.Equal("Saved", cut.Find(".settings-saved").TextContent.Trim()));
@@ -51,7 +51,7 @@ public partial class SettingsPageTests
     var cut = RenderSettings();
     TypeInCommitField(cut, cssClass, "Draft text");
 
-    await SetNumericAsync<int>(cut, "settings-weekly-target", 15);
+    await SetNumericAsync<int?>(cut, "settings-weekly-target", 15);
 
     var saved = await WaitForGoalAsync(g => g.WeeklyApplicationTarget == 15);
     Assert.Null(saved.Industries);
@@ -79,7 +79,7 @@ public partial class SettingsPageTests
       await db.SaveChangesAsync();
     });
 
-    await SetNumericAsync<int>(cut, "settings-weekly-target", 15);
+    await SetNumericAsync<int?>(cut, "settings-weekly-target", 15);
 
     var saved = await WaitForGoalAsync(g => g.WeeklyApplicationTarget == 15);
     Assert.Equal(25, saved.MarketThresholdPerWeek);
@@ -91,44 +91,125 @@ public partial class SettingsPageTests
   {
     var cut = RenderSettings();
 
-    await SetNumericAsync<int>(cut, "settings-min-sample", 0);
+    await SetNumericAsync<int?>(cut, "settings-min-sample", 0);
 
-    cut.WaitForAssertion(() => Assert.True(Numeric<int>(cut, "settings-min-sample").Instance.Error));
-    Assert.Equal(0, Numeric<int>(cut, "settings-min-sample").Instance.Value);
+    cut.WaitForAssertion(() => Assert.True(Numeric<int?>(cut, "settings-min-sample").Instance.Error));
+    Assert.Equal(0, Numeric<int?>(cut, "settings-min-sample").Instance.Value);
     Assert.Equal(30, (await ReadGoalAsync()).MinSampleSize);
   }
 
-  // Leaving a field runs MudBlazor's own validation, which must not drop the error the page has set.
+  // These type into the real input: MudBlazor clamps, validates and drops page errors only on that path.
   [Theory]
+  [InlineData("settings-weekly-target", "-5")]
+  [InlineData("settings-market-threshold", "-5")]
+  [InlineData("settings-conversion-threshold", "300")]
+  [InlineData("settings-conversion-threshold", "79228162514264337593543950335")]
   [InlineData("settings-min-sample", "0")]
   [InlineData("settings-maturation-days", "500")]
-  public void Type_InvalidNumberAndLeaveField_KeepsTheErrorShown(string cssClass, string value)
+  [InlineData("settings-wellbeing-threshold", "9")]
+  public async Task Type_OutOfRangeNumber_KeepsTypedTextWithErrorAndStoresNothing(string cssClass, string text)
   {
     var cut = RenderSettings();
-    var input = $".{cssClass} input";
-    cut.Find(input).Change(value);
-    cut.Find(input).Blur();
+    var before = await ReadGoalAsync();
+
+    TypeNumber(cut, cssClass, text);
 
     cut.WaitForElement($".{cssClass} .mud-input-error");
-    Assert.Equal(value, cut.Find(input).GetAttribute("value"));
+    Assert.Equal(text, cut.Find($".{cssClass} input").GetAttribute("value"));
+    Assert.Empty(cut.FindAll(".settings-saved"));
+    Assert.Equivalent(before, await ReadGoalAsync());
+  }
+
+  [Theory]
+  [InlineData("settings-weekly-target", "")]
+  [InlineData("settings-weekly-target", "1-2")]
+  [InlineData("settings-market-threshold", "1.5")]
+  [InlineData("settings-conversion-threshold", "")]
+  [InlineData("settings-conversion-threshold", "1-2")]
+  [InlineData("settings-maturation-days", "")]
+  [InlineData("settings-wellbeing-threshold", "")]
+  public async Task Type_NoNumber_ShowsErrorAndStoresNothing(string cssClass, string text)
+  {
+    var cut = RenderSettings();
+    var before = await ReadGoalAsync();
+
+    TypeNumber(cut, cssClass, text);
+
+    cut.WaitForElement($".{cssClass} .mud-input-error");
+    Assert.Empty(cut.FindAll(".settings-saved"));
+    Assert.Equivalent(before, await ReadGoalAsync());
+  }
+
+  [Fact]
+  public async Task Type_ZeroWhereAllowed_SavesIt()
+  {
+    var cut = RenderSettings();
+
+    TypeNumber(cut, "settings-weekly-target", "0");
+
+    await WaitForGoalAsync(g => g.WeeklyApplicationTarget == 0);
+  }
+
+  [Fact]
+  public async Task Type_NoNumberThenOutOfRangeThenValid_ShowsEachErrorAndSavesTheValidOne()
+  {
+    var cut = RenderSettings();
+    TypeNumber(cut, "settings-min-sample", "1-2");
+    cut.WaitForElement(".settings-min-sample .mud-input-error");
+
+    TypeNumber(cut, "settings-min-sample", "0");
+    cut.WaitForAssertion(() => Assert.Contains("at least 1", Numeric<int?>(cut, "settings-min-sample").Markup));
+
+    TypeNumber(cut, "settings-min-sample", "5");
+    await WaitForGoalAsync(g => g.MinSampleSize == 5);
+    cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".settings-min-sample .mud-input-error")));
+  }
+
+  [Fact]
+  public async Task Type_NegativeIncomeWithCurrency_KeepsTypedTextWithError()
+  {
+    var cut = RenderSettings();
+    await SelectCurrencyAsync(cut, "EUR");
+
+    TypeNumber(cut, "settings-income", "-100");
+
+    cut.WaitForElement(".settings-income .mud-input-error");
+    Assert.Equal("-100", cut.Find(".settings-income input").GetAttribute("value"));
+    Assert.Null((await ReadGoalAsync()).DesiredMonthlyIncome);
+  }
+
+  [Fact]
+  public async Task Edit_InvalidIncomeCleared_ReplacesTheErrorWithTheHint()
+  {
+    var cut = RenderSettings();
+    await SelectCurrencyAsync(cut, "EUR");
+    TypeNumber(cut, "settings-income", "0");
+    cut.WaitForElement(".settings-income .mud-input-error");
+
+    TypeNumber(cut, "settings-income", "");
+
+    cut.WaitForElement(".settings-income-hint");
+    Assert.Empty(cut.FindAll(".settings-income .mud-input-error"));
+    Assert.Empty(cut.FindAll(".settings-currency .mud-input-error"));
+    Assert.Empty(cut.FindAll(".settings-saved"));
   }
 
   [Fact]
   public async Task Edit_OtherFieldWhileOneIsInvalid_SavesItAndKeepsTheError()
   {
     var cut = RenderSettings();
-    await SetNumericAsync<int>(cut, "settings-min-sample", 0);
-    cut.WaitForAssertion(() => Assert.True(Numeric<int>(cut, "settings-min-sample").Instance.Error));
+    await SetNumericAsync<int?>(cut, "settings-min-sample", 0);
+    cut.WaitForAssertion(() => Assert.True(Numeric<int?>(cut, "settings-min-sample").Instance.Error));
 
-    await SetNumericAsync<int>(cut, "settings-weekly-target", 15);
+    await SetNumericAsync<int?>(cut, "settings-weekly-target", 15);
 
     var saved = await WaitForGoalAsync(g => g.WeeklyApplicationTarget == 15);
     Assert.Equal(30, saved.MinSampleSize);
     cut.WaitForAssertion(() =>
     {
-      Assert.True(Numeric<int>(cut, "settings-min-sample").Instance.Error);
-      Assert.Equal(0, Numeric<int>(cut, "settings-min-sample").Instance.Value);
-      Assert.False(Numeric<int>(cut, "settings-weekly-target").Instance.Error);
+      Assert.True(Numeric<int?>(cut, "settings-min-sample").Instance.Error);
+      Assert.Equal(0, Numeric<int?>(cut, "settings-min-sample").Instance.Value);
+      Assert.False(Numeric<int?>(cut, "settings-weekly-target").Instance.Error);
     });
   }
 
@@ -137,9 +218,9 @@ public partial class SettingsPageTests
   {
     var cut = RenderSettings();
 
-    await SetNumericAsync<decimal>(cut, "settings-conversion-threshold", 300_000_000m);
+    await SetNumericAsync<decimal?>(cut, "settings-conversion-threshold", 300_000_000m);
 
-    cut.WaitForAssertion(() => Assert.True(Numeric<decimal>(cut, "settings-conversion-threshold").Instance.Error));
+    cut.WaitForAssertion(() => Assert.True(Numeric<decimal?>(cut, "settings-conversion-threshold").Instance.Error));
     Assert.Equal(30, (await ReadGoalAsync()).ConversionThresholdPermille);
   }
 
@@ -148,10 +229,10 @@ public partial class SettingsPageTests
   {
     var cut = RenderSettings();
 
-    await SetNumericAsync<decimal>(cut, "settings-conversion-threshold", 4.56m);
+    await SetNumericAsync<decimal?>(cut, "settings-conversion-threshold", 4.56m);
 
     await WaitForGoalAsync(g => g.ConversionThresholdPermille == 46);
-    cut.WaitForAssertion(() => Assert.Equal(4.6m, Numeric<decimal>(cut, "settings-conversion-threshold").Instance.Value));
+    cut.WaitForAssertion(() => Assert.Equal(4.6m, Numeric<decimal?>(cut, "settings-conversion-threshold").Instance.Value));
   }
 
   [Fact]
@@ -173,7 +254,7 @@ public partial class SettingsPageTests
   public async Task Edit_OnlyOneOfIncomeAndCurrency_ShowsHintAndStoresNeitherWhileOtherFieldsSave(long? income, string? currency)
   {
     var cut = RenderSettings();
-    await SetNumericAsync<int>(cut, "settings-weekly-target", 12);
+    await SetNumericAsync<int?>(cut, "settings-weekly-target", 12);
     cut.WaitForElement(".settings-saved");
 
     if (income is not null)
@@ -187,7 +268,7 @@ public partial class SettingsPageTests
 
     cut.WaitForElement(".settings-income-hint");
     Assert.Empty(cut.FindAll(".settings-saved"));
-    await SetNumericAsync<int>(cut, "settings-weekly-target", 15);
+    await SetNumericAsync<int?>(cut, "settings-weekly-target", 15);
 
     var saved = await WaitForGoalAsync(g => g.WeeklyApplicationTarget == 15);
     Assert.Null(saved.DesiredMonthlyIncome);
@@ -270,6 +351,12 @@ public partial class SettingsPageTests
     var stored = await ReadGoalAsync();
     Assert.Null(stored.DesiredMonthlyIncome);
     Assert.Null(stored.IncomeCurrency);
+  }
+
+  private static void TypeNumber(IRenderedComponent<SettingsPage> cut, string cssClass, string text)
+  {
+    cut.Find($".{cssClass} input").Change(text);
+    cut.Find($".{cssClass} input").Blur();
   }
 
   private IRenderedComponent<SettingsPage> RenderSettings()

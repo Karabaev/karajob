@@ -1,5 +1,4 @@
 @page "/settings"
-@using Karajob.Domain.Goals
 @inject SearchGoalService SearchGoalService
 @inject CatalogService CatalogService
 @inject ISnackbar Snackbar
@@ -27,26 +26,26 @@
         <MudPaper Class="pa-4">
           <MudStack Spacing="2">
             <MudText Typo="Typo.h6" HtmlTag="h2">@L["Pages.MetricThresholds"]</MudText>
-            <NumberField T="int" Class="settings-market-threshold" Label="@L["Pages.MarketThreshold"]"
-                             HelperText="@L["Pages.MarketThresholdHelp"]"
-                             Value="_marketThreshold" ValueChanged="OnMarketThresholdChangedAsync"
-                             Error="HasError(nameof(SearchGoalInput.MarketThresholdPerWeek))" ErrorText="@ErrorOf(nameof(SearchGoalInput.MarketThresholdPerWeek))" />
-            <NumberField T="decimal" Class="settings-conversion-threshold" Label="@L["Pages.ConversionThreshold"]" Step="0.1m" Min="0m" Max="100m"
-                             HelperText="@L["Pages.ConversionThresholdHelp"]"
-                             Value="_conversionPercent" ValueChanged="OnConversionPercentChangedAsync"
-                             Error="HasError(nameof(SearchGoalInput.ConversionThresholdPermille))" ErrorText="@ErrorOf(nameof(SearchGoalInput.ConversionThresholdPermille))" />
-            <NumberField T="int" Class="settings-min-sample" Label="@L["Pages.MinSample"]"
-                             HelperText="@L["Pages.MinSampleHelp"]"
-                             Value="_minSample" ValueChanged="OnMinSampleChangedAsync"
-                             Error="HasError(nameof(SearchGoalInput.MinSampleSize))" ErrorText="@ErrorOf(nameof(SearchGoalInput.MinSampleSize))" />
-            <NumberField T="int" Class="settings-maturation-days" Label="@L["Pages.MaturationDays"]"
-                             HelperText="@L["Pages.MaturationDaysHelp"]"
-                             Value="_maturationDays" ValueChanged="OnMaturationDaysChangedAsync"
-                             Error="HasError(nameof(SearchGoalInput.MaturationDays))" ErrorText="@ErrorOf(nameof(SearchGoalInput.MaturationDays))" />
-            <NumberField T="int" Class="settings-wellbeing-threshold" Label="@L["Pages.WellBeingThreshold"]" Min="SearchGoal.MinWellBeingThreshold" Max="SearchGoal.MaxWellBeingThreshold"
-                             HelperText="@L["Pages.WellBeingThresholdHelp"]"
-                             Value="_wellBeingThreshold" ValueChanged="OnWellBeingThresholdChangedAsync"
-                             Error="HasError(nameof(SearchGoalInput.WellBeingThreshold))" ErrorText="@ErrorOf(nameof(SearchGoalInput.WellBeingThreshold))" />
+            <NumberField T="int?" Class="settings-market-threshold" Label="@L["Pages.MarketThreshold"]"
+                         HelperText="@L["Pages.MarketThresholdHelp"]"
+                         Value="_marketThreshold" ValueChanged="OnMarketThresholdChangedAsync"
+                         Error="HasError(nameof(SearchGoalInput.MarketThresholdPerWeek))" ErrorText="@ErrorOf(nameof(SearchGoalInput.MarketThresholdPerWeek))" />
+            <NumberField T="decimal?" Class="settings-conversion-threshold" Label="@L["Pages.ConversionThreshold"]" Step="0.1m"
+                         HelperText="@L["Pages.ConversionThresholdHelp"]"
+                         Value="_conversionPercent" ValueChanged="OnConversionPercentChangedAsync"
+                         Error="HasError(nameof(SearchGoalInput.ConversionThresholdPermille))" ErrorText="@ErrorOf(nameof(SearchGoalInput.ConversionThresholdPermille))" />
+            <NumberField T="int?" Class="settings-min-sample" Label="@L["Pages.MinSample"]"
+                         HelperText="@L["Pages.MinSampleHelp"]"
+                         Value="_minSample" ValueChanged="OnMinSampleChangedAsync"
+                         Error="HasError(nameof(SearchGoalInput.MinSampleSize))" ErrorText="@ErrorOf(nameof(SearchGoalInput.MinSampleSize))" />
+            <NumberField T="int?" Class="settings-maturation-days" Label="@L["Pages.MaturationDays"]"
+                         HelperText="@L["Pages.MaturationDaysHelp"]"
+                         Value="_maturationDays" ValueChanged="OnMaturationDaysChangedAsync"
+                         Error="HasError(nameof(SearchGoalInput.MaturationDays))" ErrorText="@ErrorOf(nameof(SearchGoalInput.MaturationDays))" />
+            <NumberField T="int?" Class="settings-wellbeing-threshold" Label="@L["Pages.WellBeingThreshold"]"
+                         HelperText="@L["Pages.WellBeingThresholdHelp"]"
+                         Value="_wellBeingThreshold" ValueChanged="OnWellBeingThresholdChangedAsync"
+                         Error="HasError(nameof(SearchGoalInput.WellBeingThreshold))" ErrorText="@ErrorOf(nameof(SearchGoalInput.WellBeingThreshold))" />
           </MudStack>
         </MudPaper>
       </MudStack>
@@ -72,15 +71,15 @@
                                     Values="_engineIds" ValuesChanged="OnEnginesChangedAsync" ChipClass="settings-engine"
                                     HelperText="@EmptyHint(_engines)"
                                     Error="HasError(nameof(SearchGoalInput.EngineIds))" ErrorText="@ErrorOf(nameof(SearchGoalInput.EngineIds))" />
-          <NumberField T="int" Class="settings-weekly-target" Label="@L["Pages.WeeklyTarget"]" Min="0"
-                           Value="_weeklyTarget" ValueChanged="OnWeeklyTargetChangedAsync"
-                           Error="HasError(nameof(SearchGoalInput.WeeklyApplicationTarget))" ErrorText="@ErrorOf(nameof(SearchGoalInput.WeeklyApplicationTarget))" />
+          <NumberField T="int?" Class="settings-weekly-target" Label="@L["Pages.WeeklyTarget"]"
+                       Value="_weeklyTarget" ValueChanged="OnWeeklyTargetChangedAsync"
+                       Error="HasError(nameof(SearchGoalInput.WeeklyApplicationTarget))" ErrorText="@ErrorOf(nameof(SearchGoalInput.WeeklyApplicationTarget))" />
           <AppDatePicker Class="settings-deadline" Label="@L["Pages.Deadline"]" Clearable="true" DateFormat="dd.MM.yyyy"
                          Date="_deadline" DateChanged="OnDeadlineChangedAsync"
                          Error="HasError(nameof(SearchGoalInput.Deadline))" ErrorText="@ErrorOf(nameof(SearchGoalInput.Deadline))" />
-          <NumberField T="long?" Class="settings-income" Label="@L["Pages.Income"]" Min="0"
-                           Value="_income" ValueChanged="OnIncomeChangedAsync"
-                           Error="HasError(nameof(SearchGoalInput.DesiredMonthlyIncome))" ErrorText="@ErrorOf(nameof(SearchGoalInput.DesiredMonthlyIncome))" />
+          <NumberField T="long?" Class="settings-income" Label="@L["Pages.Income"]"
+                       Value="_income" ValueChanged="OnIncomeChangedAsync"
+                       Error="HasError(nameof(SearchGoalInput.DesiredMonthlyIncome))" ErrorText="@ErrorOf(nameof(SearchGoalInput.DesiredMonthlyIncome))" />
           <MudSelect T="string" Class="settings-currency" Label="@L["Pages.Currency"]" Clearable="true" ToStringFunc="CurrencyCode" RelativeWidth="DropdownWidth.Adaptive"
                      Value="_currency" ValueChanged="OnCurrencyChangedAsync" HelperText="@EmptyHint(_currencies)"
                      Error="HasError(nameof(SearchGoalInput.IncomeCurrency))" ErrorText="@ErrorOf(nameof(SearchGoalInput.IncomeCurrency))">
@@ -116,15 +115,15 @@
   private IReadOnlyCollection<Guid> _engineIds = [];
   private string? _industries;
   private string? _mustHave;
-  private int _weeklyTarget;
+  private int? _weeklyTarget;
   private DateTime? _deadline;
   private long? _income;
   private string? _currency;
-  private int _marketThreshold;
-  private decimal _conversionPercent;
-  private int _minSample;
-  private int _maturationDays;
-  private int _wellBeingThreshold;
+  private int? _marketThreshold;
+  private decimal? _conversionPercent;
+  private int? _minSample;
+  private int? _maturationDays;
+  private int? _wellBeingThreshold;
 
   // The amount and the currency are only valid together, so nothing is saved until both are filled or both are empty.
   private bool IsIncomeIncomplete => (_income is null) != string.IsNullOrWhiteSpace(_currency);
@@ -189,6 +188,17 @@
     return _autosave!.SaveAsync(edit, fields);
   }
 
+  // An emptied field or text that is not a number arrives as null; it must not be stored as zero.
+  private Task<bool> SaveNumberAsync<T>(T? value, Func<SearchGoalInput, T, SearchGoalInput> edit, string field)
+    where T : struct
+  {
+    return SaveAsync(
+      input => value is { } number
+        ? edit(input, number)
+        : throw new ValidationFailedException(new Dictionary<string, string> { [field] = L["Pages.NumberRequired"] }),
+      field);
+  }
+
   private async Task OnRoleChangedAsync(Guid? roleId)
   {
     if (roleId == _roleId) return;
@@ -236,10 +246,10 @@
     }
   }
 
-  private async Task OnWeeklyTargetChangedAsync(int target)
+  private async Task OnWeeklyTargetChangedAsync(int? target)
   {
     _weeklyTarget = target;
-    await SaveAsync(input => input with { WeeklyApplicationTarget = target }, nameof(SearchGoalInput.WeeklyApplicationTarget));
+    await SaveNumberAsync(target, (input, number) => input with { WeeklyApplicationTarget = number }, nameof(SearchGoalInput.WeeklyApplicationTarget));
   }
 
   private async Task OnDeadlineChangedAsync(DateTime? date)
@@ -276,42 +286,44 @@
       nameof(SearchGoalInput.DesiredMonthlyIncome), nameof(SearchGoalInput.IncomeCurrency));
   }
 
-  private async Task OnMarketThresholdChangedAsync(int threshold)
+  private async Task OnMarketThresholdChangedAsync(int? threshold)
   {
     _marketThreshold = threshold;
-    await SaveAsync(input => input with { MarketThresholdPerWeek = threshold }, nameof(SearchGoalInput.MarketThresholdPerWeek));
+    await SaveNumberAsync(threshold, (input, number) => input with { MarketThresholdPerWeek = number }, nameof(SearchGoalInput.MarketThresholdPerWeek));
   }
 
-  private async Task OnConversionPercentChangedAsync(decimal percent)
+  private async Task OnConversionPercentChangedAsync(decimal? percent)
   {
     _conversionPercent = percent;
     // Lets the typed percent render first: SQLite saves complete synchronously, and a field that sees no parameter change keeps the unrounded text.
     await Task.Yield();
-    var permille = ConversionPercent.ToPermille(percent);
+    var saved = await SaveNumberAsync(
+      percent,
+      (input, number) => input with { ConversionThresholdPermille = ConversionPercent.ToPermille(number) },
+      nameof(SearchGoalInput.ConversionThresholdPermille));
     // The stored rounding replaces the typed percent only if nothing was typed since.
-    if (await SaveAsync(input => input with { ConversionThresholdPermille = permille }, nameof(SearchGoalInput.ConversionThresholdPermille))
-        && _conversionPercent == percent)
+    if (saved && _conversionPercent == percent)
     {
-      _conversionPercent = ConversionPercent.FromPermille(permille);
+      _conversionPercent = ConversionPercent.FromPermille(_autosave!.Details.ConversionThresholdPermille);
     }
   }
 
-  private async Task OnMinSampleChangedAsync(int minSample)
+  private async Task OnMinSampleChangedAsync(int? minSample)
   {
     _minSample = minSample;
-    await SaveAsync(input => input with { MinSampleSize = minSample }, nameof(SearchGoalInput.MinSampleSize));
+    await SaveNumberAsync(minSample, (input, number) => input with { MinSampleSize = number }, nameof(SearchGoalInput.MinSampleSize));
   }
 
-  private async Task OnMaturationDaysChangedAsync(int days)
+  private async Task OnMaturationDaysChangedAsync(int? days)
   {
     _maturationDays = days;
-    await SaveAsync(input => input with { MaturationDays = days }, nameof(SearchGoalInput.MaturationDays));
+    await SaveNumberAsync(days, (input, number) => input with { MaturationDays = number }, nameof(SearchGoalInput.MaturationDays));
   }
 
-  private async Task OnWellBeingThresholdChangedAsync(int threshold)
+  private async Task OnWellBeingThresholdChangedAsync(int? threshold)
   {
     _wellBeingThreshold = threshold;
-    await SaveAsync(input => input with { WellBeingThreshold = threshold }, nameof(SearchGoalInput.WellBeingThreshold));
+    await SaveNumberAsync(threshold, (input, number) => input with { WellBeingThreshold = number }, nameof(SearchGoalInput.WellBeingThreshold));
   }
 
   private static string CurrencyCode(string? code)
