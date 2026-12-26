@@ -677,6 +677,7 @@ public class CompanyUpsertServiceTests : CompanyServiceFixture
       company.AtsProvider,
       company.AtsBoardSlug,
       company.AtsRegion));
+    await Service.MarkReviewedAsync(company.Id);
   }
 
   private async Task AddJobBoardAsync(string name, string url)

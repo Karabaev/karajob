@@ -1,5 +1,5 @@
-@page "/companies/new"
 @page "/companies/{Slug}"
+@implements IDisposable
 @inject CompanyService CompanyService
 @inject CatalogService CatalogService
 @inject NavigationManager Navigation
@@ -8,156 +8,152 @@
 
 <AppTitle Text="@Title" />
 
-@if (_notFound)
+@if (IsNotFound)
 {
   <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">@L["Page.NotFound"]</MudText>
   <MudButton Href="/companies">@L["Page.ToList"]</MudButton>
 }
-else if (_loaded)
+else if (_loaded && _autosave is not null)
 {
-  <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Class="mb-4">
-    @if (_details is not null)
-    {
-      <CompanyIcon Name="@_details.Name" IconUrl="@_details.IconUrl" Size="Size.Large" />
-    }
-    <MudText Typo="Typo.h4" HtmlTag="h1">@Title</MudText>
-    @if (_details is { NeedsReview: true })
-    {
-      <MudChip T="string" Class="company-needs-review" Size="Size.Small" Color="Color.Warning">@L["Page.NeedsReview"]</MudChip>
-    }
-  </MudStack>
+  var details = _autosave.Details;
 
-  <MudGrid>
-    <MudItem xs="12" md="7">
-      <MudPaper Class="pa-4">
-        <MudForm>
-          <MudStack Spacing="2">
-            @if (_errors.TryGetValue("", out var general))
-            {
-              <MudAlert Severity="Severity.Error">@general</MudAlert>
-            }
-            <MudTextField T="string" Class="company-name" Label="@L["Page.Name"]" Required="true"
-                          Immediate="true" Value="_name" ValueChanged="OnNameChanged"
-                          Error="HasError(nameof(CompanyInput.Name))" ErrorText="@ErrorOf(nameof(CompanyInput.Name))" />
-            <MudTextField T="string" Class="company-slug" Label="Slug" Required="true"
-                          Immediate="true" Value="_slug" ValueChanged="OnSlugChanged" spellcheck="false"
-                          Error="HasError(nameof(CompanyInput.Slug))" ErrorText="@ErrorOf(nameof(CompanyInput.Slug))" />
-            <UrlField Class="company-website" Label="@L["Page.Website"]" @bind-Value="_website"
-                      Error="HasError(nameof(CompanyInput.Website))" ErrorText="@ErrorOf(nameof(CompanyInput.Website))" />
-            <UrlField Class="company-linkedin" Label="@L["Page.LinkedInUrl"]" @bind-Value="_linkedInUrl"
-                      Error="HasError(nameof(CompanyInput.LinkedInUrl))" ErrorText="@ErrorOf(nameof(CompanyInput.LinkedInUrl))" />
-            <UrlField Class="company-careers" Label="@L["Page.CareersUrl"]" HelperText="@L["Page.CareersUrlHint"]"
-                      Value="@_careersUrl" ValueChanged="OnCareersUrlChanged"
-                      Error="HasError(nameof(CompanyInput.CareersUrl))" ErrorText="@ErrorOf(nameof(CompanyInput.CareersUrl))" />
-            <MudStack Row="true" Spacing="2">
-              <MudSelect T="AtsProvider?" Class="company-ats" Label="@L["Page.Ats"]" Clearable="true" Value="_atsProvider" ValueChanged="OnAtsProviderChanged" Style="min-width: 10rem">
-                @foreach (var provider in Enum.GetValues<AtsProvider>())
-                {
-                  <MudSelectItem T="AtsProvider?" Value="provider">@provider</MudSelectItem>
-                }
-              </MudSelect>
-              @if (_atsProvider is { } atsProvider && AtsBoard.SupportsEu(atsProvider))
-              {
-                <MudSelect T="AtsRegion" Class="company-ats-region" Label="@L["Page.AtsRegion"]" @bind-Value="_atsRegion" Style="min-width: 8rem"
-                           Error="HasError(nameof(CompanyInput.AtsRegion))" ErrorText="@ErrorOf(nameof(CompanyInput.AtsRegion))">
-                  <MudSelectItem T="AtsRegion" Value="AtsRegion.Global">@L["AtsRegion.Global"]</MudSelectItem>
-                  <MudSelectItem T="AtsRegion" Value="AtsRegion.Eu">@L["AtsRegion.Eu"]</MudSelectItem>
-                </MudSelect>
-              }
-              <MudTextField T="string" Class="company-ats-slug" Label="@L["Page.AtsBoardSlug"]" @bind-Value="_atsBoardSlug" spellcheck="false"
-                            Error="HasError(nameof(CompanyInput.AtsBoardSlug))" ErrorText="@ErrorOf(nameof(CompanyInput.AtsBoardSlug))" />
-            </MudStack>
-            <MudTextField T="string" Label="@L["Page.Domains"]" HelperText="@L["Page.OnePerLine"]" Lines="3" Sizing="InputSizing.Auto"
-                          @bind-Value="_domains" spellcheck="false"
-                          Error="HasError(nameof(CompanyInput.Domains))" ErrorText="@ErrorOf(nameof(CompanyInput.Domains))" />
-            <MudTextField T="string" Label="@L["Page.Aliases"]" HelperText="@L["Page.OnePerLine"]" Lines="3" Sizing="InputSizing.Auto"
-                          @bind-Value="_aliases" spellcheck="false"
-                          Error="HasError(nameof(CompanyInput.Aliases))" ErrorText="@ErrorOf(nameof(CompanyInput.Aliases))" />
-            <CatalogMultiAutocomplete Class="company-locations" Label="@L["Page.Locations"]" Items="_locationOptions" ShowIcons="true"
-                                      Values="_locationIds" ValuesChanged="OnLocationsChanged"
-                                      HelperText="@(_locationOptions.Count == 0 ? L["Page.EmptyHint"].Value : null)"
-                                      Error="HasError(nameof(CompanyInput.LocationIds))" ErrorText="@ErrorOf(nameof(CompanyInput.LocationIds))" />
-            <MudTextField T="string" Label="@L["Page.Description"]" Lines="3" Sizing="InputSizing.Auto" @bind-Value="_description"
-                          Error="HasError(nameof(CompanyInput.Description))" ErrorText="@ErrorOf(nameof(CompanyInput.Description))" />
-            <MudStack Row="true" Justify="Justify.SpaceBetween">
-              <MudButton Class="company-save" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="SaveAsync">@L["Common.Save"]</MudButton>
-              @if (_details is not null)
-              {
-                <MudButton Color="Color.Error" OnClick="DeleteAsync">@L["Page.DeleteCompany"]</MudButton>
-              }
-            </MudStack>
+  <MudPaper @key="(details.Id, 0)" Class="vacancy-header company-header pa-3 mb-4">
+    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="3">
+      <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+        <CompanyIcon Name="@details.Name" IconUrl="@details.IconUrl" Size="Size.Large" />
+        <MudTooltip Text="@L["Page.RefreshIcon"]">
+          <MudIconButton Class="company-refresh-icon" Size="Size.Small" Icon="@Icons.Material.Filled.Refresh" aria-label="@L["Page.RefreshIcon"]"
+                         Disabled="_refreshingIcon" OnClick="RefreshIconAsync" />
+        </MudTooltip>
+      </MudStack>
+      <InlineTextField Class="company-name" Value="@_name" ValueChanged="OnNameChangedAsync" Placeholder="@L["Page.Name"]"
+                       Error="HasError(nameof(CompanyInput.Name))" ErrorText="@ErrorOf(nameof(CompanyInput.Name))" />
+      @if (details.NeedsReview)
+      {
+        <MudChip T="string" Class="company-needs-review" Size="Size.Small" Color="Color.Warning">@L["Page.NeedsReview"]</MudChip>
+        <MudButton Class="company-mark-reviewed" Size="Size.Small" Variant="Variant.Outlined" OnClick="MarkReviewedAsync">@L["Page.MarkReviewed"]</MudButton>
+      }
+      <MudSwitch T="bool" Class="company-blacklist" Label="@L["Page.Blacklist"]" Color="Color.Error"
+                 Value="_blacklisted" ValueChanged="OnBlacklistChangedAsync" />
+      <MudButton Class="company-delete" Size="Size.Small" Color="Color.Error" OnClick="DeleteAsync">@L["Page.DeleteCompany"]</MudButton>
+      @if (_autosave.ShowSaved && !IsBoardIncomplete)
+      {
+        <MudText Class="company-saved mud-text-secondary" Typo="Typo.caption">@L["Page.Saved"]</MudText>
+      }
+    </MudStack>
+  </MudPaper>
+
+  <MudGrid @key="(details.Id, 1)">
+    <MudItem xs="12" md="8">
+      <MudStack Spacing="4">
+        @if (ErrorOf("") is { } general)
+        {
+          <MudAlert Severity="Severity.Error">@general</MudAlert>
+        }
+
+        <CommitMarkdownField Class="company-description" Label="@L["Page.Description"]" Value="@_description" OnSave="SaveDescriptionAsync" />
+        <CommitMarkdownField Class="company-note" Compact="true" Label="@L["Page.MyNote"]" Value="@_note" OnSave="SaveNoteAsync" />
+
+        <MudPaper Class="pa-4">
+          <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
+            <MudText Typo="Typo.h6">@L["Page.Projects"]</MudText>
+            <MudButton Variant="Variant.Outlined" OnClick="() => OpenProjectDialogAsync(null)">@L["Page.AddProject"]</MudButton>
           </MudStack>
-        </MudForm>
-      </MudPaper>
+          @if (details.Projects.Count == 0)
+          {
+            <MudText Class="mud-text-secondary">@L["Page.NoProjects"]</MudText>
+          }
+          else
+          {
+            <MudList T="ProjectItem" Dense="true">
+              @foreach (var project in details.Projects)
+              {
+                var current = project;
+                <MudListItem T="ProjectItem">
+                  <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                    <div>
+                      @if (current.Url is null)
+                      {
+                        <MudText>@current.Name</MudText>
+                      }
+                      else
+                      {
+                        <MudLink Href="@current.Url" Target="_blank" Class="d-block">@current.Name</MudLink>
+                      }
+                      <MudText Typo="Typo.caption" HtmlTag="div" Class="mud-text-secondary">@ProjectSubtitle(current)</MudText>
+                    </div>
+                    <div>
+                      <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="@L["Page.EditProject"]"
+                                     OnClick="() => OpenProjectDialogAsync(current)" />
+                      <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="@L["Page.DeleteProject"]"
+                                     OnClick="() => DeleteProjectAsync(current)" />
+                    </div>
+                  </MudStack>
+                </MudListItem>
+              }
+            </MudList>
+          }
+        </MudPaper>
+      </MudStack>
     </MudItem>
 
-    @if (_details is not null)
-    {
-      <MudItem xs="12" md="5">
-        <MudStack Spacing="3">
-          <MudPaper Class="pa-4">
-            <MudText Typo="Typo.h6" GutterBottom="true">@L["Page.MyNote"]</MudText>
-            <MudStack Spacing="2">
-              <MudTextField T="string" Class="company-note" Label="@L["Page.Note"]" Lines="3" Sizing="InputSizing.Auto" @bind-Value="_note" />
-              <MudSwitch T="bool" Label="@L["Page.Blacklist"]" Color="Color.Error" @bind-Value="_blacklisted" />
-              <MudButton Class="note-save" Variant="Variant.Outlined" OnClick="SaveNoteAsync">@L["Page.SaveNote"]</MudButton>
-            </MudStack>
-          </MudPaper>
-
-          <MudPaper Class="pa-4">
-            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
-              <MudText Typo="Typo.h6">@L["Page.Projects"]</MudText>
-              <MudButton Variant="Variant.Outlined" OnClick="() => OpenProjectDialogAsync(null)">@L["Page.AddProject"]</MudButton>
-            </MudStack>
-            @if (_details.Projects.Count == 0)
+    <MudItem xs="12" md="4">
+      <MudPaper Class="pa-4">
+        <MudStack Spacing="2">
+          <MudTextField T="string" Class="company-slug" Label="Slug" Required="true" Value="_slug" ValueChanged="OnSlugChangedAsync" spellcheck="false"
+                        Error="HasError(nameof(CompanyInput.Slug))" ErrorText="@ErrorOf(nameof(CompanyInput.Slug))" />
+          <UrlField Class="company-website" Label="@L["Page.Website"]" Immediate="false" Value="@_website" ValueChanged="OnWebsiteChangedAsync"
+                    Error="HasError(nameof(CompanyInput.Website))" ErrorText="@ErrorOf(nameof(CompanyInput.Website))" />
+          <UrlField Class="company-linkedin" Label="@L["Page.LinkedInUrl"]" Immediate="false" Value="@_linkedInUrl" ValueChanged="OnLinkedInUrlChangedAsync"
+                    Error="HasError(nameof(CompanyInput.LinkedInUrl))" ErrorText="@ErrorOf(nameof(CompanyInput.LinkedInUrl))" />
+          <UrlField Class="company-careers" Label="@L["Page.CareersUrl"]" HelperText="@L["Page.CareersUrlHint"]" Immediate="false"
+                    Value="@_careersUrl" ValueChanged="OnCareersUrlChangedAsync"
+                    Error="HasError(nameof(CompanyInput.CareersUrl))" ErrorText="@ErrorOf(nameof(CompanyInput.CareersUrl))" />
+          <MudSelect T="AtsProvider?" Class="company-ats" Label="@L["Page.Ats"]" Clearable="true" Value="_atsProvider" ValueChanged="OnAtsProviderChangedAsync">
+            @foreach (var provider in Enum.GetValues<AtsProvider>())
             {
-              <MudText Class="mud-text-secondary">@L["Page.NoProjects"]</MudText>
+              <MudSelectItem T="AtsProvider?" Value="provider">@provider</MudSelectItem>
             }
-            else
-            {
-              <MudList T="ProjectItem" Dense="true">
-                @foreach (var project in _details.Projects)
-                {
-                  var current = project;
-                  <MudListItem T="ProjectItem">
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
-                      <div>
-                        @if (current.Url is null)
-                        {
-                          <MudText>@current.Name</MudText>
-                        }
-                        else
-                        {
-                          <MudLink Href="@current.Url" Target="_blank" Class="d-block">@current.Name</MudLink>
-                        }
-                        <MudText Typo="Typo.caption" HtmlTag="div" Class="mud-text-secondary">@ProjectSubtitle(current)</MudText>
-                      </div>
-                      <div>
-                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="@L["Page.EditProject"]"
-                                       OnClick="() => OpenProjectDialogAsync(current)" />
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="@L["Page.DeleteProject"]"
-                                       OnClick="() => DeleteProjectAsync(current)" />
-                      </div>
-                    </MudStack>
-                  </MudListItem>
-                }
-              </MudList>
-            }
-          </MudPaper>
+          </MudSelect>
+          @if (_atsProvider is { } atsProvider && AtsBoard.SupportsEu(atsProvider))
+          {
+            <MudSelect T="AtsRegion" Class="company-ats-region" Label="@L["Page.AtsRegion"]" Value="_atsRegion" ValueChanged="OnAtsRegionChangedAsync"
+                       Error="HasError(nameof(CompanyInput.AtsRegion))" ErrorText="@ErrorOf(nameof(CompanyInput.AtsRegion))">
+              <MudSelectItem T="AtsRegion" Value="AtsRegion.Global">@L["AtsRegion.Global"]</MudSelectItem>
+              <MudSelectItem T="AtsRegion" Value="AtsRegion.Eu">@L["AtsRegion.Eu"]</MudSelectItem>
+            </MudSelect>
+          }
+          <MudTextField T="string" Class="company-ats-slug" Label="@L["Page.AtsBoardSlug"]" Value="_atsBoardSlug" ValueChanged="OnAtsBoardSlugChangedAsync" spellcheck="false"
+                        Error="HasError(nameof(CompanyInput.AtsBoardSlug))" ErrorText="@ErrorOf(nameof(CompanyInput.AtsBoardSlug))" />
+          @if (IsBoardIncomplete)
+          {
+            <MudText Class="company-ats-hint mud-text-secondary" Typo="Typo.caption">@L["Page.AtsHint"]</MudText>
+          }
+          <MudTextField T="string" Class="company-domains" Label="@L["Page.Domains"]" HelperText="@L["Page.OnePerLine"]" Lines="3" Sizing="InputSizing.Auto"
+                        Value="_domains" ValueChanged="OnDomainsChangedAsync" spellcheck="false"
+                        Error="HasError(nameof(CompanyInput.Domains))" ErrorText="@ErrorOf(nameof(CompanyInput.Domains))" />
+          <MudTextField T="string" Class="company-aliases" Label="@L["Page.Aliases"]" HelperText="@L["Page.OnePerLine"]" Lines="3" Sizing="InputSizing.Auto"
+                        Value="_aliases" ValueChanged="OnAliasesChangedAsync" spellcheck="false"
+                        Error="HasError(nameof(CompanyInput.Aliases))" ErrorText="@ErrorOf(nameof(CompanyInput.Aliases))" />
+          <CatalogMultiAutocomplete Class="company-locations" Label="@L["Page.Locations"]" Items="_locationOptions" ShowIcons="true"
+                                    Values="_locationIds" ValuesChanged="OnLocationsChangedAsync"
+                                    HelperText="@(_locationOptions.Count == 0 ? L["Page.EmptyHint"].Value : null)"
+                                    Error="HasError(nameof(CompanyInput.LocationIds))" ErrorText="@ErrorOf(nameof(CompanyInput.LocationIds))" />
         </MudStack>
-      </MudItem>
-    }
+      </MudPaper>
+    </MudItem>
   </MudGrid>
 }
 
 @code {
-  private IReadOnlyDictionary<string, string> _errors = new Dictionary<string, string>();
-  private CompanyDetails? _details;
+  private FieldAutosave<CompanyDetails, CompanyInput>? _autosave;
   private bool _loaded;
   private bool _notFound;
-  private bool _slugEdited;
-  private bool _saving;
+  private string? _currentSlug;
+  private bool _careersPending;
+  private bool _refreshingIcon;
   private string? _name;
+  private string? _description;
   private string? _slug;
   private string? _website;
   private string? _careersUrl;
@@ -165,7 +161,6 @@ else if (_loaded)
   private AtsProvider? _atsProvider;
   private AtsRegion _atsRegion;
   private string? _atsBoardSlug;
-  private string? _description;
   private string? _domains;
   private string? _aliases;
   private IReadOnlyList<CatalogListItem> _locationOptions = [];
@@ -174,110 +169,335 @@ else if (_loaded)
   private bool _blacklisted;
 
   [Parameter]
-  public string? Slug { get; set; }
+  public string Slug { get; set; } = null!;
 
-  private string Title => _details?.Name ?? (Slug is null ? L["Page.New"].Value : L["Page.NotFound"].Value);
+  private bool IsNotFound => _notFound || _autosave is { NotFound: true };
+
+  private string Title => IsNotFound ? L["Page.NotFound"].Value : _autosave?.Details.Name ?? "";
+
+  private bool IsBoardIncomplete => (_atsProvider is null) != string.IsNullOrWhiteSpace(_atsBoardSlug);
 
   // The same component instance is reused when the route changes, so load here, not in OnInitialized.
-  // After our own save navigates to the saved slug the page already holds that company:
-  // reloading would overwrite unsaved edits in the note card.
+  // After our own save navigates to the new slug the page already holds that company:
+  // reloading would drop the unsaved note draft.
   protected override async Task OnParametersSetAsync()
   {
-    if (_loaded && Slug is not null && Slug == _details?.Slug) return;
+    if (_loaded && Slug == _currentSlug) return;
 
     await LoadAsync();
   }
 
   private async Task LoadAsync()
   {
-    _errors = new Dictionary<string, string>();
+    var slug = _currentSlug = Slug;
+    _loaded = false;
     _notFound = false;
-    _details = null;
+    _refreshingIcon = false;
+    _autosave = null;
+    _careersPending = false;
     _locationOptions = await CatalogService.ListAsync(CatalogKind.Location);
+    var details = await CompanyService.FindBySlugAsync(slug);
+    if (slug != Slug) return;
 
-    if (Slug is not null)
+    if (details is null)
     {
-      _details = await CompanyService.FindBySlugAsync(Slug);
-      _notFound = _details is null;
+      _notFound = true;
+    }
+    else
+    {
+      var id = details.Id;
+      _autosave = new FieldAutosave<CompanyDetails, CompanyInput>(details, () => CompanyService.FindAsync(id), ToInput, input => CompanyService.UpdateAsync(id, input));
+      FillFields(details);
     }
 
-    FillCompanyFields();
-    _note = _details?.Note;
-    _blacklisted = _details?.IsBlacklisted ?? false;
     _loaded = true;
   }
 
-  private void FillCompanyFields()
+  private static CompanyInput ToInput(CompanyDetails details)
   {
-    _slugEdited = _details is not null;
-    _name = _details?.Name;
-    _slug = _details?.Slug;
-    _website = _details?.Website;
-    _careersUrl = _details?.CareersUrl;
-    _linkedInUrl = _details?.LinkedInUrl;
-    _atsProvider = _details?.AtsProvider;
-    _atsRegion = _details?.AtsRegion ?? AtsRegion.Global;
-    _atsBoardSlug = _details?.AtsBoardSlug;
-    _description = _details?.Description;
-    _domains = _details is null ? null : string.Join('\n', _details.Domains);
-    _aliases = _details is null ? null : string.Join('\n', _details.Aliases);
-    _locationIds = _details?.LocationIds.ToList() ?? [];
+    return new CompanyInput(
+      details.Slug,
+      details.Name,
+      details.Website,
+      details.Description,
+      details.Domains,
+      details.Aliases,
+      details.LocationIds,
+      details.CareersUrl,
+      details.AtsProvider,
+      details.AtsBoardSlug,
+      details.AtsRegion,
+      details.LinkedInUrl);
   }
 
-  private void OnLocationsChanged(IReadOnlyCollection<Guid> locationIds)
+  private void FillFields(CompanyDetails details)
   {
-    _locationIds = locationIds.ToList();
+    _name = details.Name;
+    _description = details.Description;
+    _slug = details.Slug;
+    _website = details.Website;
+    _careersUrl = details.CareersUrl;
+    _linkedInUrl = details.LinkedInUrl;
+    FillBoardFields(details);
+    _domains = JoinLines(details.Domains);
+    _aliases = JoinLines(details.Aliases);
+    _locationIds = details.LocationIds.ToList();
+    _note = details.Note;
+    _blacklisted = details.IsBlacklisted;
   }
 
-  private async Task RefreshProjectsAsync()
+  private void FillBoardFields(CompanyDetails details)
   {
-    var fresh = await CompanyService.FindBySlugAsync(_details!.Slug);
-    _details = _details with { Projects = fresh!.Projects };
+    _atsProvider = details.AtsProvider;
+    _atsRegion = details.AtsRegion;
+    _atsBoardSlug = details.AtsBoardSlug;
   }
 
-  private void OnNameChanged(string? name)
+  // False also when the page has moved to another company meanwhile, so the caller leaves its fields alone.
+  private async Task<bool> SaveAsync(Func<CompanyInput, CompanyInput> edit, params string[] fields)
+  {
+    var autosave = _autosave!;
+    var saved = await autosave.SaveAsync(edit, fields);
+    return saved && autosave == _autosave;
+  }
+
+  // Local fields keep the typed text; after a save they take the normalized value unless it was edited again meanwhile.
+  private async Task OnNameChangedAsync(string? name)
   {
     _name = name;
-    if (!_slugEdited)
+    if (await SaveAsync(input => input with { Name = name ?? "" }, nameof(CompanyInput.Name)) && _name == name)
     {
-      _slug = Normalize.Slugify(name ?? "");
+      _name = _autosave!.Details.Name;
+    }
+  }
+
+  private async Task OnSlugChangedAsync(string? slug)
+  {
+    _slug = slug;
+    if (!await SaveAsync(input => input with { Slug = slug ?? "" }, nameof(CompanyInput.Slug))) return;
+
+    var saved = _autosave!.Details.Slug;
+    if (_slug == slug)
+    {
+      _slug = saved;
+    }
+
+    if (saved != Slug)
+    {
+      _currentSlug = saved;
+      Navigation.NavigateTo($"/companies/{saved}", replace: true);
+    }
+  }
+
+  private async Task OnWebsiteChangedAsync(string? website)
+  {
+    _website = website;
+    if (await SaveAsync(input => input with { Website = website }, nameof(CompanyInput.Website)) && _website == website)
+    {
+      _website = _autosave!.Details.Website;
+    }
+  }
+
+  private async Task OnLinkedInUrlChangedAsync(string? url)
+  {
+    _linkedInUrl = url;
+    if (await SaveAsync(input => input with { LinkedInUrl = url }, nameof(CompanyInput.LinkedInUrl)) && _linkedInUrl == url)
+    {
+      _linkedInUrl = _autosave!.Details.LinkedInUrl;
     }
   }
 
   // A recognized careers URL overwrites the board fields; an unrecognized one leaves them for manual entry.
-  private void OnCareersUrlChanged(string? url)
+  private async Task OnCareersUrlChangedAsync(string? url)
   {
     _careersUrl = url;
-    if (AtsBoard.Detect(url) is not { } board) return;
+    _careersPending = false;
+    var autosave = _autosave!;
+    var board = AtsBoard.Detect(url);
+    bool saved;
+    if (board is null)
+    {
+      saved = await SaveAsync(input => input with { CareersUrl = url }, nameof(CompanyInput.CareersUrl));
+    }
+    else
+    {
+      _atsProvider = board.Provider;
+      _atsBoardSlug = board.Slug;
+      _atsRegion = board.Region;
+      saved = await SaveAsync(
+        input => input with { CareersUrl = url, AtsProvider = board.Provider, AtsBoardSlug = board.Slug, AtsRegion = board.Region },
+        nameof(CompanyInput.CareersUrl), nameof(CompanyInput.AtsBoardSlug), nameof(CompanyInput.AtsRegion));
+    }
 
-    _atsProvider = board.Provider;
-    _atsBoardSlug = board.Slug;
-    _atsRegion = board.Region;
+    if (!saved)
+    {
+      // Only the board was refused: the URL is stored together with the corrected board.
+      _careersPending = autosave == _autosave && board is not null && _careersUrl == url && !autosave.Errors.ContainsKey(nameof(CompanyInput.CareersUrl));
+      return;
+    }
+
+    if (_careersUrl == url)
+    {
+      _careersUrl = _autosave!.Details.CareersUrl;
+    }
+
+    if (board is not null && _atsProvider == board.Provider && _atsBoardSlug == board.Slug && _atsRegion == board.Region)
+    {
+      FillBoardFields(_autosave!.Details);
+    }
   }
 
-  private void OnAtsProviderChanged(AtsProvider? provider)
+  private async Task OnAtsProviderChangedAsync(AtsProvider? provider)
   {
     _atsProvider = provider;
     if (provider is not { } selected || !AtsBoard.SupportsEu(selected))
     {
       _atsRegion = AtsRegion.Global;
     }
+
+    await SaveBoardAsync();
   }
 
-  private void OnSlugChanged(string? slug)
+  private async Task OnAtsRegionChangedAsync(AtsRegion region)
   {
-    _slug = slug;
-    _slugEdited = true;
+    _atsRegion = region;
+    await SaveBoardAsync();
+  }
+
+  private async Task OnAtsBoardSlugChangedAsync(string? slug)
+  {
+    _atsBoardSlug = slug;
+    await SaveBoardAsync();
+  }
+
+  private async Task SaveBoardAsync()
+  {
+    if (IsBoardIncomplete)
+    {
+      _autosave!.ClearErrors(nameof(CompanyInput.AtsBoardSlug), nameof(CompanyInput.AtsRegion));
+      return;
+    }
+
+    var provider = _atsProvider;
+    var slug = _atsBoardSlug;
+    var region = _atsRegion;
+    var careersUrl = _careersUrl;
+    var withCareers = _careersPending;
+    var saved = await SaveAsync(
+      input => input with { CareersUrl = withCareers ? careersUrl : input.CareersUrl, AtsProvider = provider, AtsBoardSlug = slug, AtsRegion = region },
+      nameof(CompanyInput.AtsBoardSlug), nameof(CompanyInput.AtsRegion));
+    if (saved && withCareers && _careersUrl == careersUrl)
+    {
+      _careersPending = false;
+      _careersUrl = _autosave!.Details.CareersUrl;
+    }
+
+    if (saved && _atsProvider == provider && _atsBoardSlug == slug && _atsRegion == region)
+    {
+      FillBoardFields(_autosave!.Details);
+    }
+  }
+
+  private async Task OnDomainsChangedAsync(string? domains)
+  {
+    _domains = domains;
+    if (await SaveAsync(input => input with { Domains = SplitLines(domains) }, nameof(CompanyInput.Domains)) && _domains == domains)
+    {
+      _domains = JoinLines(_autosave!.Details.Domains);
+    }
+  }
+
+  private async Task OnAliasesChangedAsync(string? aliases)
+  {
+    _aliases = aliases;
+    if (await SaveAsync(input => input with { Aliases = SplitLines(aliases) }, nameof(CompanyInput.Aliases)) && _aliases == aliases)
+    {
+      _aliases = JoinLines(_autosave!.Details.Aliases);
+    }
+  }
+
+  private async Task OnLocationsChangedAsync(IReadOnlyCollection<Guid> locationIds)
+  {
+    var selected = locationIds.ToList();
+    _locationIds = selected;
+    await SaveAsync(input => input with { LocationIds = selected }, nameof(CompanyInput.LocationIds));
+  }
+
+  private async Task SaveDescriptionAsync(string? description)
+  {
+    // Set before the save: a value arriving after it would replace what is typed into the reopened editor.
+    _description = description;
+    var autosave = _autosave!;
+    var saved = await autosave.SaveAsync(input => input with { Description = description }, nameof(CompanyInput.Description));
+    if (!saved && autosave.LastError is { } error)
+    {
+      Snackbar.Add(error, Severity.Error);
+    }
+  }
+
+  private Task SaveNoteAsync(string? note)
+  {
+    _note = note;
+    return SaveNoteAndFlagAsync(stored => (note, stored.IsBlacklisted));
+  }
+
+  private Task OnBlacklistChangedAsync(bool blacklisted)
+  {
+    _blacklisted = blacklisted;
+    return SaveNoteAndFlagAsync(stored => (stored.Note, blacklisted));
+  }
+
+  private Task SaveNoteAndFlagAsync(Func<CompanyDetails, (string? Note, bool IsBlacklisted)> edit)
+  {
+    var autosave = _autosave!;
+    return autosave.RunAsync(async () =>
+    {
+      var stored = await autosave.ReloadAsync();
+      var (note, blacklisted) = edit(stored);
+      await CompanyService.SaveNoteAsync(stored.Id, note, blacklisted);
+      return await autosave.ReloadAsync();
+    });
+  }
+
+  private Task MarkReviewedAsync()
+  {
+    var id = _autosave!.Details.Id;
+    return _autosave!.RunAsync(() => CompanyService.MarkReviewedAsync(id));
+  }
+
+  private async Task RefreshIconAsync()
+  {
+    var id = _autosave!.Details.Id;
+    _refreshingIcon = true;
+    try
+    {
+      await _autosave!.RunAsync(() => CompanyService.RefreshIconAsync(id));
+    }
+    finally
+    {
+      _refreshingIcon = false;
+    }
+  }
+
+  private Task RefreshProjectsAsync()
+  {
+    var autosave = _autosave!;
+    return autosave.RunAsync(autosave.ReloadAsync);
   }
 
   private bool HasError(string key)
   {
-    return _errors.ContainsKey(key);
+    return ErrorOf(key) is not null;
   }
 
   private string? ErrorOf(string key)
   {
-    return _errors.GetValueOrDefault(key);
+    return _autosave!.Errors.GetValueOrDefault(key);
+  }
+
+  private static string JoinLines(IReadOnlyList<string> lines)
+  {
+    return string.Join('\n', lines);
   }
 
   private static IReadOnlyList<string> SplitLines(string? text)
@@ -293,53 +513,12 @@ else if (_loaded)
     return string.Join(" · ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
   }
 
-  private async Task SaveAsync()
-  {
-    var input = new CompanyInput(
-      _slug ?? "",
-      _name ?? "",
-      _website,
-      _description,
-      SplitLines(_domains),
-      SplitLines(_aliases),
-      _locationIds,
-      _careersUrl,
-      _atsProvider,
-      _atsBoardSlug,
-      AtsRegion: _atsRegion,
-      LinkedInUrl: _linkedInUrl);
-
-    _saving = true;
-    try
-    {
-      var saved = _details is null
-        ? await CompanyService.CreateAsync(input)
-        : await CompanyService.UpdateAsync(_details.Id, input);
-
-      _errors = new Dictionary<string, string>();
-      _details = saved;
-      FillCompanyFields();
-      Snackbar.Add(L["Page.Saved"], Severity.Success);
-      if (Slug != saved.Slug)
-      {
-        Navigation.NavigateTo($"/companies/{saved.Slug}");
-      }
-    }
-    catch (ValidationFailedException exception)
-    {
-      _errors = exception.Errors;
-    }
-    finally
-    {
-      _saving = false;
-    }
-  }
-
   private async Task DeleteAsync()
   {
+    var autosave = _autosave!;
     var confirmed = await DialogService.ShowMessageBoxAsync(
       L["Page.DeleteCompanyTitle"],
-      L["Page.DeleteCompanyText", _details!.Name].Value,
+      L["Page.DeleteCompanyText", autosave.Details.Name].Value,
       yesText: L["Common.Delete"],
       cancelText: L["Common.Cancel"]);
     if (confirmed != true)
@@ -349,26 +528,28 @@ else if (_loaded)
 
     try
     {
-      await CompanyService.DeleteAsync(_details.Id);
-      Navigation.NavigateTo("/companies");
+      await autosave.DeleteAsync(() => CompanyService.DeleteAsync(autosave.Details.Id));
+      if (autosave == _autosave)
+      {
+        Navigation.NavigateTo("/companies");
+      }
     }
     catch (ValidationFailedException exception)
     {
       Snackbar.Add(exception.Message, Severity.Error);
     }
-  }
-
-  private async Task SaveNoteAsync()
-  {
-    await CompanyService.SaveNoteAsync(_details!.Id, _note, _blacklisted);
-    Snackbar.Add(L["Page.NoteSaved"], Severity.Success);
+    catch (KeyNotFoundException)
+    {
+      _notFound = true;
+    }
   }
 
   private async Task OpenProjectDialogAsync(ProjectItem? project)
   {
+    var autosave = _autosave!;
     var parameters = new DialogParameters<ProjectDialog>
     {
-      { dialog => dialog.CompanyId, _details!.Id },
+      { dialog => dialog.CompanyId, autosave.Details.Id },
       { dialog => dialog.Item, project }
     };
 
@@ -377,7 +558,7 @@ else if (_loaded)
       parameters,
       new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
     var result = await reference.Result;
-    if (result is { Canceled: false })
+    if (result is { Canceled: false } && autosave == _autosave)
     {
       await RefreshProjectsAsync();
     }
@@ -385,6 +566,7 @@ else if (_loaded)
 
   private async Task DeleteProjectAsync(ProjectItem project)
   {
+    var autosave = _autosave!;
     var confirmed = await DialogService.ShowMessageBoxAsync(
       L["Page.DeleteProjectTitle"],
       L["Page.DeleteProjectText", project.Name].Value,
@@ -395,7 +577,24 @@ else if (_loaded)
       return;
     }
 
-    await CompanyService.DeleteProjectAsync(project.Id);
-    await RefreshProjectsAsync();
+    try
+    {
+      await CompanyService.DeleteProjectAsync(project.Id);
+    }
+    catch (KeyNotFoundException)
+    {
+      // Already deleted elsewhere: the refresh below shows the current list, or that the company is gone.
+    }
+
+    if (autosave == _autosave)
+    {
+      await RefreshProjectsAsync();
+    }
+  }
+
+  // Without a current autosave a save finishing after the page is left no longer touches it or navigates.
+  public void Dispose()
+  {
+    _autosave = null;
   }
 }

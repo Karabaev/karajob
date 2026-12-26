@@ -47,6 +47,11 @@
   <data name="Track.DeleteMessage" xml:space="preserve"><value>Трек «{0}» будет удалён.</value></data>
   <data name="Track.DeleteConfirm" xml:space="preserve"><value>Удалить</value></data>
   <data name="Track.Cancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="Track.Create" xml:space="preserve"><value>Создать</value></data>
+  <data name="Track.NewHint" xml:space="preserve"><value>Остальные поля можно заполнить на следующей странице.</value></data>
+  <data name="Track.ActivateTitle" xml:space="preserve"><value>Активировать трек?</value></data>
+  <data name="Track.ActivateMessage" xml:space="preserve"><value>Трек будет запущен, а дата его старта зафиксирована.</value></data>
+  <data name="Track.ActivateConfirm" xml:space="preserve"><value>Активировать</value></data>
   <data name="Status.Draft" xml:space="preserve"><value>Черновик</value></data>
   <data name="Status.Active" xml:space="preserve"><value>Активен</value></data>
   <data name="Status.Expanded" xml:space="preserve"><value>Расширен</value></data>

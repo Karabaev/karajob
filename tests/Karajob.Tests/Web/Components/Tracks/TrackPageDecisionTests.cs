@@ -36,17 +36,7 @@ public class TrackPageDecisionTests : TrackWebFixture
 
     var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, id));
 
-    cut.WaitForAssertion(() => Assert.Equal("Gamedev EU", cut.Find(".track-name input").GetAttribute("value")));
-    Assert.Empty(cut.FindAll(".track-checkin-button"));
-    Assert.Empty(cut.FindAll(".track-decision-button"));
-  }
-
-  [Fact]
-  public void Render_NewTrack_HidesCheckInAndDecisionButtons()
-  {
-    var cut = Context.Render<TrackPage>();
-    cut.WaitForElement(".track-name input");
-
+    cut.WaitForElement(".track-status");
     Assert.Empty(cut.FindAll(".track-checkin-button"));
     Assert.Empty(cut.FindAll(".track-decision-button"));
   }
@@ -120,16 +110,6 @@ public class TrackPageDecisionTests : TrackWebFixture
     var id = await CreateWithStatusAsync("Gamedev EU", TrackStatus.Draft);
 
     var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, id));
-
-    cut.WaitForAssertion(() => Assert.Equal(
-      new[] { TrackStatus.Draft, TrackStatus.Active, TrackStatus.Paused }.Order(),
-      StatusOptions(cut).Order()));
-  }
-
-  [Fact]
-  public void Render_NewTrack_StatusSelectOffersOnlyDraftActivePaused()
-  {
-    var cut = Context.Render<TrackPage>();
 
     cut.WaitForAssertion(() => Assert.Equal(
       new[] { TrackStatus.Draft, TrackStatus.Active, TrackStatus.Paused }.Order(),

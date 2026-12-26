@@ -50,6 +50,13 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       .ToList();
   }
 
+  public async Task<CompanyDetails?> FindAsync(Guid companyId, CancellationToken cancellationToken = default)
+  {
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var company = await db.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == companyId, cancellationToken);
+    return company is null ? null : await BuildDetailsAsync(db, company, cancellationToken);
+  }
+
   public async Task<CompanyDetails?> FindBySlugAsync(string slug, CancellationToken cancellationToken = default)
   {
     string normalized;
@@ -112,7 +119,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
       NeedsReview = needsReview,
     };
     SyncValues(company, normalized);
-    await RefreshIconAsync(company, null, cancellationToken);
+    await ReadIconAsync(company, null, cancellationToken);
 
     db.Companies.Add(company);
     await db.SaveChangesAsync(cancellationToken);
@@ -187,10 +194,15 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
 
   public Task<CompanyDetails> UpdateAsync(Guid companyId, CompanyInput input, CancellationToken cancellationToken = default)
   {
-    return UpdateAsync(companyId, input, false, cancellationToken);
+    return UpdateCoreAsync(companyId, input, null, cancellationToken);
   }
 
-  public async Task<CompanyDetails> UpdateAsync(Guid companyId, CompanyInput input, bool needsReview, CancellationToken cancellationToken = default)
+  public Task<CompanyDetails> UpdateAsync(Guid companyId, CompanyInput input, bool needsReview, CancellationToken cancellationToken = default)
+  {
+    return UpdateCoreAsync(companyId, input, needsReview, cancellationToken);
+  }
+
+  private async Task<CompanyDetails> UpdateCoreAsync(Guid companyId, CompanyInput input, bool? needsReview, CancellationToken cancellationToken)
   {
     await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
     var company = await FindCompanyAsync(db, companyId, cancellationToken);
@@ -203,10 +215,32 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     company.CareersUrl = normalized.CareersUrl;
     company.LinkedInUrl = normalized.LinkedInUrl;
     company.Description = normalized.Description;
-    company.NeedsReview = needsReview;
+    company.NeedsReview = needsReview ?? company.NeedsReview;
     SyncValues(company, normalized);
-    await RefreshIconAsync(company, previousIconPage, cancellationToken);
+    // Pages save field by field, so an unrelated edit must not cost a request to the company's site.
+    if (IconPageUrl(company) != previousIconPage)
+    {
+      await ReadIconAsync(company, previousIconPage, cancellationToken);
+    }
 
+    await db.SaveChangesAsync(cancellationToken);
+    return await BuildDetailsAsync(db, company, cancellationToken);
+  }
+
+  public async Task<CompanyDetails> MarkReviewedAsync(Guid companyId, CancellationToken cancellationToken = default)
+  {
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var company = await FindCompanyAsync(db, companyId, cancellationToken);
+    company.NeedsReview = false;
+    await db.SaveChangesAsync(cancellationToken);
+    return await BuildDetailsAsync(db, company, cancellationToken);
+  }
+
+  public async Task<CompanyDetails> RefreshIconAsync(Guid companyId, CancellationToken cancellationToken = default)
+  {
+    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+    var company = await FindCompanyAsync(db, companyId, cancellationToken);
+    await ReadIconAsync(company, IconPageUrl(company), cancellationToken);
     await db.SaveChangesAsync(cancellationToken);
     return await BuildDetailsAsync(db, company, cancellationToken);
   }
@@ -627,7 +661,7 @@ public class CompanyService(IKarajobDbContextFactory dbContextFactory, ICurrentU
     return domain is null ? null : $"https://{domain}";
   }
 
-  private async Task RefreshIconAsync(Company company, string? previousPageUrl, CancellationToken cancellationToken)
+  private async Task ReadIconAsync(Company company, string? previousPageUrl, CancellationToken cancellationToken)
   {
     var pageUrl = IconPageUrl(company);
     var icon = pageUrl is null ? null : await iconReader.ReadIconAsync(pageUrl, cancellationToken);

@@ -71,8 +71,9 @@
   {
     if (id is not { } picked) return;
 
-    await ValuesChanged.InvokeAsync([.. Values, picked]);
+    // Cleared first: the callback may last for a whole save, and clearing after it would wipe what is typed meanwhile.
     await _input.ClearAsync();
+    await ValuesChanged.InvokeAsync([.. Values, picked]);
   }
 
   private Task RemoveAsync(Guid id)

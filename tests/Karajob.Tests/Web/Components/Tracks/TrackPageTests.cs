@@ -1,5 +1,4 @@
 using Bunit;
-using Karajob.Application.Tracks;
 using Karajob.Domain.Tracks;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Web.Components.Catalogs;
@@ -11,50 +10,17 @@ namespace Karajob.Tests.Web.Components.Tracks;
 public class TrackPageTests : TrackWebFixture
 {
   [Fact]
-  public async Task SelectRole_OnNewPage_FillsNameWithRoleAndUpperCaseLanguage()
-  {
-    var cut = Context.Render<TrackPage>();
-
-    await SelectRoleAsync(cut, SeedData.UnityDeveloperRoleId);
-
-    cut.WaitForAssertion(() => Assert.Equal("Unity Developer RU", cut.Find(".track-name input").GetAttribute("value")));
-  }
-
-  [Fact]
-  public async Task SelectLanguage_OnNewPageWithRole_UpdatesSuggestedName()
-  {
-    var cut = Context.Render<TrackPage>();
-    await SelectRoleAsync(cut, SeedData.UnityDeveloperRoleId);
-
-    await SelectLanguageAsync(cut, SeedData.EnglishLanguageId);
-
-    cut.WaitForAssertion(() => Assert.Equal("Unity Developer EN", cut.Find(".track-name input").GetAttribute("value")));
-  }
-
-  [Fact]
-  public async Task SelectRole_AfterNameEditedManually_KeepsName()
-  {
-    var cut = Context.Render<TrackPage>();
-    cut.WaitForElement(".track-name input").Input("My Own Name");
-
-    await SelectRoleAsync(cut, SeedData.UnityDeveloperRoleId);
-
-    cut.WaitForAssertion(() => Assert.Equal<Guid?>(SeedData.UnityDeveloperRoleId, RoleSelect(cut).Instance.Value));
-    Assert.Equal("My Own Name", cut.Find(".track-name input").GetAttribute("value"));
-  }
-
-  [Fact]
-  public async Task Render_ExistingTrack_ShowsNameAndRoleChangeDoesNotOverwriteIt()
+  public async Task SelectRole_ExistingTrack_PersistsRoleAndKeepsName()
   {
     var created = await Service.CreateAsync(Input("Gamedev EU"));
     var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Equal("Gamedev EU", cut.Find(".track-name input").GetAttribute("value")));
+    cut.WaitForElement(".track-header .track-name .inline-text-display");
     Assert.Equal<Guid?>(SeedData.UnityDeveloperRoleId, RoleSelect(cut).Instance.Value);
 
     await SelectRoleAsync(cut, SeedData.UnrealDeveloperRoleId);
 
-    cut.WaitForAssertion(() => Assert.Equal<Guid?>(SeedData.UnrealDeveloperRoleId, RoleSelect(cut).Instance.Value));
-    Assert.Equal("Gamedev EU", cut.Find(".track-name input").GetAttribute("value"));
+    await WaitForTrackAsync(created.Id, t => t.RoleId == SeedData.UnrealDeveloperRoleId && t.Name == "Gamedev EU");
+    cut.WaitForAssertion(() => Assert.Equal("Gamedev EU", cut.Find(".track-name .inline-text-display").TextContent.Trim()));
   }
 
   [Fact]
@@ -75,43 +41,16 @@ public class TrackPageTests : TrackWebFixture
   }
 
   [Fact]
-  public async Task Save_ValidNewTrack_PersistsRoleLanguageAndLocations()
+  public async Task Render_ExistingTrack_LabelsPlatformsAndEnginesFields()
   {
-    var cut = Context.Render<TrackPage>();
-    await SelectRoleAsync(cut, SeedData.UnrealDeveloperRoleId);
-    await SelectLanguageAsync(cut, SeedData.EnglishLanguageId);
-    await cut.InvokeAsync(() => LocationsField(cut).Instance.ValuesChanged.InvokeAsync([SeedData.EuLocationId, SeedData.UsaLocationId]));
-    cut.WaitForAssertion(() => Assert.Equal("Unreal Developer EN", cut.Find(".track-name input").GetAttribute("value")));
+    var created = await Service.CreateAsync(Input("Gamedev EU"));
 
-    ClickSave(cut);
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    IReadOnlyList<TrackListItem> items = [];
-    while (DateTime.UtcNow < deadline && items.Count == 0)
-    {
-      items = await Service.ListAsync();
-      await Task.Delay(50);
-    }
-
-    var item = Assert.Single(items);
-    Assert.Equal("Unreal Developer EN", item.Name);
-    Assert.Equal("Unreal Developer", item.Role);
-    Assert.Equal("en", item.LanguageCode);
-    var saved = await Service.FindAsync(item.Id);
-    Assert.Equal(SeedData.UnrealDeveloperRoleId, saved!.RoleId);
-    Assert.Equal(SeedData.EnglishLanguageId, saved.LanguageId);
-    Assert.Equal(new[] { SeedData.EuLocationId, SeedData.UsaLocationId }.Order(), saved.LocationIds.Order());
-  }
-
-  [Fact]
-  public void Render_NewTrack_ShowsPlatformsFieldWithLabel()
-  {
-    var cut = Context.Render<TrackPage>();
+    var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
 
     cut.WaitForAssertion(() =>
     {
-      var select = PlatformsSelect(cut).Instance;
-      Assert.Equal("Platforms", select.Label);
+      Assert.Equal("Platforms", PlatformsSelect(cut).Instance.Label);
+      Assert.Equal("Engines", EnginesSelect(cut).Instance.Label);
     });
   }
 
@@ -128,60 +67,6 @@ public class TrackPageTests : TrackWebFixture
   }
 
   [Fact]
-  public async Task Save_PlatformsSelectedOnNewPage_PersistsPlatforms()
-  {
-    var cut = Context.Render<TrackPage>();
-    await SelectRoleAsync(cut, SeedData.UnrealDeveloperRoleId);
-    await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.PcPlatformId, SeedData.WebPlatformId]));
-
-    ClickSave(cut);
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    IReadOnlyList<TrackListItem> items = [];
-    while (DateTime.UtcNow < deadline && items.Count == 0)
-    {
-      items = await Service.ListAsync();
-      await Task.Delay(50);
-    }
-
-    var saved = await Service.FindAsync(Assert.Single(items).Id);
-    Assert.Equal(new[] { SeedData.PcPlatformId, SeedData.WebPlatformId }.Order(), saved!.PlatformIds.Order());
-  }
-
-  [Fact]
-  public async Task Save_PlatformsChangedOnExistingTrack_ReplacesPlatforms()
-  {
-    var created = await Service.CreateAsync(Input("Gamedev EU") with { PlatformIds = [SeedData.PcPlatformId] });
-    var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Equal([SeedData.PcPlatformId], PlatformsSelect(cut).Instance.Values));
-    await cut.InvokeAsync(() => PlatformsSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.MobilePlatformId]));
-
-    ClickSave(cut);
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var found = await Service.FindAsync(created.Id);
-    while (DateTime.UtcNow < deadline && !found!.PlatformIds.Contains(SeedData.MobilePlatformId))
-    {
-      await Task.Delay(50);
-      found = await Service.FindAsync(created.Id);
-    }
-
-    Assert.Equal([SeedData.MobilePlatformId], found!.PlatformIds);
-  }
-
-  [Fact]
-  public void Render_NewTrack_ShowsEnginesFieldWithLabel()
-  {
-    var cut = Context.Render<TrackPage>();
-
-    cut.WaitForAssertion(() =>
-    {
-      var select = EnginesSelect(cut).Instance;
-      Assert.Equal("Engines", select.Label);
-    });
-  }
-
-  [Fact]
   public async Task Render_ExistingTrack_ShowsStoredEngines()
   {
     var created = await Service.CreateAsync(Input("Gamedev EU") with { EngineIds = [SeedData.UnityEngineId, SeedData.UnrealEngineId] });
@@ -194,74 +79,11 @@ public class TrackPageTests : TrackWebFixture
   }
 
   [Fact]
-  public async Task Save_EnginesSelectedOnNewPage_PersistsEngines()
-  {
-    var cut = Context.Render<TrackPage>();
-    await SelectRoleAsync(cut, SeedData.UnrealDeveloperRoleId);
-    await cut.InvokeAsync(() => EnginesSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.UnityEngineId, SeedData.DefoldEngineId]));
-
-    ClickSave(cut);
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    IReadOnlyList<TrackListItem> items = [];
-    while (DateTime.UtcNow < deadline && items.Count == 0)
-    {
-      items = await Service.ListAsync();
-      await Task.Delay(50);
-    }
-
-    var saved = await Service.FindAsync(Assert.Single(items).Id);
-    Assert.Equal(new[] { SeedData.UnityEngineId, SeedData.DefoldEngineId }.Order(), saved!.EngineIds.Order());
-  }
-
-  [Fact]
-  public async Task Save_EnginesChangedOnExistingTrack_ReplacesEngines()
-  {
-    var created = await Service.CreateAsync(Input("Gamedev EU") with { EngineIds = [SeedData.UnityEngineId] });
-    var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Equal([SeedData.UnityEngineId], EnginesSelect(cut).Instance.Values));
-    await cut.InvokeAsync(() => EnginesSelect(cut).Instance.ValuesChanged.InvokeAsync([SeedData.GodotEngineId]));
-
-    ClickSave(cut);
-
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var found = await Service.FindAsync(created.Id);
-    while (DateTime.UtcNow < deadline && !found!.EngineIds.Contains(SeedData.GodotEngineId))
-    {
-      await Task.Delay(50);
-      found = await Service.FindAsync(created.Id);
-    }
-
-    Assert.Equal([SeedData.GodotEngineId], found!.EngineIds);
-  }
-
-  [Fact]
-  public async Task Save_NoRoleSelected_ShowsRoleErrorAndPersistsNothing()
-  {
-    var cut = Context.Render<TrackPage>();
-    cut.WaitForElement(".track-name input").Input("Some name");
-
-    ClickSave(cut);
-
-    cut.WaitForAssertion(() => Assert.Contains("Role is required", cut.Markup));
-    Assert.Empty(await Service.ListAsync());
-  }
-
-  [Fact]
-  public void Render_NewTrack_DoesNotShowCriteriaCard()
-  {
-    var cut = Context.Render<TrackPage>();
-    cut.WaitForElement(".track-name input");
-
-    Assert.Empty(cut.FindAll(".track-criteria"));
-  }
-
-  [Fact]
   public async Task Render_DraftTrack_DoesNotShowCriteriaCard()
   {
     var created = await Service.CreateAsync(Input("Gamedev EU"));
     var cut = Context.Render<TrackPage>(p => p.Add(c => c.Id, created.Id));
-    cut.WaitForAssertion(() => Assert.Equal("Gamedev EU", cut.Find(".track-name input").GetAttribute("value")));
+    cut.WaitForElement(".track-status");
 
     Assert.Empty(cut.FindAll(".track-criteria"));
   }
@@ -275,7 +97,6 @@ public class TrackPageTests : TrackWebFixture
     cut.WaitForElement(".track-criteria .criteria-market");
   }
 
-  // The form can re-render between Find and Click after an input; a stale button then has no handler.
   [Fact]
   public async Task Render_ExistingTrackLocations_ShowsAChipWithFlagPerLocation()
   {
@@ -306,16 +127,8 @@ public class TrackPageTests : TrackWebFixture
     var eu = LocationsField(cut).FindComponents<MudChip<Guid>>().Single(c => c.Markup.Contains("EU"));
     eu.Find(".mud-chip-close-button").Click();
     cut.WaitForAssertion(() => Assert.Equal([SeedData.SerbiaLocationId], LocationsField(cut).Instance.Values));
-    ClickSave(cut);
 
-    await cut.WaitForAssertionAsync(async () => Assert.Equal(
-      [SeedData.SerbiaLocationId],
-      (await Service.FindAsync(created.Id))!.LocationIds));
-  }
-
-  private static void ClickSave(IRenderedComponent<TrackPage> cut)
-  {
-    cut.WaitForAssertion(() => cut.Find(".track-save").Click());
+    await WaitForTrackAsync(created.Id, t => t.LocationIds.SequenceEqual([SeedData.SerbiaLocationId]));
   }
 
   private static async Task SelectRoleAsync(IRenderedComponent<TrackPage> cut, Guid roleId)
@@ -323,13 +136,6 @@ public class TrackPageTests : TrackWebFixture
     cut.WaitForElement(".track-role");
     var select = RoleSelect(cut);
     await cut.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(roleId));
-  }
-
-  private static async Task SelectLanguageAsync(IRenderedComponent<TrackPage> cut, Guid languageId)
-  {
-    cut.WaitForElement(".track-language");
-    var select = LanguageSelect(cut);
-    await cut.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(languageId));
   }
 
   private static IRenderedComponent<MudAutocomplete<Guid?>> RoleSelect(IRenderedComponent<TrackPage> cut)

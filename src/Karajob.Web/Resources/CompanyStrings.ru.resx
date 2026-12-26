@@ -21,16 +21,13 @@
   <data name="Page.Description" xml:space="preserve"><value>Описание</value></data>
   <data name="Page.DeleteCompany" xml:space="preserve"><value>Удалить компанию</value></data>
   <data name="Page.MyNote" xml:space="preserve"><value>Моя заметка</value></data>
-  <data name="Page.Note" xml:space="preserve"><value>Заметка</value></data>
   <data name="Page.Blacklist" xml:space="preserve"><value>Чёрный список</value></data>
-  <data name="Page.SaveNote" xml:space="preserve"><value>Сохранить заметку</value></data>
   <data name="Page.Projects" xml:space="preserve"><value>Проекты</value></data>
   <data name="Page.AddProject" xml:space="preserve"><value>+ Проект</value></data>
   <data name="Page.NoProjects" xml:space="preserve"><value>Проектов пока нет.</value></data>
   <data name="Page.EditProject" xml:space="preserve"><value>Изменить проект</value></data>
   <data name="Page.DeleteProject" xml:space="preserve"><value>Удалить проект</value></data>
   <data name="Page.Saved" xml:space="preserve"><value>Сохранено</value></data>
-  <data name="Page.NoteSaved" xml:space="preserve"><value>Заметка сохранена</value></data>
   <data name="Page.DeleteCompanyTitle" xml:space="preserve"><value>Удалить компанию?</value></data>
   <data name="Page.DeleteCompanyText" xml:space="preserve"><value>Компания «{0}» будет удалена.</value></data>
   <data name="Page.NewProject" xml:space="preserve"><value>Новый проект</value></data>
@@ -70,4 +67,9 @@
   <data name="Import.Outcome.Failed" xml:space="preserve"><value>Ошибка</value></data>
   <data name="Import.ReadFailed" xml:space="preserve"><value>Не удалось прочитать файл: {0}</value></data>
   <data name="Page.NeedsReview" xml:space="preserve"><value>Требует проверки</value></data>
+  <data name="Page.RefreshIcon" xml:space="preserve"><value>Обновить иконку</value></data>
+  <data name="Page.MarkReviewed" xml:space="preserve"><value>Отметить проверенной</value></data>
+  <data name="Page.AtsHint" xml:space="preserve"><value>Чтобы сохранить, укажите и ATS, и борд</value></data>
+  <data name="Page.Create" xml:space="preserve"><value>Создать</value></data>
+  <data name="Page.NewHint" xml:space="preserve"><value>Остальные поля заполняются на следующей странице.</value></data>
 </root>

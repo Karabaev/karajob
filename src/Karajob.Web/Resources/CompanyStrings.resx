@@ -21,16 +21,13 @@
   <data name="Page.Description" xml:space="preserve"><value>Description</value></data>
   <data name="Page.DeleteCompany" xml:space="preserve"><value>Delete company</value></data>
   <data name="Page.MyNote" xml:space="preserve"><value>My note</value></data>
-  <data name="Page.Note" xml:space="preserve"><value>Note</value></data>
   <data name="Page.Blacklist" xml:space="preserve"><value>Blacklist</value></data>
-  <data name="Page.SaveNote" xml:space="preserve"><value>Save note</value></data>
   <data name="Page.Projects" xml:space="preserve"><value>Projects</value></data>
   <data name="Page.AddProject" xml:space="preserve"><value>+ Project</value></data>
   <data name="Page.NoProjects" xml:space="preserve"><value>No projects yet.</value></data>
   <data name="Page.EditProject" xml:space="preserve"><value>Edit project</value></data>
   <data name="Page.DeleteProject" xml:space="preserve"><value>Delete project</value></data>
   <data name="Page.Saved" xml:space="preserve"><value>Saved</value></data>
-  <data name="Page.NoteSaved" xml:space="preserve"><value>Note saved</value></data>
   <data name="Page.DeleteCompanyTitle" xml:space="preserve"><value>Delete company?</value></data>
   <data name="Page.DeleteCompanyText" xml:space="preserve"><value>The company "{0}" will be deleted.</value></data>
   <data name="Page.NewProject" xml:space="preserve"><value>New project</value></data>
@@ -70,4 +67,9 @@
   <data name="Import.Outcome.Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="Import.ReadFailed" xml:space="preserve"><value>Could not read the file: {0}</value></data>
   <data name="Page.NeedsReview" xml:space="preserve"><value>Needs review</value></data>
+  <data name="Page.RefreshIcon" xml:space="preserve"><value>Refresh icon</value></data>
+  <data name="Page.MarkReviewed" xml:space="preserve"><value>Mark reviewed</value></data>
+  <data name="Page.AtsHint" xml:space="preserve"><value>Fill in both the provider and the board to save</value></data>
+  <data name="Page.Create" xml:space="preserve"><value>Create</value></data>
+  <data name="Page.NewHint" xml:space="preserve"><value>The other fields are filled in on the next page.</value></data>
 </root>
