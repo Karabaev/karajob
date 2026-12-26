@@ -1,6 +1,7 @@
 using Bunit;
 using Karajob.Application.MasterProfiles;
 using Karajob.Tests.Application.MasterProfiles;
+using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.MasterProfiles;
 using MudBlazor;
 
@@ -34,17 +35,9 @@ public class MasterProfilePageTests : MasterProfileWebFixture
   private static void ClickTab(IRenderedComponent<MasterProfilePage> cut, string text) =>
     cut.FindAll("[role=tab]").Single(t => t.TextContent.Trim() == text).Click();
 
-  private async Task<MasterProfileDetails> WaitForVersionsAsync(int count)
+  private Task<MasterProfileDetails> WaitForVersionsAsync(int count)
   {
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var details = await Service.GetAsync();
-    while (DateTime.UtcNow < deadline && details.Versions.Count < count)
-    {
-      await Task.Delay(50);
-      details = await Service.GetAsync();
-    }
-
-    return details;
+    return Context.WaitForStoredAsync(() => Service.GetAsync(), p => p.Versions.Count >= count);
   }
 
   [Fact]

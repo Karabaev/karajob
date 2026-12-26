@@ -3,6 +3,7 @@ using Bunit;
 using Karajob.Application.Cvs;
 using Karajob.Infrastructure.Persistence;
 using Karajob.Tests.Infrastructure.Persistence;
+using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.Cvs;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
@@ -43,23 +44,15 @@ public class CvPageTagTests : CvWebFixture
     cut.Find(TagInputSelector).KeyDown(new KeyboardEventArgs { Key = "Enter" });
   }
 
+  private static List<string> TagNames(CvDetails cv)
+  {
+    return cv.Tags.Select(t => t.Name).ToList();
+  }
+
   private async Task<List<string>> WaitForTagsAsync(Guid cvId, Func<List<string>, bool> condition)
   {
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var names = new List<string>();
-    while (DateTime.UtcNow < deadline)
-    {
-      var details = await Service.FindAsync(cvId);
-      names = details!.Tags.Select(t => t.Name).ToList();
-      if (condition(names))
-      {
-        break;
-      }
-
-      await Task.Delay(50);
-    }
-
-    return names;
+    var details = await Context.WaitForStoredAsync(() => Service.FindAsync(cvId), cv => condition(TagNames(cv!)));
+    return TagNames(details!);
   }
 
   [Fact]
@@ -178,13 +171,7 @@ public class CvPageTagTests : CvWebFixture
 
     cut.Find(".cv-save").Click();
 
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var items = await Service.ListAsync();
-    while (DateTime.UtcNow < deadline && items.Count == 0)
-    {
-      await Task.Delay(50);
-      items = await Service.ListAsync();
-    }
+    var items = await Context.WaitForStoredAsync(() => Service.ListAsync(), cvs => cvs.Count > 0);
 
     Assert.Equal(["games", "unity"], Assert.Single(items).Tags.Select(t => t.Name).Order());
   }
@@ -233,13 +220,7 @@ public class CvPageTagTests : CvWebFixture
 
     cut.Find(".cv-save").Click();
 
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var items = await Service.ListAsync();
-    while (DateTime.UtcNow < deadline && items.Count == 0)
-    {
-      await Task.Delay(50);
-      items = await Service.ListAsync();
-    }
+    var items = await Context.WaitForStoredAsync(() => Service.ListAsync(), cvs => cvs.Count > 0);
 
     var item = Assert.Single(items);
     Assert.Equal(["games", "unity"], item.Tags.Select(t => t.Name).Order());
@@ -275,13 +256,7 @@ public class CvPageTagTests : CvWebFixture
 
     cut.Find(".cv-save").Click();
 
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var details = await Service.FindAsync(document.Id);
-    while (DateTime.UtcNow < deadline && details!.Name != "Renamed")
-    {
-      await Task.Delay(50);
-      details = await Service.FindAsync(document.Id);
-    }
+    var details = await Context.WaitForStoredAsync(() => Service.FindAsync(document.Id), cv => cv!.Name == "Renamed");
 
     Assert.Equal("Renamed", details!.Name);
     Assert.Equal(unity.Id, Assert.Single(details.Tags).Id);

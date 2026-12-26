@@ -1,6 +1,7 @@
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Karajob.Application.JobBoards;
+using Karajob.Tests.Web.Components.Shared;
 using Karajob.Web.Components.Vacancies;
 using MudBlazor;
 
@@ -50,13 +51,7 @@ public class VacancyPageJobBoardTests : VacancyWebFixture
     cut.WaitForElement(".vacancy-title .inline-text-input input").Input("New");
     cut.Find(".vacancy-title .inline-text-input input").KeyDown(Key.Enter);
 
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var found = await Vacancies.FindAsync(created.Id);
-    while (DateTime.UtcNow < deadline && found!.Title != "New")
-    {
-      await Task.Delay(50);
-      found = await Vacancies.FindAsync(created.Id);
-    }
+    var found = await Context.WaitForStoredAsync(() => Vacancies.FindAsync(created.Id), v => v!.Title == "New");
 
     Assert.Equal("New", found!.Title);
     Assert.Equal(board.Id, found.JobBoardId);

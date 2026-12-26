@@ -770,15 +770,7 @@ public partial class VacancyPageTests : VacancyWebFixture
 
   private async Task<VacancyDetails> WaitForVacancyAsync(Guid id, Func<VacancyDetails, bool> done)
   {
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var found = await Vacancies.FindAsync(id);
-    while (DateTime.UtcNow < deadline && !done(found!))
-    {
-      await Task.Delay(50);
-      found = await Vacancies.FindAsync(id);
-    }
-
-    return found!;
+    return (await Context.WaitForStoredAsync(() => Vacancies.FindAsync(id), v => done(v!)))!;
   }
 
   private static string? TitleText(IRenderedComponent<VacancyPage> cut)

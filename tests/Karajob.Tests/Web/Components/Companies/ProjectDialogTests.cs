@@ -96,13 +96,9 @@ public class ProjectDialogTests : CompanyWebFixture
 
     provider.FindAll("button").First(b => b.TextContent.Contains("Save")).Click();
 
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var details = await Service.FindBySlugAsync("pixel-forge");
-    while (DateTime.UtcNow < deadline && details!.Projects[0].EngineId != SeedData.DefoldEngineId)
-    {
-      await Task.Delay(50);
-      details = await Service.FindBySlugAsync("pixel-forge");
-    }
+    var details = await Context.WaitForStoredAsync(
+      () => Service.FindBySlugAsync("pixel-forge"),
+      c => c!.Projects[0].EngineId == SeedData.DefoldEngineId);
 
     Assert.Equal(SeedData.DefoldEngineId, details!.Projects[0].EngineId);
     Assert.Equal("Defold", details.Projects[0].EngineName);
@@ -133,15 +129,7 @@ public class ProjectDialogTests : CompanyWebFixture
 
   private async Task<CompanyDetails> WaitForProjectsAsync(int count)
   {
-    var deadline = DateTime.UtcNow.AddSeconds(5);
-    var details = await Service.FindBySlugAsync("pixel-forge");
-    while (DateTime.UtcNow < deadline && details!.Projects.Count < count)
-    {
-      await Task.Delay(50);
-      details = await Service.FindBySlugAsync("pixel-forge");
-    }
-
-    return details!;
+    return (await Context.WaitForStoredAsync(() => Service.FindBySlugAsync("pixel-forge"), c => c!.Projects.Count >= count))!;
   }
 
   private static IRenderedComponent<CatalogAutocomplete> EngineSelect(IRenderedComponent<MudDialogProvider> provider)
